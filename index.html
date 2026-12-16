@@ -129,7 +129,7 @@ details[open] summary::after{content:'Close'}
       <p id="showing"></p>
       <p class="note">Colors on screen are approximate.</p>
       <div class="cta">
-        <a class="dark" id="quote" href="mailto:info@saguaroz.com">Request a quote for this door</a>
+        <a class="dark" id="quote" href="https://www.saguaroz.com/contact" target="_top">Request a quote for this door</a>
       </div>
       <p class="emails">Or email info@saguaroz.com · 480-851-6722</p>
     </div>
@@ -209,8 +209,6 @@ function finName(){const S=SPECIES[sp][1];if(!O||fin==='n')return sp>=9?`${S}, p
 function info(){const d=DOORS[cur];
   $('name').textContent=d[0];$('line').textContent=`Door ${num(cur)} · `+(d[1]===d[2]?d[1]:`${d[1]} · ${d[2]}`);
   $('sub').textContent='';$('showing').textContent='Currently showing: '+finName();
-  const q=encodeURIComponent(`Quote request: ${d[0]} door, ${finName()}`);
-  $('quote').href='mailto:info@saguaroz.com?subject='+q;
   for(const x of $('doors').children)x.setAttribute('aria-pressed',+x.dataset.i===cur);
   for(const x of $('sp').children)x.setAttribute('aria-pressed',+x.dataset.i===sp);
   $('dpick').querySelector('summary').textContent=`Door style: ${num(cur)} ${d[0]}`;
