@@ -311,8 +311,9 @@ fetch('opts.json').then(r=>r.json()).then(j=>{O=j;if(want&&finOK(want))fin=want;
   .catch(()=>{$('finNote').textContent='Finish options could not load. Reload to try again.';});
 if(EMB){
   const main=document.querySelector('main');
-  const sendH=()=>{try{parent.postMessage({dc:'h',h:Math.ceil(document.documentElement.scrollHeight)},'*');}catch(e){}};
-  new ResizeObserver(sendH).observe(document.body);sendH();
+  let lastH=-1;
+  const sendH=()=>{const m=main.getBoundingClientRect().bottom+scrollY,hh=Math.ceil(Math.max(m+24,document.body.scrollHeight));if(hh===lastH)return;lastH=hh;try{parent.postMessage({dc:'h',h:hh},'*');}catch(e){}};
+  new ResizeObserver(sendH).observe(main);setInterval(sendH,500);sendH();
   let view={top:0,vh:innerHeight};
   const place=()=>{const narrow=innerWidth<=860,vh=view.vh;
     const H=Math.round(narrow?Math.max(300,vh*0.46):Math.max(420,Math.min(780,vh-24)));
