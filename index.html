@@ -162,7 +162,7 @@ const PART=EMB?new URLSearchParams(location.search).get('part'):null;
 if(EMB)document.documentElement.classList.add(PART==='viewer'?'pv':PART==='options'?'po':'emb');
 const SPECIES=[['Alder','Alder'],['Knotty_Alder','Knotty Alder'],['Cherry','Cherry'],['Hickory','Hickory'],['Maple','Maple'],['Red_Oak','Red Oak'],['White_Oak_Plain_Sawn','White Oak Plain Sawn'],['White_Oak_Rift_Cut','White Oak Rift Cut'],['Walnut','Walnut'],['Paint_Grade_Wood','Paint Grade Wood'],['Paint_Grade_HDF','Paint Grade HDF']];
 const SLUG=['alder','knotty-alder','cherry','hickory','maple','red-oak','white-oak-plain','white-oak-rift','walnut','paint-grade-wood','paint-grade-hdf'];
-const LUMSP={0:[0,2],1:[1,2],4:[2,3],5:[3,4],6:[4,4],7:[5,4]}; // species -> [grain texture, stain color column]
+const LUMSP={0:[0,2],1:[1,2],2:[7,5],4:[2,3],5:[3,4],6:[4,4],7:[5,4]}; // species -> [grain texture, stain color column]
 const $=id=>document.getElementById(id);
 const stage=$('stage'),msg=$('msg');
 const num=i=>String(i+1).padStart(3,'0');
