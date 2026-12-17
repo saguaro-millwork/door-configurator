@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cabinet library | Saguaro Millwork</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#F6EFE3;--ink:#1A1714;--mute:#5A5048;--line:#D9C7A6;--card:#FFFFFF;--acc:#3E5A3C}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Work Sans',system-ui,sans-serif}
+h1,h2{font-family:'Zilla Slab',Georgia,serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:40px}h2{font-size:19px;margin-bottom:8px}
+button,select,input{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:1320px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:sticky;top:12px;height:calc(100vh - 24px);max-height:820px;min-height:420px;background:radial-gradient(ellipse at 50% 40%,#fffdf9,#e9e0d3);border:1px solid var(--line);border-radius:10px;overflow:hidden;touch-action:none;cursor:grab}
+@media(max-width:900px){#stage{position:relative;top:0;height:52vh}}
+#stage canvas{display:block;width:100%;height:100%}
+#msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);pointer-events:none}
+#tools{position:absolute;right:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#tools button{height:40px;padding:0 13px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-size:14px}
+#tools button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+#zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+#zoom button{width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-size:20px;line-height:1}
+#hint{position:absolute;left:12px;bottom:14px;font-size:13px;color:var(--mute);pointer-events:none}
+aside{display:flex;flex-direction:column;gap:20px}
+.kick{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:0 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:7px 13px;border-radius:999px;font-size:14px;font-weight:500;border:1px solid var(--ink);background:var(--card);min-height:36px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.in{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);min-height:44px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.note{font-size:14px;color:var(--mute);margin:6px 0 0}
+#spec{margin:0;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:8px;font-size:14px;line-height:1.6}
+#spec b{font-weight:600}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+</style>
+</head>
+<body>
+<main>
+  <section id="stage" aria-label="3D cabinet view">
+    <div id="msg">Loading…</div>
+    <div id="hint">Drag to rotate · + / − to zoom</div>
+    <div id="zoom"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">−</button></div>
+    <div id="tools">
+      <button id="open" type="button" aria-pressed="false">Open doors</button>
+      <button id="fronts" type="button" aria-pressed="true">Doors on</button>
+      <button id="reset" type="button">Reset view</button>
+    </div>
+  </section>
+  <aside>
+    <div>
+      <p class="kick">Saguaro Millwork cabinet library</p>
+      <h1 id="code">B24</h1>
+      <p class="note" id="desc"></p>
+    </div>
+    <div>
+      <label for="codeIn">Cabinet code</label>
+      <input id="codeIn" class="in" placeholder="Type a code, like W3036, B18 or 3DB24" autocomplete="off" spellcheck="false">
+      <p class="note" id="codeErr" hidden></p>
+    </div>
+    <div><h2>Cabinet type</h2><div class="chips" id="fam"></div></div>
+    <div><h2>Width</h2><div class="chips" id="wid"></div></div>
+    <div id="hBox"><h2>Height</h2><div class="chips" id="hei"></div></div>
+    <div>
+      <h2>Doors and finish</h2>
+      <label for="door">Door style</label>
+      <select id="door" class="in"></select>
+      <div class="row" style="margin-top:10px">
+        <div><label for="sp">Wood species</label><select id="sp" class="in"></select></div>
+        <div><label for="fin">Finish</label><select id="fin" class="in"></select></div>
+      </div>
+      <div style="margin-top:12px"><label>Drawer fronts</label><div class="chips" id="df"></div></div>
+    </div>
+    <div><h2>How it's built</h2><p id="spec"></p></div>
+  </aside>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const DOORS=[["Agave","Slab","Slab"],["Ocotillo","Cope & stick","Shaker"],["Palo Verde","Cope & stick","Shaker"],["Mesquite","Cope & stick","Raised panel"],["Ironwood","Mitered","Recessed panel"],["Cholla","Cope & stick","Flat / beaded"],["Yucca","Cope & stick","Glass"],["Teddy Bear Cholla","Mitered","Raised panel"],["Chain Fruit Cholla","Mitered","Raised panel"],["Buckhorn Cholla","Mitered","Raised panel"],["Pencil Cholla","Mitered","Raised panel"],["Staghorn Cholla","Mitered","Raised panel"],["Christmas Cholla","Mitered","Raised panel"],["Prickly Pear","Mitered","Raised panel"],["Engelmann","Mitered","Raised panel"],["Beavertail","Mitered","Raised panel"],["Santa Rita","Mitered","Raised panel"],["Pancake Pear","Mitered","Raised panel"],["Barrel","Mitered","Raised panel"],["Fishhook Barrel","Mitered","Raised panel"],["Compass Barrel","Mitered","Raised panel"],["Golden Barrel","Mitered","Raised panel"],["Hedgehog","Mitered","Raised panel"],["Strawberry Hedgehog","Mitered","Raised panel"],["Claret Cup","Mitered","Raised panel"],["Organ Pipe","Mitered","Raised panel"],["Senita","Mitered","Raised panel"],["Pincushion","Mitered","Raised panel"],["Fishhook Pincushion","Mitered","Raised panel"],["Arizona Rainbow","Mitered","Raised panel"],["Cottontop","Mitered","Raised panel"],["Century Plant","Mitered","Applied moulding"],["Parry","Mitered","Applied moulding"],["Mescal","Mitered","Applied moulding"],["Lechuguilla","Mitered","Applied moulding"],["Banana Yucca","Mitered","Applied moulding"],["Soaptree","Mitered","Applied moulding"],["Joshua","Mitered","Applied moulding"],["Red Yucca","Mitered","Applied moulding"],["Sotol","Mitered","Applied moulding"],["Desert Spoon","Mitered","Recessed panel"],["Beargrass","Mitered","Recessed panel"],["Aloe","Mitered","Recessed panel"],["Ajo Lily","Mitered","Recessed panel"],["Fan Palm","Mitered","Recessed panel"],["Velvet Mesquite","Mitered","Recessed panel"],["Honey Mesquite","Mitered","Recessed panel"],["Screwbean","Mitered","Recessed panel"],["Blue Palo Verde","Mitered","Recessed panel"],["Foothill Palo Verde","Mitered","Recessed panel"],["Desert Willow","Mitered","Recessed panel"],["Acacia","Mitered","Recessed panel"],["Catclaw","Mitered","Recessed panel"],["Whitethorn","Mitered","Recessed panel"],["Smoke Tree","Mitered","Recessed panel"],["Elephant Tree","Mitered","Recessed panel"],["Juniper","Mitered","Recessed panel"],["Pinyon","Mitered","Recessed panel"],["Arizona Cypress","Mitered","Recessed panel"],["Sycamore","Mitered","Recessed panel"],["Cottonwood","Mitered","Recessed panel"],["Hackberry","Mitered","Recessed panel"],["Creosote","Mitered","Recessed panel"],["Brittlebush","Mitered","Applied moulding"],["Jojoba","Mitered","Applied moulding"],["Desert Marigold","Mitered","Applied moulding"],["Globemallow","Mitered","Applied moulding"],["Chuparosa","Mitered","Applied moulding"],["Fairy Duster","Cope & stick","Arched"],["Desert Lavender","Cope & stick","Arched"],["Penstemon","Cope & stick","Arched"],["Lupine","Cope & stick","Raised panel"],["Bursage","Cope & stick","Arched"],["Desert Sage","Cope & stick","Arched"],["Saltbush","Cope & stick","Arched"],["Wolfberry","Cope & stick","Arched"],["Desert Senna","Cope & stick","Raised panel"],["Turpentine Bush","Cope & stick","Arched"],["Limberbush","Cope & stick","Raised panel"],["Desert Broom","Cope & stick","Flat / beaded"],["Damianita","Cope & stick","Flat / beaded"],["Paperflower","Cope & stick","Flat / beaded"],["Desert Zinnia","Cope & stick","Arched"],["Sand Verbena","Cope & stick","Flat / beaded"],["Owl's Clover","Cope & stick","Applied moulding"],["Gold Poppy","Cope & stick","Applied moulding"],["Paintbrush","Cope & stick","Applied moulding"],["Desert Chicory","Cope & stick","Applied moulding"],["Mariposa","Cope & stick","Applied moulding"],["Desert Holly","Cope & stick","Applied moulding"],["Sage Willow","Cope & stick","Applied moulding"],["Primrose","Cope & stick","Applied moulding"],["Manzanita","Cope & stick","Applied moulding"],["Cliffrose","Cope & stick","Applied moulding"],["Apache Plume","Cope & stick","Recessed panel"],["Mormon Tea","Cope & stick","Arched"],["Hopbush","Cope & stick","Arched"],["Ratany","Cope & stick","Arched"],["Bladderpod","Cope & stick","Recessed panel"],["Fiddleneck","Cope & stick","Arched"],["Coral Bean","Cope & stick","Arched"],["Silktassel","Cope & stick","Arched"],["Rabbitbrush","Cope & stick","Applied moulding"],["Lemonade Berry","Cope & stick","Applied moulding"],["Scrub Oak","Cope & stick","Applied moulding"],["Desert Thorn","Cope & stick","Applied moulding"],["Ghost Flower","Cope & stick","Arched"],["Firewheel","Cope & stick","Arched"],["Desert Dandelion","Cope & stick","Applied moulding"]];
+const SPECIES=[['Alder','Alder'],['Knotty_Alder','Knotty Alder'],['Cherry','Cherry'],['Hickory','Hickory'],['Maple','Maple'],['Red_Oak','Red Oak'],['White_Oak_Plain_Sawn','White Oak Plain Sawn'],['White_Oak_Rift_Cut','White Oak Rift Cut'],['Walnut','Walnut'],['Paint_Grade_Wood','Paint Grade Wood'],['Paint_Grade_HDF','Paint Grade HDF']];
+const LUMSP={0:[0,2],1:[1,2],4:[2,3],5:[3,4],6:[4,4],7:[5,4]}; // species -> [grain texture, stain color column]
+const id32=s=>/^[0-9a-f]{32}$/.test(s)?s:'';
+const hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#cccccc';
+const T=0.75,DADO=0.375,REV=1/16,GAP=1/8,TOE=4,RECESS=3;
+// ---- cabinet families (Saguaro frameless build)
+const FAM={
+ W:{n:'Wall',d:12,h:[12,15,18,21,24,30,36,42],w:[9,12,15,18,21,24,27,30,33,36,42],dw:30,dh:30,desc:'Wall cabinet'},
+ WR:{n:'Wall refrigerator',d:24,h:[12,15,18,21,24],w:[30,33,36],dw:36,dh:15,desc:'24" deep wall cabinet over the refrigerator'},
+ B:{n:'Base',d:24,w:[9,12,15,18,21,24,27,30,33,36,42],dw:24,desc:'Base cabinet, one drawer over door'},
+ BFHD:{n:'Base full height',d:24,w:[9,12,15,18,21,24,27,30,33,36],dw:24,desc:'Base cabinet with full-height doors'},
+ '2DB':{n:'2-drawer base',d:24,w:[24,30,36],dw:30,desc:'Base with two deep drawers'},
+ '3DB':{n:'3-drawer base',d:24,w:[12,15,18,21,24,30,36],dw:18,desc:'Base with one shallow and two deep drawers'},
+ SB:{n:'Sink base',d:24,w:[30,33,36,42],dw:36,desc:'Sink base with false front and doors'},
+ PC:{n:'Pantry',d:24,h:[84,90,96],w:[18,24,30],dw:24,dh:84,desc:'Tall pantry cabinet'},
+ OC:{n:'Oven',d:24,h:[84,90,96],w:[30,33],dw:33,dh:84,desc:'Tall oven cabinet, drawers below, doors above'},
+ VB:{n:'Vanity',d:21,w:[12,15,18,24,27,30,36],dw:24,desc:'Vanity base with doors'},
+ VDB:{n:'Vanity drawers',d:21,w:[12,15,18,21,24],dw:18,desc:'Vanity drawer base'},
+ VSB:{n:'Vanity sink',d:21,w:[24,27,30,36],dw:30,desc:'Vanity sink base'}};
+const ORDER=['W','WR','B','BFHD','2DB','3DB','SB','PC','OC','VB','VDB','VSB'];
+let fam='B',W=24,H=34.5,doorI=2,sp=0,fin='n',dfSlab=false,showFronts=true,openD=false,O=null;
+const p2=n=>String(n).padStart(2,'0');
+function code(){const f=FAM[fam];if(fam==='W')return 'W'+p2(W)+p2(H);if(fam==='WR')return 'W'+p2(W)+p2(H)+'24';if(fam==='PC'||fam==='OC')return fam+p2(W)+p2(H);if(fam==='BFHD')return 'B'+p2(W)+'FHD';return fam+p2(W);}
+function parse(s){s=s.trim().toUpperCase().replace(/\s+/g,'');let m;
+  if(m=/^W(\d{2})(\d{2})24$/.exec(s))return['WR',+m[1],+m[2]];
+  if(m=/^W(\d{2})(\d{2})$/.exec(s))return['W',+m[1],+m[2]];
+  if(m=/^B(\d{2})FHD$/.exec(s))return['BFHD',+m[1]];
+  if(m=/^(PC|OC)(\d{2})(\d{2})$/.exec(s))return[m[1],+m[2],+m[3]];
+  if(m=/^(2DB|3DB|SB|VDB|VSB|VB|B)(\d{2})$/.exec(s))return[m[1],+m[2]];return null;}
+function heightOf(){const f=FAM[fam];if(f.h)return H;return f.d===21?34.5:34.5;}
+// ---- UI
+function chips(id,arr,on,cb){$(id).innerHTML=arr.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${String(v)===String(on)}">${l}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(b)cb(b.dataset.v);};}
+function ui(){const f=FAM[fam];
+  chips('fam',ORDER.map(k=>[k,FAM[k].n]),fam,v=>{fam=v;const g=FAM[fam];W=g.w.includes(W)?W:g.dw;H=g.h?(g.h.includes(H)?H:g.dh):34.5;go();});
+  chips('wid',f.w.map(w=>[w,w+'"']),W,v=>{W=+v;go();});
+  $('hBox').hidden=!f.h;if(f.h)chips('hei',f.h.map(h=>[h,h+'"']),H,v=>{H=+v;go();});
+  chips('df',[['0','Five-piece'],['1','Slab']],dfSlab?1:0,v=>{dfSlab=v==='1';build();});
+  $('code').textContent=code();$('codeIn').value=code();$('desc').textContent=`${f.desc} · ${W}" wide × ${f.h?H:34.5}" high × ${f.d}" deep`;
+  const base=!f.h||fam==='PC'||fam==='OC';
+  $('spec').innerHTML=[`<b>Box:</b> ¾" prefinished UV birch plywood, frameless (full overlay)`,
+    f.d===12||fam==='WR'?`<b>Top and bottom:</b> ¾" ply in blind dados`:`<b>Toe kick:</b> 4" high, built into the sides`,
+    fam==='PC'||fam==='OC'?`<b>Top:</b> ¾" ply panel in blind dados`:(f.h?'':`<b>Top:</b> ¾" front and back stretchers in blind dados`),
+    `<b>Back:</b> ¾" ply in a full dado`,`<b>Assembly:</b> #9 GRK wood screws with glue and nails`,
+    `<b>Hinges:</b> Salice soft-close, 110°, 3-way adjustable`,
+    /DB|^B$|OC|VDB/.test(fam)?`<b>Drawers:</b> ½" prefinished UV birch ply boxes on Salice Progressa soft-close undermount slides`:'',
+    `<b>Shelves:</b> ¾" UV birch ply, adjustable`].filter(Boolean).join('<br>');}
+$('codeIn').addEventListener('change',()=>{const r=parse($('codeIn').value);if(!r){$('codeErr').hidden=false;$('codeErr').textContent='That code isn\'t in the library yet. Try W3036, B18, 3DB24, SB36, PC2484 or VSB30.';return;}
+  $('codeErr').hidden=true;fam=r[0];W=r[1];H=r[2]||34.5;go();});
+$('door').innerHTML=DOORS.map((d,i)=>`<option value="${i}">${String(i+1).padStart(3,'0')} ${d[0]} (${d[2]})</option>`).join('');$('door').value=doorI;
+$('door').onchange=()=>{doorI=+$('door').value;build();};
+$('sp').innerHTML=SPECIES.map((s,i)=>`<option value="${i}">${s[1]}</option>`).join('');$('sp').onchange=()=>{sp=+$('sp').value;if(!finOK())fin='n';finUI();applyFin();};
+const finOK=()=>{if(fin==='n')return true;if(fin[0]==='s')return !!LUMSP[sp];if(fin[0]==='p')return sp>=9;return false;};
+function finUI(){const opts=[['n',sp>=9?'Primed':'Natural / clear']];if(O){if(LUMSP[sp])O.stains.forEach((s,i)=>opts.push(['s'+i,s[0]+' stain']));if(sp>=9)O.paints.forEach((p,i)=>opts.push(['p'+i,p[0]+' paint']));}
+  $('fin').innerHTML=opts.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');$('fin').value=fin;}
+$('fin').onchange=()=>{fin=$('fin').value;applyFin();};
+// ---- three.js
+const stage=$('stage'),msg=$('msg');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputEncoding=THREE.sRGBEncoding;renderer.shadowMap.enabled=true;stage.prepend(renderer.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,1,2000);
+scene.add(new THREE.HemisphereLight(0xffffff,0x9a9590,0.62));
+const key=new THREE.DirectionalLight(0xffffff,0.72);key.position.set(-60,120,90);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-70,right:70,top:120,bottom:-20,far:400});scene.add(key);
+const rim=new THREE.DirectionalLight(0xffffff,0.3);rim.position.set(80,30,-80);scene.add(rim);
+const fillL=new THREE.DirectionalLight(0xffffff,0.14);fillL.position.set(60,-10,60);scene.add(fillL);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(800,800),new THREE.ShadowMaterial({opacity:0.16}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+{const es=new THREE.Scene();es.add(new THREE.Mesh(new THREE.BoxGeometry(40,40,40),new THREE.MeshBasicMaterial({color:0x8a8078,side:THREE.BackSide})));
+ for(const [x,y,z,w,hh] of [[0,14,-19.5,26,8],[-19.5,6,0,10,20],[19.5,4,6,8,14]]){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,hh),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));p.position.set(x,y,z);p.lookAt(0,0,0);es.add(p);}
+ scene.environment=new THREE.PMREMGenerator(renderer).fromScene(es,0.04).texture;}
+const loader=new THREE.TextureLoader(),TX={};
+const tex=u=>TX[u]||(TX[u]=(t=>{t.wrapS=t.wrapT=THREE.MirroredRepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;})(loader.load(u,()=>draw())));
+const wood=new THREE.MeshPhysicalMaterial({roughness:0.5,metalness:0,envMapIntensity:0.12});
+const ply=new THREE.MeshPhysicalMaterial({roughness:0.55,envMapIntensity:0.1,color:0xf3e2c4});
+const plyEdge=new THREE.MeshStandardMaterial({roughness:0.7,color:0xd9bf93});
+const metal=new THREE.MeshPhysicalMaterial({metalness:1,roughness:0.3,color:0xb9b9b6,envMapIntensity:1});
+const glass=new THREE.MeshPhysicalMaterial({color:0xcfe3e6,roughness:0.05,transparent:true,opacity:0.45});
+ply.map=tex('t/Maple.jpg');
+function applyFin(){const k=fin[0],i=+fin.slice(1);wood.color.set(0xffffff);wood.roughness=sp>=9?0.65:0.5;wood.clearcoat=0;
+  if(k==='n'||!O)wood.map=tex(`t/${SPECIES[sp][0]}.jpg`);
+  else if(k==='s'){const [l,c]=LUMSP[sp];wood.map=tex('b/'+id32(O.lumUrl[l])+'.jpg');wood.color.set(hex(O.stains[i][c])).convertSRGBToLinear();}
+  else{wood.map=tex('b/'+id32(O.lumUrl[6])+'.jpg');wood.color.set(hex(O.paints[i][2])).convertSRGBToLinear();wood.clearcoat=0.12;wood.clearcoatRoughness=0.5;}
+  wood.needsUpdate=true;draw();}
+// door models, stretched to any size while keeping the frame widths
+const dec=b=>{const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Float32Array(a.buffer);};
+const DM={};
+async function doorModel(i){const f=String(i+1).padStart(3,'0');if(DM[f])return DM[f];const j=await (await fetch(`m/${f}.json`)).json();
+  DM[f]=Object.entries(j.parts).map(([k,p])=>({k,p:dec(p.p),n:dec(p.n),u:dec(p.u)}));return DM[f];}
+const BAND=3.6;
+function remap(v,half,size,band){const a=Math.abs(v),s=Math.sign(v)||1,nh=size/2;let b=Math.min(band,nh*0.42);if(a>half-band){const k=b/band;return s*(nh-(half-a)*k);}return v*(nh-b)/(half-band);}
+function door(parts,w,h,slab){const g=new THREE.Group();
+  for(const q of parts){const P=new Float32Array(q.p.length);for(let i=0;i<P.length;i+=3){P[i]=slab?q.p[i]*w/18:remap(q.p[i],9,w,BAND);P[i+1]=slab?q.p[i+1]*h/30:remap(q.p[i+1],15,h,BAND);P[i+2]=q.p[i+2];}
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('normal',new THREE.BufferAttribute(q.n,3));geo.setAttribute('uv',new THREE.BufferAttribute(q.u,2));
+    const m=new THREE.Mesh(geo,q.k==='glass'?glass:wood);m.castShadow=true;g.add(m);}
+  let z0=0;for(const q of parts)for(let i=2;i<q.p.length;i+=3)z0=Math.min(z0,q.p[i]);g.userData.th=-z0;return g;}
+let slabParts=null;
+// ---- cabinet builder (inches; x across, y up, z from the back wall)
+const root=new THREE.Group();scene.add(root);
+function box(name,cat,x0,x1,y0,y1,z0,z1,mat){const w=x1-x0,h=y1-y0,d=z1-z0;const geo=new THREE.BoxGeometry(w,h,d);
+  const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*Math.max(w,d)/30,uv.getY(i)*Math.max(h,d)/30);
+  const m=new THREE.Mesh(geo,mat||ply);m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);m.castShadow=m.receiveShadow=true;m.userData={name,cat};return m;}
+function side(name,x0,H,D,toe){const s=new THREE.Shape();s.moveTo(0,0);if(toe){s.lineTo(D-RECESS,0);s.lineTo(D-RECESS,TOE);s.lineTo(D,TOE);}else s.lineTo(D,0);s.lineTo(D,H);s.lineTo(0,H);s.lineTo(0,0);
+  const geo=new THREE.ExtrudeGeometry(s,{depth:T,bevelEnabled:false});geo.rotateY(-Math.PI/2);geo.translate(x0+T,0,0);
+  const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/30,uv.getY(i)/30);
+  const m=new THREE.Mesh(geo,ply);m.castShadow=m.receiveShadow=true;m.userData={name,cat:'box'};return m;}
+function hinge(g,y,left){const sg=left?1:-1,nm={name:'Salice 110° soft-close hinge',cat:'hardware'};
+  const cup=new THREE.Mesh(new THREE.CylinderGeometry(0.69,0.69,0.5,24),metal);cup.rotation.x=Math.PI/2;cup.position.set(sg*0.95,y,0.25);
+  const arm=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.5,1.6),metal);arm.position.set(sg*0.95,y,-0.7);
+  const plate=new THREE.Mesh(new THREE.BoxGeometry(0.12,1.8,1.5),metal);plate.position.set(sg*(T+0.12),y,-1.4);
+  const link=new THREE.Mesh(new THREE.BoxGeometry(Math.abs(T+0.12-0.95)+0.2,0.45,0.35),metal);link.position.set(sg*(T+0.12+0.95)/2,y,-1.4);
+  for(const m of [cup,arm,plate,link]){m.userData=nm;m.castShadow=true;g.add(m);}}
+async function build(){const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5,tall=fam==='PC'||fam==='OC',wall=fam==='W'||fam==='WR';
+  const toe=!wall,Db=D-T,iw=W-2*T;
+  let parts;try{parts=await doorModel(doorI);slabParts=slabParts||await doorModel(0);}catch(e){msg.textContent='Door model could not load.';return;}
+  root.clear();const box_=new THREE.Group(),fr=new THREE.Group(),inner=new THREE.Group();root.add(box_,inner,fr);
+  // sides, bottom, top, back
+  box_.add(side('Left side',0,Hc,Db,toe),side('Right side',W-T,Hc,Db,toe));
+  const yb=toe?TOE:0;
+  box_.add(box('Bottom','box',T-DADO,W-T+DADO,yb,yb+T,T,Db));
+  box_.add(box('Back','box',T-DADO,W-T+DADO,yb,Hc,0,T));
+  if(wall||tall)box_.add(box('Top','box',T-DADO,W-T+DADO,Hc-T,Hc,T,Db));
+  else{box_.add(box('Front stretcher','box',T-DADO,W-T+DADO,Hc-T,Hc,Db-4,Db),box('Back stretcher','box',T-DADO,W-T+DADO,Hc-T,Hc,T,T+4));}
+  if(toe)box_.add(box('Toe kick','box',T,W-T,0,TOE,Db-RECESS-T,Db-RECESS));
+  // fronts layout: list of {kind:'door'|'drawer'|'false', x0,x1,y0,y1, hingeLeft}
+  const F=[],y0=yb,y1=Hc;const col=(x0,x1,ya,yb2,kind,hl)=>F.push({kind,x0:x0+REV,x1:x1-REV,y0:ya+REV,y1:yb2-REV,hl});
+  const doorsRow=(ya,yb2)=>{if(W<=21&&fam!=='OC')col(0,W,ya,yb2,'door',true);else{col(0,W/2,ya,yb2,'door',true);col(W/2,W,ya,yb2,'door',false);}};
+  const shelves=[];
+  if(fam==='W'||fam==='WR'){doorsRow(0,Hc);const n=Hc>=42?3:Hc>=30?2:Hc>=24?1:0;for(let i=1;i<=n;i++)shelves.push(Hc*i/(n+1));}
+  else if(fam==='B'||fam==='VB'&&false){col(0,W,y1-6,y1,'drawer');doorsRow(y0,y1-6);shelves.push(y0+(y1-6-y0)/2);}
+  else if(fam==='BFHD'||fam==='VB'){doorsRow(y0,y1);shelves.push(y0+(y1-y0)/2);}
+  else if(fam==='2DB'){const m=y0+(y1-y0)/2;col(0,W,m,y1,'drawer');col(0,W,y0,m,'drawer');}
+  else if(fam==='3DB'||fam==='VDB'){const a=y1-6,b=a-(a-y0)/2;col(0,W,a,y1,'drawer');col(0,W,b,a,'drawer');col(0,W,y0,b,'drawer');}
+  else if(fam==='SB'||fam==='VSB'){col(0,W,y1-6,y1,'false');doorsRow(y0,y1-6);}
+  else if(fam==='PC'){const split=y0+(Hc-y0)*0.58;doorsRow(y0,split);doorsRow(split,Hc);box_.add(box('Fixed shelf','box',T-DADO,W-T+DADO,split-T/2,split+T/2,T,Db));
+    for(const y of [y0+(split-y0)/3,y0+(split-y0)*2/3,split+(Hc-split)/3,split+(Hc-split)*2/3])shelves.push(y);}
+  else if(fam==='OC'){const a=y0+11,b=y0+22,ot=b+30;col(0,W,y0,a,'drawer');col(0,W,a,b,'drawer');doorsRow(ot,Hc);
+    box_.add(box('Oven shelf','box',T-DADO,W-T+DADO,b-T,b,T,Db),box('Oven top shelf','box',T-DADO,W-T+DADO,ot,ot+T,T,Db));shelves.push(ot+(Hc-ot)/2);}
+  for(const y of shelves)inner.add(box('Adjustable shelf','shelf',T+1/16,W-T-1/16,y-T/2,y+T/2,T+0.25,Db-0.5));
+  // fronts
+  const zf=Db;for(const q of F){const w=q.x1-q.x0,h=q.y1-q.y0;
+    const slab=q.kind!=='door'&&(dfSlab||h<9.5);const src=slab?slabParts:parts;
+    const d=door(q.kind==='door'?parts:(slab?slabParts:parts),w,h,slab||doorI===0);
+    const pivotX=q.hl?q.x0:q.x1,hold=new THREE.Group();hold.position.set(pivotX,0,zf);
+    d.position.set((q.x0+q.x1)/2-pivotX,(q.y0+q.y1)/2,d.userData.th);d.traverse(m=>m.userData={name:q.kind==='door'?'Door':q.kind==='drawer'?'Drawer front':'False front',cat:'front'});hold.add(d);
+    if(q.kind==='door'){const n=h>60?4:h>40?3:2;for(let i=0;i<n;i++){const yy=q.y0+3+(h-6)*i/(n-1);hinge(hold,yy,q.hl);}
+      hold.userData.door=q.hl?1:-1;}
+    if(q.kind==='drawer'){const bh=Math.max(3,Math.min(10,h-2.5)),by=q.y0+1.1,bd=Math.min(21,Db-T-1.25),bx0=T+0.25,bx1=W-T-0.25,bz1=zf-0.0,bz0=bz1-bd;
+      const db=new THREE.Group();const dp=(n,a,b,c,d2,e,f2)=>db.add(box(n,'drawer',a,b,c,d2,e,f2));const t2=0.5;
+      dp('Drawer side',bx0,bx0+t2,by,by+bh,bz0,bz1);dp('Drawer side',bx1-t2,bx1,by,by+bh,bz0,bz1);dp('Drawer front (box)',bx0+t2,bx1-t2,by,by+bh,bz1-t2,bz1);dp('Drawer back',bx0+t2,bx1-t2,by+0.5,by+bh,bz0,bz0+t2);dp('Drawer bottom',bx0+t2,bx1-t2,by,by+t2,bz0+t2,bz1-t2);
+      for(const sx of [bx0+0.3,bx1-0.3]){const r=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.45,bd-1),metal);r.position.set(sx,by-0.25,bz1-bd/2);r.userData={name:'Salice Progressa undermount slide',cat:'hardware'};db.add(r);}
+      db.position.set(-pivotX,0,-zf);hold.add(db);hold.userData.drawer=1;}
+    fr.add(hold);}
+  fr.visible=showFronts;root.position.set(-W/2,0,-D/2);frameCam(W,Hc,D);openState();msg.hidden=true;draw();}
+function openState(){const fr=root.children[2];if(!fr)return;for(const h of fr.children){if(h.userData.door)h.rotation.y=openD?h.userData.door*-1.75:0;if(h.userData.drawer)h.position.z=FAM[fam].d-T+(openD?12:0);}draw();}
+// ---- camera / orbit
+let yaw=-0.55,pitch=0.18,dist=120,tYaw=yaw,tPitch=pitch,tDist=dist,cy=17,raf=0,last=0;
+function frameCam(w,h,d){cy=h/2;tDist=Math.max(w,h)*2.2+40;}
+const ptrs=new Map();
+stage.addEventListener('pointerdown',e=>{stage.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);});
+stage.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const [x,y]=ptrs.get(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);if(ptrs.size===1){tYaw-=(e.clientX-x)*0.008;tPitch=Math.max(-0.3,Math.min(1.2,tPitch+(e.clientY-y)*0.006));draw();}});
+const up=e=>ptrs.delete(e.pointerId);stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+stage.addEventListener('wheel',e=>{e.preventDefault();tDist=Math.max(30,Math.min(400,tDist*(e.deltaY>0?1.1:0.9)));draw();},{passive:false});
+$('zin').onclick=()=>{tDist=Math.max(30,tDist*0.85);draw();};$('zout').onclick=()=>{tDist=Math.min(400,tDist*1.18);draw();};
+$('reset').onclick=()=>{tYaw=-0.55;tPitch=0.18;frameCam(W,FAM[fam].h?H:34.5,FAM[fam].d);draw();};
+$('open').onclick=()=>{openD=!openD;$('open').setAttribute('aria-pressed',openD);openState();};
+$('fronts').onclick=()=>{showFronts=!showFronts;$('fronts').setAttribute('aria-pressed',showFronts);$('fronts').textContent=showFronts?'Doors on':'Doors off';root.children[2]&&(root.children[2].visible=showFronts);draw();};
+function draw(){if(!raf)raf=requestAnimationFrame(frame);}
+function frame(t){raf=0;const dt=Math.min(0.05,(t-(last||t))/1000);last=t;const k=1-Math.pow(0.0005,dt);yaw+=(tYaw-yaw)*k;pitch+=(tPitch-pitch)*k;dist+=(tDist-dist)*k;
+  cam.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,cy+Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);cam.lookAt(0,cy,0);renderer.render(scene,cam);
+  if(Math.abs(tYaw-yaw)>1e-4||Math.abs(tPitch-pitch)>1e-4||Math.abs(tDist-dist)>1e-3)draw();else last=0;}
+new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();draw();}).observe(stage);
+function go(){ui();build();try{history.replaceState(null,'','#'+code());}catch(e){}}
+{const r=parse(location.hash.slice(1));if(r){fam=r[0];W=r[1];H=r[2]||34.5;}}
+fetch('opts.json').then(r=>r.json()).then(j=>{O=j;finUI();applyFin();}).catch(()=>{});
+finUI();applyFin();go();
+window.__cab={setView:(a,b,c)=>{tYaw=yaw=a;tPitch=pitch=b;if(c)tDist=dist=c;draw();}};
+}
+</script>
+</body>
+</html>
