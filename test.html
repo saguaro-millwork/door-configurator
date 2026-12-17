@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Door configurator | Saguaro Millwork</title>
+<meta name="claude:search" content="A 3D door configurator for Saguaro Millwork cabinet doors. The rotating door model stays pinned beside the options while you pick a door style, wood species, stain, paint color or panel material, then request a quote. Warm desert-toned product page like a furniture configurator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F6EFE3,#1b1714);--ink:light-dark(#1A1714,#efe7dc);--mute:light-dark(#5A5048,#b3a596);--line:light-dark(#D9C7A6,#3a322b);--card:light-dark(#FFFFFF,#26201b);--acc:#3E5A3C;--acc2:light-dark(#3E5A3C,#8fb98a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Work Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:'Zilla Slab',Georgia,serif;font-weight:700;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:1280px;margin:0 auto;padding:16px 16px 48px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:0}}
+#stage{position:sticky;top:12px;height:calc(100vh - 24px);max-height:780px;min-height:420px;background:radial-gradient(ellipse at 50% 40%,light-dark(#fffdf9,#2e2721),light-dark(#e9e0d3,#15110e));border:1px solid var(--line);border-radius:10px;overflow:hidden;touch-action:none;cursor:grab}
+@media(max-width:860px){#stage{top:0;height:46vh;min-height:300px;z-index:3;border-radius:0 0 10px 10px;margin:0 -16px;border-width:0 0 1px}}
+#stage:active{cursor:grabbing}
+#stage canvas{display:block;width:100%;height:100%}
+#msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;pointer-events:none;padding:20px;text-align:center}
+#hint{position:absolute;left:12px;bottom:12px;font-size:13px;color:var(--mute);pointer-events:none}
+#tools{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+#tools button{height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-size:14px}
+#tools button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+@media(max-width:520px){#hint{display:none}}
+.emb,.emb body{overflow:hidden}
+.emb #stage{position:relative;top:0;touch-action:pan-y;will-change:transform;max-height:none}
+.pv,.pv body,.po,.po body{overflow:hidden}
+.pv body{background:transparent}
+.pv aside{display:none}
+.pv main{display:block;padding:0;max-width:none;margin:0}
+.pv #stage{position:relative;top:0;height:100vh;max-height:none;min-height:0;margin:0;touch-action:pan-y}
+@media(max-width:860px){.pv #stage{border-radius:0;border-width:0 0 1px}}
+.po #stage{display:none}
+.po main{grid-template-columns:minmax(0,1fr);padding:0 4px 24px;max-width:none}
+#zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+#zoom button{width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-size:20px;line-height:1}
+</style>
+<main>
+  <section id="stage" aria-label="3D door view">
+    <div id="msg">Loading the door…</div>
+    <div id="hint">Drag to rotate · use + / − to zoom</div>
+    <div id="zoom"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">−</button></div>
+    <div id="tools">
+      <button id="spin" type="button" aria-pressed="true">Auto-spin</button>
+      <button id="back" type="button">Show back</button>
+      <button id="reset" type="button">Reset</button>
+    </div>
+  </section>
+<style>
+aside{display:flex;flex-direction:column;gap:26px;padding-top:6px}
+.eyebrow{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--acc2)}
+#name{font-size:clamp(36px,5vw,52px)}
+#sub{margin:6px 0 0;color:var(--mute);font-size:15px}
+aside h2{font-size:20px;margin-bottom:10px}
+details{border:1px solid var(--line);border-radius:8px;background:var(--card)}
+summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:600;display:flex;justify-content:space-between;align-items:center;min-height:48px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'Change';font-weight:500;color:var(--acc2);font-size:14px}
+details[open] summary::after{content:'Close'}
+.pick{padding:0 12px 12px}
+.in{width:100%;height:44px;font:16px 'Work Sans',system-ui,sans-serif;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-bottom:8px}
+.doors{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow-y:auto;padding:2px}
+.doors button{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;min-height:46px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card)}
+.doors button b{font-weight:500;color:var(--mute);font-size:13px;margin-right:6px}
+.doors button small{color:var(--mute);font-size:13px}
+.doors button[aria-pressed=true]{border-color:var(--acc2);box-shadow:inset 0 0 0 1px var(--acc2)}
+#none{font-size:14px;color:var(--mute);margin:4px 2px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px}
+.tiles button{border:2px solid transparent;background:none;border-radius:8px;padding:4px;font-size:13px;line-height:1.2;display:flex;flex-direction:column;gap:5px;align-items:center;text-align:center}
+.tiles i{display:block;width:100%;aspect-ratio:1;border-radius:5px;border:1px solid rgba(26,23,20,.22);background-size:cover;background-position:center}
+.tiles small{color:var(--mute);font-size:12px}
+.tiles button[aria-pressed=true]{border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chips button{padding:7px 13px;border-radius:999px;font-size:14px;font-weight:500;border:1px solid var(--ink);background:var(--card);min-height:36px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.more{margin:12px auto 0;display:block;padding:10px 22px;border:1px solid var(--ink);background:var(--card);border-radius:4px;font-weight:600}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+#showing{font-size:18px;font-weight:500;margin:0 0 4px}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.cta a{display:inline-block;padding:13px 20px;border-radius:4px;font-weight:600;text-decoration:none}
+.cta a.dark{background:var(--ink);color:var(--bg)}
+.cta a.line{border:1px solid var(--ink);color:var(--ink)}
+.emails{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+  <aside>
+    <div>
+      <p class="eyebrow" id="line">Door library</p>
+      <h1 id="name">Agave</h1>
+      <p id="sub"></p>
+    </div>
+    <details id="dpick">
+      <summary>Door style</summary>
+      <div class="pick">
+        <input id="q" class="in" type="search" placeholder="Search by name or number" aria-label="Search doors">
+        <select id="f" class="in" aria-label="Filter by style"><option value="">All styles (109)</option></select>
+        <div class="doors" id="doors"></div>
+        <p id="none" hidden>No doors match.</p>
+      </div>
+    </details>
+    <div>
+      <h2>Wood species</h2>
+      <div class="tiles" id="sp"></div>
+    </div>
+    <div id="finBox">
+      <h2 id="finTitle">Stain</h2>
+      <div class="tiles" id="fin"></div>
+      <p class="note" id="finNote"></p>
+    </div>
+    <div id="gzBox" hidden>
+      <h2>Glaze</h2>
+      <div class="chips" id="gz"></div>
+      <h2 style="margin-top:14px">Distressing</h2>
+      <div class="chips" id="ds"></div>
+    </div>
+    <div id="panBox" hidden>
+      <h2 id="panTitle">Panel materials</h2>
+      <p class="note" style="margin:0 0 10px">Melamine, acrylic and veneer panels are built as slab doors, so they show on the Agave slab.</p>
+      <div class="chips" id="pbrand"></div>
+      <input id="pq" class="in" type="search" placeholder="Search panel materials" aria-label="Search panel materials">
+      <div class="tiles" id="pan"></div>
+      <button type="button" class="more" id="finMore" hidden>Show more</button>
+    </div>
+    <div>
+      <p id="showing"></p>
+      <p class="note">Colors on screen are approximate.</p>
+      <div class="cta">
+        <a class="dark" id="quote" href="https://www.saguaroz.com/contact" target="_top">Request a quote for this door</a>
+        <a class="line" id="catalog" href="https://saguaro-millwork.github.io/door-configurator/saguaro-door-catalog.pdf" target="_blank" rel="noopener" download>Download the door catalog (PDF)</a>
+      </div>
+      <p class="emails">Or email info@saguaroz.com · 480-851-6722</p>
+    </div>
+  </aside>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const DOORS=[["Agave","Slab","Slab"],["Ocotillo","Cope & stick","Shaker"],["Palo Verde","Cope & stick","Shaker"],["Mesquite","Cope & stick","Raised panel"],["Ironwood","Mitered","Recessed panel"],["Cholla","Cope & stick","Flat / beaded"],["Yucca","Cope & stick","Glass"],["Teddy Bear Cholla","Mitered","Raised panel"],["Chain Fruit Cholla","Mitered","Raised panel"],["Buckhorn Cholla","Mitered","Raised panel"],["Pencil Cholla","Mitered","Raised panel"],["Staghorn Cholla","Mitered","Raised panel"],["Christmas Cholla","Mitered","Raised panel"],["Prickly Pear","Mitered","Raised panel"],["Engelmann","Mitered","Raised panel"],["Beavertail","Mitered","Raised panel"],["Santa Rita","Mitered","Raised panel"],["Pancake Pear","Mitered","Raised panel"],["Barrel","Mitered","Raised panel"],["Fishhook Barrel","Mitered","Raised panel"],["Compass Barrel","Mitered","Raised panel"],["Golden Barrel","Mitered","Raised panel"],["Hedgehog","Mitered","Raised panel"],["Strawberry Hedgehog","Mitered","Raised panel"],["Claret Cup","Mitered","Raised panel"],["Organ Pipe","Mitered","Raised panel"],["Senita","Mitered","Raised panel"],["Pincushion","Mitered","Raised panel"],["Fishhook Pincushion","Mitered","Raised panel"],["Arizona Rainbow","Mitered","Raised panel"],["Cottontop","Mitered","Raised panel"],["Century Plant","Mitered","Applied moulding"],["Parry","Mitered","Applied moulding"],["Mescal","Mitered","Applied moulding"],["Lechuguilla","Mitered","Applied moulding"],["Banana Yucca","Mitered","Applied moulding"],["Soaptree","Mitered","Applied moulding"],["Joshua","Mitered","Applied moulding"],["Red Yucca","Mitered","Applied moulding"],["Sotol","Mitered","Applied moulding"],["Desert Spoon","Mitered","Recessed panel"],["Beargrass","Mitered","Recessed panel"],["Aloe","Mitered","Recessed panel"],["Ajo Lily","Mitered","Recessed panel"],["Fan Palm","Mitered","Recessed panel"],["Velvet Mesquite","Mitered","Recessed panel"],["Honey Mesquite","Mitered","Recessed panel"],["Screwbean","Mitered","Recessed panel"],["Blue Palo Verde","Mitered","Recessed panel"],["Foothill Palo Verde","Mitered","Recessed panel"],["Desert Willow","Mitered","Recessed panel"],["Acacia","Mitered","Recessed panel"],["Catclaw","Mitered","Recessed panel"],["Whitethorn","Mitered","Recessed panel"],["Smoke Tree","Mitered","Recessed panel"],["Elephant Tree","Mitered","Recessed panel"],["Juniper","Mitered","Recessed panel"],["Pinyon","Mitered","Recessed panel"],["Arizona Cypress","Mitered","Recessed panel"],["Sycamore","Mitered","Recessed panel"],["Cottonwood","Mitered","Recessed panel"],["Hackberry","Mitered","Recessed panel"],["Creosote","Mitered","Recessed panel"],["Brittlebush","Mitered","Applied moulding"],["Jojoba","Mitered","Applied moulding"],["Desert Marigold","Mitered","Applied moulding"],["Globemallow","Mitered","Applied moulding"],["Chuparosa","Mitered","Applied moulding"],["Fairy Duster","Cope & stick","Arched"],["Desert Lavender","Cope & stick","Arched"],["Penstemon","Cope & stick","Arched"],["Lupine","Cope & stick","Raised panel"],["Bursage","Cope & stick","Arched"],["Desert Sage","Cope & stick","Arched"],["Saltbush","Cope & stick","Arched"],["Wolfberry","Cope & stick","Arched"],["Desert Senna","Cope & stick","Raised panel"],["Turpentine Bush","Cope & stick","Arched"],["Limberbush","Cope & stick","Raised panel"],["Desert Broom","Cope & stick","Flat / beaded"],["Damianita","Cope & stick","Flat / beaded"],["Paperflower","Cope & stick","Flat / beaded"],["Desert Zinnia","Cope & stick","Arched"],["Sand Verbena","Cope & stick","Flat / beaded"],["Owl's Clover","Cope & stick","Applied moulding"],["Gold Poppy","Cope & stick","Applied moulding"],["Paintbrush","Cope & stick","Applied moulding"],["Desert Chicory","Cope & stick","Applied moulding"],["Mariposa","Cope & stick","Applied moulding"],["Desert Holly","Cope & stick","Applied moulding"],["Sage Willow","Cope & stick","Applied moulding"],["Primrose","Cope & stick","Applied moulding"],["Manzanita","Cope & stick","Applied moulding"],["Cliffrose","Cope & stick","Applied moulding"],["Apache Plume","Cope & stick","Recessed panel"],["Mormon Tea","Cope & stick","Arched"],["Hopbush","Cope & stick","Arched"],["Ratany","Cope & stick","Arched"],["Bladderpod","Cope & stick","Recessed panel"],["Fiddleneck","Cope & stick","Arched"],["Coral Bean","Cope & stick","Arched"],["Silktassel","Cope & stick","Arched"],["Rabbitbrush","Cope & stick","Applied moulding"],["Lemonade Berry","Cope & stick","Applied moulding"],["Scrub Oak","Cope & stick","Applied moulding"],["Desert Thorn","Cope & stick","Applied moulding"],["Ghost Flower","Cope & stick","Arched"],["Firewheel","Cope & stick","Arched"],["Desert Dandelion","Cope & stick","Applied moulding"]];
+const EMB=window.parent!==window;
+const PART=EMB?new URLSearchParams(location.search).get('part'):null;
+if(EMB)document.documentElement.classList.add(PART==='viewer'?'pv':PART==='options'?'po':'emb');
+const SPECIES=[['Alder','Alder'],['Knotty_Alder','Knotty Alder'],['Cherry','Cherry'],['Hickory','Hickory'],['Maple','Maple'],['Red_Oak','Red Oak'],['White_Oak_Plain_Sawn','White Oak Plain Sawn'],['White_Oak_Rift_Cut','White Oak Rift Cut'],['Walnut','Walnut'],['Paint_Grade_Wood','Paint Grade Wood'],['Paint_Grade_HDF','Paint Grade HDF']];
+const SLUG=['alder','knotty-alder','cherry','hickory','maple','red-oak','white-oak-plain','white-oak-rift','walnut','paint-grade-wood','paint-grade-hdf'];
+const LUMSP={0:[0,2],1:[1,2],4:[2,3],5:[3,4],6:[4,4],7:[5,4]}; // species -> [grain texture, stain color column]
+const $=id=>document.getElementById(id);
+const stage=$('stage'),msg=$('msg');
+const num=i=>String(i+1).padStart(3,'0');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#cccccc';
+const id32=s=>/^[0-9a-f]{32}$/.test(s)?s:'';
+let cur=0,sp=0,fin='n',O=null,ready=false,pb='All',plim=96,auto=true,gz=0,ds=0;
+const GLZ=[['No glaze',''],['Black','#231F1C'],['Brown','#4A3324'],['Caramel','#8A5A2E'],['Pewter','#6E6E6A'],['Tan','#9C8466'],['White','#F2EEE4']];
+const DST=['None','Light','Moderate','Heavy'];
+const gzOK=()=>cur!==0&&fin[0]!=='m';
+const fx=()=>gzOK()&&(gz||ds)?`~g${gz}d${ds}`:'';
+
+// ---- door list
+const styles=[...new Set(DOORS.map(d=>d[2]))];
+$('f').insertAdjacentHTML('beforeend',styles.map(s=>`<option value="${esc(s)}">${esc(s)} (${DOORS.filter(d=>d[2]===s).length})</option>`).join(''));
+$('doors').innerHTML=DOORS.map((d,i)=>`<button type="button" data-i="${i}" aria-pressed="false"><span><b>${num(i)}</b>${esc(d[0])}</span><small>${esc(d[2])}</small></button>`).join('');
+function filt(){const q=$('q').value.trim().toLowerCase(),f=$('f').value;let n=0;
+  for(const b of $('doors').children){const i=+b.dataset.i,d=DOORS[i];const ok=(!f||d[2]===f)&&(!q||d[0].toLowerCase().includes(q)||num(i).includes(q));b.hidden=!ok;n+=ok;}
+  $('none').hidden=n>0;}
+$('q').oninput=filt;$('f').onchange=filt;
+$('sp').innerHTML=SPECIES.map((s,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}"><i style="background-image:url(t/${s[0]}.jpg)"></i>${s[1]}</button>`).join('');
+
+// ---- finishes
+function finOK(f){if(f==='n')return true;if(!O)return false;const k=f[0],i=+f.slice(1);
+  if(k==='s')return !!LUMSP[sp]&&i>=0&&i<O.stains.length;
+  if(k==='p')return (sp===9||sp===10)&&i>=0&&i<O.paints.length;
+  if(k==='m')return cur===0&&i>=0&&i<O.panels.length;return false;}
+const lumUrl=k=>'b/'+id32(O.lumUrl[k])+'.jpg';
+function panelChip(p){
+  if(p[8]>=0){const sh=id32(O.ssUrl[Math.floor(p[8]/100)]||''),c=p[8]%100;
+    if(sh)return `background-image:url(b/${sh}.jpg);background-size:1000% auto;background-position:${(c%10)/9*100}% ${Math.floor(c/10)/9*100}%`;}
+  return `background-color:${hex(p[4])};background-image:url(${lumUrl(p[5])});background-blend-mode:multiply`;}
+function tile(f,on,chip,label,sub){return `<button type="button" data-f="${f}" aria-pressed="${on}" aria-label="${esc(label)}"><i style="${chip}"></i>${esc(label)}${sub?`<small>${esc(sub)}</small>`:''}</button>`;}
+function buildFin(){
+  const box=$('fin'),slab=cur===0,paint=sp===9||sp===10,stain=!!LUMSP[sp];
+  $('panBox').hidden=!slab||!O;$('finMore').hidden=true;
+  if(!O){$('finTitle').textContent='Finish';box.innerHTML='';$('finNote').textContent='Loading finishes…';return;}
+  let html='';
+  if(paint){$('finTitle').textContent='Paint color';
+    html+=tile('n',fin==='n',`background-image:url(t/${SPECIES[sp][0]}.jpg)`,'Primed','No paint');
+    html+=O.paints.map((p,i)=>({p,i})).sort((a,b)=>lum(b.p[2])-lum(a.p[2])).map(({p,i})=>tile('p'+i,fin==='p'+i,`background-color:${hex(p[2])};background-image:url(${lumUrl(6)});background-blend-mode:multiply`,p[0],p[1])).join('');}
+  else if(stain){const [l,c]=LUMSP[sp];$('finTitle').textContent='Stain';
+    html+=tile('n',fin==='n',`background-image:url(t/${SPECIES[sp][0]}.jpg)`,'Natural','No stain');
+    html+=O.stains.map((s,i)=>({s,i})).sort((a,b)=>lum(b.s[c])-lum(a.s[c])).map(({s,i})=>tile('s'+i,fin==='s'+i,`background-color:${hex(s[c])};background-image:url(${lumUrl(l)});background-blend-mode:multiply`,s[0],s[1])).join('');}
+  else{$('finTitle').textContent='Finish';html+=tile('n',true,`background-image:url(t/${SPECIES[sp][0]}.jpg)`,'Natural','Clear coat');}
+  if(slab){
+    const brands=['All',...[...new Set(O.panels.map(p=>p[0]))].sort()];
+    $('pbrand').innerHTML=brands.map(b=>`<button type="button" data-b="${esc(b)}" aria-pressed="${b===pb}">${esc(b)}</button>`).join('');
+    const q=$('pq').value.trim().toLowerCase();
+    const list=O.panels.map((p,i)=>({p,i})).filter(({p})=>(pb==='All'||p[0]===pb)&&(!q||(p[0]+' '+p[1]+' '+p[2]+' '+p[3]).toLowerCase().includes(q)));
+    $('panTitle').textContent=`Panel materials (${list.length})`;
+    $('pan').innerHTML=list.slice(0,plim).map(({p,i})=>tile('m'+i,fin==='m'+i,panelChip(p),p[2],p[0])).join('');
+    $('finMore').hidden=list.length<=plim;}
+  box.innerHTML=html;
+  $('finNote').textContent=!stain&&!paint?'This species is offered in a natural finish.':'';
+  $('gzBox').hidden=!gzOK();
+  $('gz').innerHTML=GLZ.map((g,i)=>`<button type="button" data-g="${i}" aria-pressed="${i===gz}">${esc(g[0])}</button>`).join('');
+  $('ds').innerHTML=DST.map((d,i)=>`<button type="button" data-d="${i}" aria-pressed="${i===ds}">${esc(d)}</button>`).join('');
+}
+$('gz').onclick=e=>{const b=e.target.closest('button');if(!b)return;gz=+b.dataset.g;buildFin();info();hash();apply3D();};
+$('ds').onclick=e=>{const b=e.target.closest('button');if(!b)return;ds=+b.dataset.d;buildFin();info();hash();apply3D();};
+function lum(h){const n=parseInt(String(h).slice(1),16)||0;return .299*(n>>16)+.587*((n>>8)&255)+.114*(n&255);}
+$('fin').onclick=$('pan').onclick=e=>{const b=e.target.closest('button');if(!b)return;setFin(b.dataset.f);};
+$('pbrand').onclick=e=>{const b=e.target.closest('button');if(!b)return;pb=b.dataset.b;plim=96;buildFin();};
+$('pq').oninput=()=>{plim=96;buildFin();};
+$('finMore').onclick=()=>{plim+=96;buildFin();};
+function finName(){const x=gzOK()?(gz?`, ${GLZ[gz][0]} glaze`:'')+(ds?`, ${DST[ds].toLowerCase()} distressing`:''):'';return finBase()+x;}
+function finBase(){const S=SPECIES[sp][1];if(!O||fin==='n')return sp>=9?`${S}, primed`:`${S}, natural finish`;const k=fin[0],i=+fin.slice(1);
+  if(k==='s')return `${O.stains[i][0]} (${O.stains[i][1]}) stain on ${S}`;
+  if(k==='p')return `${O.paints[i][0]} (${O.paints[i][1]}) paint on ${S}`;
+  const p=O.panels[i];return `${p[0]} ${p[2]}${p[3]?' ('+p[3]+')':''}, ${p[7]}`;}
+function info(){const d=DOORS[cur];
+  $('name').textContent=d[0];$('line').textContent=`Door ${num(cur)} · `+(d[1]===d[2]?d[1]:`${d[1]} · ${d[2]}`);
+  $('sub').textContent='';$('showing').textContent='Currently showing: '+finName();
+  for(const x of $('doors').children)x.setAttribute('aria-pressed',+x.dataset.i===cur);
+  for(const x of $('sp').children)x.setAttribute('aria-pressed',+x.dataset.i===sp);
+  $('dpick').querySelector('summary').textContent=`Door style: ${num(cur)} ${d[0]}`;
+}
+function hash(){if(!ready)return;if(PART==='options'){try{parent.postMessage({dc:'s',d:cur,sp,fin:fin+fx()},'*');}catch(e){}}const h=`door-${num(cur)}-${SLUG[sp]}`+(fin!=='n'?'-'+fin:'')+(fx()?'-g'+gz+'-d'+ds:'');try{if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h);}catch(e){}}
+
+const has3D=!!window.THREE&&PART!=='options';
+if(!has3D)msg.textContent='The 3D view could not load. Check your connection and reload. You can still pick options below.';
+let draw=()=>{},apply3D=()=>{},load3D=()=>{};
+if(has3D){
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.NoToneMapping;
+renderer.shadowMap.enabled=true;
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,1,1,500);
+scene.add(new THREE.HemisphereLight(0xffffff,0x9a9590,0.62));
+const key=new THREE.DirectionalLight(0xffffff,0.72);key.position.set(-30,40,45);key.castShadow=true;
+key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-25,right:25,top:25,bottom:-25});scene.add(key);
+const rim=new THREE.DirectionalLight(0xffffff,0.3);rim.position.set(40,10,-40);scene.add(rim);
+const fill=new THREE.DirectionalLight(0xffffff,0.12);fill.position.set(30,-10,30);scene.add(fill);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.ShadowMaterial({opacity:0.18}));
+floor.rotation.x=-Math.PI/2;floor.position.y=-16.5;floor.receiveShadow=true;scene.add(floor);
+{const es=new THREE.Scene();es.add(new THREE.Mesh(new THREE.BoxGeometry(40,40,40),new THREE.MeshBasicMaterial({color:0x8a8078,side:THREE.BackSide})));
+ for(const [x,y,z,w,hh] of [[0,14,-19.5,26,8],[-19.5,6,0,10,20],[19.5,4,6,8,14]]){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,hh),new THREE.MeshBasicMaterial({color:0xffffff}));p.position.set(x,y,z);p.lookAt(0,0,0);es.add(p);}
+ scene.environment=new THREE.PMREMGenerator(renderer).fromScene(es,0.04).texture;}
+const pivot=new THREE.Group();scene.add(pivot);
+const loader=new THREE.TextureLoader(),T={};
+const prep=t=>{t.wrapS=t.wrapT=THREE.MirroredRepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;};
+const urlTex=u=>T[u]||(T[u]=prep(loader.load(u,()=>draw())));
+const imgP={};const img=u=>imgP[u]||(imgP[u]=new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=u;}));
+async function cellTex(kind,sheet,cell){const k=kind+sheet+'_'+cell;if(T[k])return T[k];
+  const im=await img('b/'+id32(kind==='hr'?O.hrUrl[sheet]:O.ssUrl[sheet])+'.jpg');
+  const c=document.createElement('canvas');c.width=540;c.height=900;const g=c.getContext('2d');
+  if(kind==='hr'){const s=im.naturalWidth/3240;g.drawImage(im,(cell%6)*540*s,Math.floor(cell/6)*900*s,540*s,900*s,0,0,540,900);}
+  else{const s=im.naturalWidth/4500;g.drawImage(im,((cell%10)*450+90)*s,Math.floor(cell/10)*450*s,270*s,450*s,0,0,540,900);}
+  return T[k]=prep(new THREE.CanvasTexture(c));}
+const wood=new THREE.MeshPhysicalMaterial({roughness:0.55,metalness:0,clearcoat:0,envMapIntensity:0.12});
+const blank=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);blank.needsUpdate=true;
+const FX={cavMap:{value:blank},cavBox:{value:new THREE.Vector4(-9,-15,18,30)},cavZ:{value:new THREE.Vector2(-1,0)},glazeCol:{value:new THREE.Color()},glazeAmt:{value:0},wearCol:{value:new THREE.Color()},wear:{value:0}};
+wood.onBeforeCompile=sh=>{Object.assign(sh.uniforms,FX);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vDPos;').replace('#include <begin_vertex>','#include <begin_vertex>\nvDPos=position;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vDPos;uniform sampler2D cavMap;uniform vec4 cavBox;uniform vec2 cavZ;uniform vec3 glazeCol;uniform float glazeAmt;uniform vec3 wearCol;uniform float wear;
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}`)
+  .replace('#include <map_fragment>',`#include <map_fragment>
+{float front=step(cavZ.x+0.08,vDPos.z);
+ vec2 uv2=(vDPos.xy-cavBox.xy)/cavBox.zw;
+ float cav=texture2D(cavMap,uv2).r*front;
+ if(glazeAmt>0.){float gn=0.75+0.5*vn(vDPos.xy*vec2(1.5,0.25));diffuseColor.rgb=mix(diffuseColor.rgb,glazeCol,clamp(cav*glazeAmt*gn,0.,0.95));}
+ if(wear>0.){
+  float dx=min(vDPos.x-cavBox.x,cavBox.x+cavBox.z-vDPos.x),dy=min(vDPos.y-cavBox.y,cavBox.y+cavBox.w-vDPos.y);
+  float d=min(dx,dy);float r=0.08+0.1*wear;
+  float n=vn(vDPos.xy*3.)*0.6+vn(vDPos.xy*9.+vDPos.z*7.)*0.4;
+  float edge=(1.-smoothstep(0.,r,d+(-vDPos.z)*0.6))*smoothstep(0.55-0.12*wear,0.75,n+0.25*wear);
+  float lum=dot(diffuseColor.rgb,vec3(.299,.587,.114));
+  float tl=0.55;
+#ifdef USE_MAP
+  tl=dot(texelColor.rgb,vec3(.333));
+#endif
+  vec3 bare=wearCol*(0.8+0.4*clamp(tl/0.55,0.,1.5));
+  diffuseColor.rgb=mix(diffuseColor.rgb,bare,clamp(edge,0.,1.)*0.9);
+  vec2 c=floor(vDPos.xy*3.5);vec2 o=fract(vDPos.xy*3.5)-0.5-(vec2(h21(c+7.1),h21(c+3.3))-0.5)*0.6;
+  float sp=step(1.-0.035*wear,h21(c))*(1.-smoothstep(0.03,0.07+0.03*h21(c+1.7),length(o)));
+  float dent=step(1.-0.02*wear,h21(c+11.))*(1.-smoothstep(0.08,0.2,length(o*vec2(1.,3.))));
+  diffuseColor.rgb*=1.-0.55*sp*front-0.18*dent*front;}
+}`);};
+const glass=new THREE.MeshPhysicalMaterial({color:0xcfe3e6,roughness:0.05,transmission:0.6,transparent:true,opacity:0.45});
+let seqF=0;
+apply3D=async()=>{const seq=++seqF,k=fin[0],i=+fin.slice(1);
+  wood.color.set(0xffffff);wood.roughness=sp>=9?0.7:0.5;wood.clearcoat=0;wood.clearcoatRoughness=0.1;wood.envMapIntensity=0.12;
+  if(k==='n'||!O)wood.map=urlTex(`t/${SPECIES[sp][0]}.jpg`);
+  else if(k==='s'){const [l,c]=LUMSP[sp];wood.map=urlTex(lumUrl(l));wood.color.set(hex(O.stains[i][c])).convertSRGBToLinear();}
+  else if(k==='p'){wood.map=urlTex(lumUrl(6));wood.color.set(hex(O.paints[i][2])).convertSRGBToLinear();wood.roughness=0.6;wood.clearcoat=0.12;wood.clearcoatRoughness=0.5;}
+  else{const p=O.panels[i],h=O.hr[String(p[8])];
+    try{if(p[8]>=0){const t=h?await cellTex('hr',h[0],h[1]):await cellTex('ss',Math.floor(p[8]/100),p[8]%100);if(seq!==seqF)return;wood.map=t;}
+        else{wood.map=urlTex(lumUrl(p[5]));wood.color.set(hex(p[4])).convertSRGBToLinear();}}
+    catch(e){wood.map=null;wood.color.set(hex(p[4])).convertSRGBToLinear();}
+    if(seq!==seqF)return;
+    if(p[6]){wood.roughness=0.12;wood.clearcoat=1;wood.clearcoatRoughness=0.03;wood.envMapIntensity=0.6;}else wood.roughness=0.6;}
+  {const on=gzOK();FX.glazeAmt.value=on&&gz?(gz===6?0.9:0.85):0;if(gz)FX.glazeCol.value.set(GLZ[gz][1]).convertSRGBToLinear();
+   FX.wear.value=on?ds:0;
+   const wc=k==='p'?'#B98F62':k==='s'?'#'+wood.color.clone().convertLinearToSRGB().lerp(new THREE.Color(1,0.93,0.82),0.55).getHexString():'#F1DDBB';
+   FX.wearCol.value.set(wc).convertSRGBToLinear();}
+  wood.needsUpdate=true;draw();};
+const dec=b=>{const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Float32Array(a.buffer);};
+const cache={};
+async function getDoor(f){if(cache[f])return cache[f];
+  const j=await (await fetch(`m/${f}.json`)).json();const g=new THREE.Group();
+  for(const [k,p] of Object.entries(j.parts)){const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.BufferAttribute(dec(p.p),3));geo.setAttribute('normal',new THREE.BufferAttribute(dec(p.n),3));geo.setAttribute('uv',new THREE.BufferAttribute(dec(p.u),2));
+    const m=new THREE.Mesh(geo,k==='glass'?glass:wood);m.castShadow=true;g.add(m);}
+  g.userData.cav=cavity(j);
+  g.position.sub(new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3()));return cache[f]=g;}
+function cavity(j){let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9;const parts=Object.entries(j.parts).filter(([k])=>k!=='glass').map(([k,p])=>[dec(p.p),dec(p.n)]);
+  for(const [P] of parts)for(let i=0;i<P.length;i+=3){x0=Math.min(x0,P[i]);x1=Math.max(x1,P[i]);y0=Math.min(y0,P[i+1]);y1=Math.max(y1,P[i+1]);z0=Math.min(z0,P[i+2]);z1=Math.max(z1,P[i+2]);}
+  const S=20,W=Math.ceil((x1-x0)*S),H=Math.ceil((y1-y0)*S),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  g.fillStyle='#000';g.fillRect(0,0,W,H);const X=x=>(x-x0)*S,Y=y=>(y1-y)*S,e=0.03;
+  const tris=(test,col,lw)=>{g.fillStyle=g.strokeStyle=col;g.lineWidth=lw;for(const [P,N] of parts)for(let i=0;i<P.length;i+=9){
+    const nz=(N[i+2]+N[i+5]+N[i+8])/3,zm=Math.max(P[i+2],P[i+5],P[i+8]);
+    let per=true;for(let v=0;v<9;v+=3){const x=P[i+v],y=P[i+v+1];if(!(x<x0+e||x>x1-e||y<y0+e||y>y1-e))per=false;}
+    if(!test(nz,zm,per))continue;g.beginPath();g.moveTo(X(P[i]),Y(P[i+1]));g.lineTo(X(P[i+3]),Y(P[i+4]));g.lineTo(X(P[i+6]),Y(P[i+7]));g.closePath();g.fill();if(lw)g.stroke();}};
+  tris((nz,zm,per)=>nz>0.9&&zm<z1-0.02&&zm>z0+0.1,'#2a2a2a',0);
+  tris((nz,zm,per)=>nz<0.9&&nz>-0.5&&!per&&zm>z0+0.1,'#fff',1.5);
+  const b=document.createElement('canvas');b.width=W;b.height=H;const bg=b.getContext('2d');bg.filter='blur(5px)';bg.drawImage(c,0,0);bg.filter='none';
+  bg.globalCompositeOperation='lighten';bg.globalAlpha=0.85;bg.drawImage(c,0,0);
+  const t=new THREE.CanvasTexture(b);t.flipY=true;return {t,box:new THREE.Vector4(x0,y0,x1-x0,y1-y0),z:new THREE.Vector2(z0,z1)};}
+let loadSeq=0;
+load3D=async i=>{const s=++loadSeq;msg.textContent='Loading the door…';msg.hidden=false;
+  try{const g=await getDoor(num(i));if(s!==loadSeq)return;pivot.clear();pivot.add(g);const cv=g.userData.cav;FX.cavMap.value=cv.t;FX.cavBox.value.copy(cv.box);FX.cavZ.value.copy(cv.z);msg.hidden=true;draw();}
+  catch(e){if(s===loadSeq)msg.textContent='This door could not load. Reload to try again.';}};
+let yaw=-0.5,pitch=0.12,dist=62,tYaw=yaw,tPitch=pitch,tDist=dist;const ptrs=new Map();let pinch0=0;
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;stage.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);stopAuto();});
+stage.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const [x,y]=ptrs.get(e.pointerId);
+  if(ptrs.size===1){tYaw-=(e.clientX-x)*0.008;tPitch=Math.max(-1.2,Math.min(1.2,tPitch+(e.clientY-y)*0.006));}
+  ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch0)tDist=Math.max(18,Math.min(110,tDist*pinch0/d));pinch0=d;}
+  draw();});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=0;};
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+stage.addEventListener('wheel',e=>{if(EMB&&!e.ctrlKey)return;e.preventDefault();tDist=Math.max(18,Math.min(110,tDist*Math.exp(e.deltaY*0.001)));draw();},{passive:false});
+$('zin').onclick=()=>{tDist=Math.max(18,tDist/1.25);draw();};$('zout').onclick=()=>{tDist=Math.min(110,tDist*1.25);draw();};
+$('back').onclick=()=>{stopAuto();tYaw+=Math.PI;tPitch=0.1;draw();};
+$('reset').onclick=()=>{tYaw=-0.5+Math.round(tYaw/(2*Math.PI))*2*Math.PI;tPitch=0.12;tDist=62;draw();};
+let raf=0,last=0;
+draw=()=>{if(!raf)raf=requestAnimationFrame(frame);};
+function frame(t){raf=0;const dt=Math.min(0.05,(t-(last||t))/1000);last=t;if(auto)tYaw-=dt*0.5;
+  const k=1-Math.pow(0.0005,dt);yaw+=(tYaw-yaw)*k;pitch+=(tPitch-pitch)*k;dist+=(tDist-dist)*k;
+  cam.position.set(Math.sin(-yaw)*Math.cos(pitch)*dist,Math.sin(pitch)*dist,Math.cos(-yaw)*Math.cos(pitch)*dist);cam.lookAt(0,0,0);
+  renderer.render(scene,cam);
+  if(auto||Math.abs(tYaw-yaw)>1e-4||Math.abs(tPitch-pitch)>1e-4||Math.abs(tDist-dist)>1e-3)draw();else last=0;}
+const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();draw();});
+ro.observe(stage);
+}
+function stopAuto(){auto=false;$('spin').setAttribute('aria-pressed','false');}
+$('spin').onclick=()=>{auto=!auto;$('spin').setAttribute('aria-pressed',auto);draw();};
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)stopAuto();
+
+// ---- state changes
+function setFin(f){fin=finOK(f)?f:'n';buildFin();info();hash();apply3D();}
+function setSpecies(i){sp=i;if(!finOK(fin))fin='n';buildFin();info();hash();apply3D();}
+function setDoor(i){cur=i;if(!finOK(fin))fin='n';plim=96;buildFin();info();hash();load3D(i);apply3D();}
+$('doors').onclick=e=>{const b=e.target.closest('button');if(!b)return;setDoor(+b.dataset.i);$('dpick').open=false;};
+$('sp').onclick=e=>{const b=e.target.closest('button');if(!b)return;setSpecies(+b.dataset.i);};
+let want=null;
+function fromHash(){const m=/^#door-(\d{3})(?:-([a-z0-9-]+?))?(?:-([spm]\d+))?(?:-g([0-6])-d([0-3]))?$/.exec(location.hash);if(!m)return false;gz=+(m[4]||0);ds=+(m[5]||0);
+  const s=SLUG.indexOf(m[2]);if(s>=0)sp=s;want=m[3]||null;
+  if(want&&finOK(want))fin=want;
+  setDoor(Math.min(108,Math.max(0,+m[1]-1)));return true;}
+addEventListener('hashchange',()=>{ready=false;fromHash();ready=true;});
+fetch('opts.json').then(r=>r.json()).then(j=>{O=j;if(want&&finOK(want))fin=want;want=null;buildFin();info();hash();apply3D();})
+  .catch(()=>{$('finNote').textContent='Finish options could not load. Reload to try again.';});
+if(PART==='viewer'){
+  addEventListener('message',e=>{const m=e.data;if(!m||m.dc!=='set'||!Number.isInteger(m.d)||!Number.isInteger(m.sp)||typeof m.fin!=='string'||!/^(n|[spm]\d+)(~g[0-6]d[0-3])?$/.test(m.fin))return;
+    if(m.d<0||m.d>108||m.sp<0||m.sp>=SPECIES.length)return;
+    const [f0,x0]=m.fin.split('~');gz=x0?+x0[1]:0;ds=x0?+x0[3]:0;sp=m.sp;want=f0;fin=finOK(f0)?f0:'n';
+    if(m.d!==cur)setDoor(m.d);else{buildFin();info();apply3D();}});
+}
+if(EMB&&PART!=='viewer'){
+  const main=document.querySelector('main');
+  let lastH=-1;
+  const sendH=()=>{const m=main.getBoundingClientRect().bottom+scrollY,hh=Math.ceil(Math.max(m+24,document.body.scrollHeight));if(hh===lastH)return;lastH=hh;try{parent.postMessage({dc:'h',h:hh},'*');}catch(e){}};
+  new ResizeObserver(sendH).observe(main);setInterval(sendH,500);sendH();
+}
+if(EMB&&!PART){
+  const main=document.querySelector('main');
+  let view={top:0,vh:innerHeight};
+  const place=()=>{const narrow=innerWidth<=860,vh=view.vh;
+    const H=Math.round(narrow?Math.max(300,vh*0.46):Math.max(420,Math.min(780,vh-24)));
+    if(stage.style.height!==H+'px')stage.style.height=H+'px';
+    stage.style.transform='';
+    const nat=stage.getBoundingClientRect().top+scrollY, end=main.offsetTop+main.offsetHeight-16;
+    const want=-view.top+(narrow?0:12)-nat;
+    stage.style.transform='translateY('+Math.max(0,Math.min(want,end-H-nat))+'px)';};
+  addEventListener('message',e=>{const d=e.data;if(!d||d.dc!=='v'||typeof d.top!=='number'||typeof d.vh!=='number')return;view={top:d.top,vh:d.vh};place();});
+  addEventListener('resize',place);place();
+}
+if(!fromHash())setDoor(0);
+ready=true;hash();
+}
+</script>
+</body>
+</html>
