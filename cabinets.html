@@ -124,8 +124,8 @@ function ui(){const f=FAM[fam];
     f.d===12||fam==='WR'?`<b>Top and bottom:</b> ¾" ply in blind dados`:`<b>Toe kick:</b> 4" high, built into the sides`,
     fam==='PC'||fam==='OC'?`<b>Top:</b> ¾" ply panel in blind dados`:(f.h?'':`<b>Top:</b> ¾" front and back stretchers in blind dados`),
     `<b>Back:</b> ¾" ply in a full dado`,`<b>Assembly:</b> #9 GRK wood screws with glue and nails`,
-    `<b>Hinges:</b> Salice soft-close, 110°, 3-way adjustable`,
-    /DB|^B$|OC|VDB/.test(fam)?`<b>Drawers:</b> ½" prefinished UV birch ply boxes on Salice Progressa soft-close undermount slides`:'',
+    `<b>Hinges:</b> Salice Silentia+ 110°, full overlay, soft close, 3-way adjustable`,
+    /DB|^B$|OC|VDB/.test(fam)?`<b>Drawers:</b> ½" prefinished UV birch ply boxes on Salice Progressa+ full-extension undermount runners with Smove soft close`:'',
     `<b>Shelves:</b> ¾" UV birch ply, adjustable`].filter(Boolean).join('<br>');}
 $('codeIn').addEventListener('change',()=>{const r=parse($('codeIn').value);if(!r){$('codeErr').hidden=false;$('codeErr').textContent='That code isn\'t in the library yet. Try W3036, B18, 3DB24, SB36, PC2484 or VSB30.';return;}
   $('codeErr').hidden=true;fam=r[0];W=r[1];H=r[2]||34.5;go();});
@@ -154,6 +154,7 @@ const wood=new THREE.MeshPhysicalMaterial({roughness:0.5,metalness:0,envMapInten
 const ply=new THREE.MeshPhysicalMaterial({roughness:0.55,envMapIntensity:0.1,color:0xf3e2c4});
 const plyEdge=new THREE.MeshStandardMaterial({roughness:0.7,color:0xd9bf93});
 const metal=new THREE.MeshPhysicalMaterial({metalness:1,roughness:0.3,color:0xb9b9b6,envMapIntensity:1});
+const clipMat=new THREE.MeshStandardMaterial({color:0x2a2a2a,roughness:0.5});
 const glass=new THREE.MeshPhysicalMaterial({color:0xcfe3e6,roughness:0.05,transparent:true,opacity:0.45});
 ply.map=tex('t/Maple.jpg');
 function applyFin(){const k=fin[0],i=+fin.slice(1);wood.color.set(0xffffff);wood.roughness=sp>=9?0.65:0.5;wood.clearcoat=0;
@@ -183,12 +184,17 @@ function side(name,x0,H,D,toe){const s=new THREE.Shape();s.moveTo(0,0);if(toe){s
   const geo=new THREE.ExtrudeGeometry(s,{depth:T,bevelEnabled:false});geo.rotateY(-Math.PI/2);geo.translate(x0+T,0,0);
   const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/30,uv.getY(i)/30);
   const m=new THREE.Mesh(geo,ply);m.castShadow=m.receiveShadow=true;m.userData={name,cat:'box'};return m;}
-function hinge(g,y,left){const sg=left?1:-1,nm={name:'Salice 110° soft-close hinge',cat:'hardware'};
-  const cup=new THREE.Mesh(new THREE.CylinderGeometry(0.69,0.69,0.3,24),metal);cup.rotation.x=Math.PI/2;cup.position.set(sg*0.95,y,0.16);
-  const arm=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.5,1.6),metal);arm.position.set(sg*0.95,y,-0.7);
-  const plate=new THREE.Mesh(new THREE.BoxGeometry(0.12,1.8,1.5),metal);plate.position.set(sg*(T+0.12),y,-1.4);
-  const link=new THREE.Mesh(new THREE.BoxGeometry(Math.abs(T+0.12-0.95)+0.2,0.45,0.35),metal);link.position.set(sg*(T+0.12+0.95)/2,y,-1.4);
-  for(const m of [cup,arm,plate,link]){m.userData=nm;m.castShadow=true;g.add(m);}}
+function hinge(g,stat,y,left,xEdge,zf){const MM=1/25.4,sg=left?1:-1,nm={name:'Salice Silentia+ 110° hinge',cat:'hardware'},add=(par,geo,x,yy,z,mat)=>{const m=new THREE.Mesh(geo,mat||metal);m.position.set(x,yy,z);m.castShadow=true;m.userData=nm;par.add(m);return m;};
+  const cx=sg*(17.5+4)*MM;// cup centre: K = 4 mm from the door edge
+  const cup=add(g,new THREE.CylinderGeometry(17.5*MM,17.5*MM,13.5*MM,32),cx,y,6.75*MM);cup.rotation.x=Math.PI/2;
+  const fl=add(g,new THREE.BoxGeometry(48*MM,18*MM,1.2*MM),cx,y,0.6*MM);
+  const inner=(T-REV)*sg;// cabinet side inner face, in door-pivot coordinates
+  add(g,new THREE.BoxGeometry(Math.abs(inner-cx)+8*MM,14*MM,10*MM),(inner+cx)/2+sg*2*MM,y,-6*MM);
+  const arm=add(g,new THREE.BoxGeometry(11*MM,15*MM,44*MM),inner+sg*7*MM,y,-24*MM);
+  const cap=add(g,new THREE.BoxGeometry(12*MM,16*MM,30*MM),inner+sg*7.5*MM,y,-30*MM,clipMat);
+  // mounting plate stays on the cabinet side, 37 mm back from the front
+  const px=xEdge+sg*(T+5*MM);add(stat,new THREE.BoxGeometry(10*MM,48*MM,13*MM),px,y,zf-37*MM);
+  add(stat,new THREE.BoxGeometry(3*MM,50*MM,34*MM),xEdge+sg*(T+1.5*MM),y,zf-37*MM);}
 async function build(){const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5,tall=fam==='PC'||fam==='OC',wall=fam==='W'||fam==='WR';
   const toe=!wall,Db=D-T,iw=W-2*T;
   let parts;try{parts=await doorModel(doorI);slabParts=slabParts||await doorModel(0);}catch(e){msg.textContent='Door model could not load.';return;}
@@ -221,16 +227,37 @@ async function build(){const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5,tall=fam==='PC
     const d=door(parts,w,h,doorI===0);
     const pivotX=q.hl?q.x0:q.x1,hold=new THREE.Group();hold.position.set(pivotX,0,zf);
     d.position.set((q.x0+q.x1)/2-pivotX,(q.y0+q.y1)/2,d.userData.th);d.traverse(m=>m.userData={name:q.kind==='door'?'Door':q.kind==='drawer'?'Drawer front':'False front',cat:'front'});hold.add(d);
-    if(q.kind==='door'){const n=h>60?4:h>40?3:2;for(let i=0;i<n;i++){const yy=q.y0+3+(h-6)*i/(n-1);hinge(hold,yy,q.hl);}
+    if(q.kind==='door'){const n=h>60?4:h>40?3:2;for(let i=0;i<n;i++){const yy=q.y0+3+(h-6)*i/(n-1);hinge(hold,inner,yy,q.hl,q.hl?0:W,zf);}
       hold.userData.door=q.hl?1:-1;}
-    if(q.kind==='drawer'){const bh=Math.max(3,Math.min(10,h-2.5)),by=q.y0+1.1,bd=Math.min(21,Db-T-1.25),bx0=T+0.25,bx1=W-T-0.25,bz1=zf-0.0,bz0=bz1-bd;
-      const db=new THREE.Group();const dp=(n,a,b,c,d2,e,f2)=>db.add(box(n,'drawer',a,b,c,d2,e,f2));const t2=0.5;
-      dp('Drawer side',bx0,bx0+t2,by,by+bh,bz0,bz1);dp('Drawer side',bx1-t2,bx1,by,by+bh,bz0,bz1);dp('Drawer front (box)',bx0+t2,bx1-t2,by,by+bh,bz1-t2,bz1);dp('Drawer back',bx0+t2,bx1-t2,by+0.5,by+bh,bz0,bz0+t2);dp('Drawer bottom',bx0+t2,bx1-t2,by,by+t2,bz0+t2,bz1-t2);
-      for(const sx of [bx0+0.3,bx1-0.3]){const r=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.45,bd-1),metal);r.position.set(sx,by-0.25,bz1-bd/2);r.userData={name:'Salice Progressa undermount slide',cat:'hardware'};db.add(r);}
-      db.position.set(-pivotX,0,-zf);hold.add(db);hold.userData.drawer=1;}
+    if(q.kind==='drawer'){const MM=1/25.4;
+      // Salice Progressa (13 mm / 1/2" sides): drawer height = opening - 21 mm, sides sit 15 mm above the runner, inside width = opening - 42 mm
+      let ob=Math.max(q.y0-REV,yb+T),ot=Math.min(q.y1+REV,Hc-T);if(fam==='OC'&&q.y1>yb+12)ot=Math.min(ot,yb+22-T);
+      const LN=[533,457,381].find(l=>l*MM+0.75<=Db-T)||381,len=LN*MM,ts=0.5;
+      const bh=Math.max(2.5,ot-ob-21*MM),by=ob+15*MM,bx0=T+8*MM,bx1=W-T-8*MM,bz1=zf-4*MM,bz0=bz1-len;
+      const db=new THREE.Group(),dp=(n,a,b,c,d2,e,f2,m)=>db.add(box(n,'drawer',a,b,c,d2,e,f2,m));
+      dp('Drawer side',bx0,bx0+ts,by,by+bh,bz0,bz1);dp('Drawer side',bx1-ts,bx1,by,by+bh,bz0,bz1);
+      dp('Drawer sub-front',bx0+ts,bx1-ts,by,by+bh,bz1-ts,bz1);
+      const bb=by+13*MM;dp('Drawer back',bx0+ts,bx1-ts,bb+ts,by+bh,bz0,bz0+ts);
+      dp('Drawer bottom (½" ply, dadoed into sides)',bx0+0.25,bx1-0.25,bb,bb+ts,bz0,bz1-0.25);
+      // runners: cabinet member stays put, drawer member travels with the drawer, middle member travels half
+      const stay=new THREE.Group(),mid=new THREE.Group(),mv=new THREE.Group();
+      const rb=(g,n,x0,x1,y0,y1,z0,z1,mat)=>{const m=box(n,'hardware',x0,x1,y0,y1,z0,z1,mat||metal);g.add(m);};
+      for(const sd of [1,-1]){const xi=sd>0?T:W-T,X=v=>sd>0?xi+v*MM:xi-v*MM,xa=(a,b)=>[Math.min(X(a),X(b)),Math.max(X(a),X(b))];
+        const z0=zf-4*MM-len,z1=zf-4*MM;const nm='Salice Progressa+ runner';
+        rb(stay,nm+' (cabinet member)',...xa(0,1.5),ob+8*MM,ob+50*MM,z0,z1);
+        rb(stay,nm+' (cabinet member)',...xa(0,26),ob,ob+2*MM,z0,z1);
+        rb(stay,nm+' (cabinet member)',...xa(18,26),ob,ob+12*MM,z0,z1);
+        rb(mid,nm+' (middle member)',...xa(26,34),ob+2*MM,ob+18*MM,z0,z1-20*MM);
+        rb(mv,nm+' (drawer member)',...xa(21,56),ob+26*MM,ob+28.5*MM,z0+10*MM,z1);
+        rb(mv,nm+' (drawer member)',...xa(21,23.5),ob+5*MM,ob+28.5*MM,z0+10*MM,z1);
+        rb(mv,nm+' (drawer member)',...xa(53.5,56),ob+12*MM,ob+28.5*MM,z0+10*MM,z1);
+        rb(mv,'Progressa front locking device',...xa(24,74),ob+14*MM,ob+28.5*MM,z1-55*MM,z1-5*MM,clipMat);}
+      db.add(mv);
+      db.position.set(-pivotX,0,-zf);hold.add(db);hold.userData.drawer=1;
+      stay.position.set(0,0,0);inner.add(stay);mid.userData.mid=1;inner.add(mid);hold.userData.midG=mid;}
     fr.add(hold);}
   fr.visible=showFronts;root.position.set(-W/2,0,-D/2);frameCam(W,Hc,D);openState();msg.hidden=true;draw();}
-function openState(){const fr=root.children[2];if(!fr)return;for(const h of fr.children){if(h.userData.door)h.rotation.y=openD?h.userData.door*-1.75:0;if(h.userData.drawer)h.position.z=FAM[fam].d-T+(openD?12:0);}draw();}
+function openState(){const fr=root.children[2];if(!fr)return;for(const h of fr.children){if(h.userData.door)h.rotation.y=openD?h.userData.door*-1.75:0;if(h.userData.drawer){const tr=openD?18:0;h.position.z=FAM[fam].d-T+tr;if(h.userData.midG)h.userData.midG.position.z=tr/2;}}draw();}
 // ---- camera / orbit
 let yaw=-0.55,pitch=0.18,dist=120,tYaw=yaw,tPitch=pitch,tDist=dist,cy=17,raf=0,last=0;
 function frameCam(w,h,d){cy=h/2;tDist=Math.max(w,h)*2.2+40;}
