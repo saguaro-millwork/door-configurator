@@ -184,6 +184,40 @@ function side(name,x0,H,D,toe){const s=new THREE.Shape();s.moveTo(0,0);if(toe){s
   const geo=new THREE.ExtrudeGeometry(s,{depth:T,bevelEnabled:false});geo.rotateY(-Math.PI/2);geo.translate(x0+T,0,0);
   const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/30,uv.getY(i)/30);
   const m=new THREE.Mesh(geo,ply);m.castShadow=m.receiveShadow=true;m.userData={name,cat:'box'};return m;}
+const galv=new THREE.MeshStandardMaterial({color:0xc4c8cc,metalness:0.8,roughness:0.36,side:THREE.DoubleSide}),
+  galvD=new THREE.MeshStandardMaterial({color:0x9ea3a8,metalness:0.85,roughness:0.42,side:THREE.DoubleSide}),
+  blk=new THREE.MeshStandardMaterial({color:0x1c1c1e,roughness:0.55,side:THREE.DoubleSide}),
+  org=new THREE.MeshStandardMaterial({color:0xf26a1b,roughness:0.5,side:THREE.DoubleSide});
+let HOLES=null;function holeTex(){if(HOLES)return HOLES;const w=1024,h=64,a=new Uint8Array(w*h*4).fill(255);
+  const dot=(cx,cy,r,rx)=>{for(let y=Math.floor(cy-r);y<=cy+r;y++)for(let x=Math.floor(cx-(rx||r));x<=cx+(rx||r);x++){if(x<0||y<0||x>=w||y>=h)continue;const dx=(x-cx)/(rx||r),dy=(y-cy)/r;if(dx*dx+dy*dy<=1){const q=(y*w+x)*4;a[q]=a[q+1]=a[q+2]=0;}}};
+  // clusters of mounting holes like the Progressa cabinet member, plus a slot at each end
+  for(const c of [0.07,0.30,0.55,0.80,0.95])for(let r=0;r<3;r++)for(let q=0;q<3;q++)if((r+q)%2===0||r===1)dot(c*w+(q-1)*13,18+r*12,4);
+  dot(0.02*w,32,5,14);dot(0.985*w,32,5,9);
+  const t=new THREE.DataTexture(a,w,h,THREE.RGBAFormat);t.needsUpdate=true;HOLES=t;return t;}
+const MMF=1/25.4;
+function ext(pts,len,mat){const sh=new THREE.Shape(pts.map(([x,y])=>new THREE.Vector2(x*MMF,y*MMF)));const g=new THREE.ExtrudeGeometry(sh,{depth:len,bevelEnabled:false});const m=new THREE.Mesh(g,mat);m.castShadow=true;return m;}
+// one Salice Progressa+ runner, local x = inward from the cabinet side, y = up from the opening bottom, z along the cabinet
+function runner(len,z0){const L=25.4*len,nm=n=>({name:'Salice Progressa+ runner — '+n,cat:'hardware'}),R={c:new THREE.Group(),m:new THREE.Group(),d:new THREE.Group()};
+  const put=(g,m,z,n)=>{m.position.z=z;m.userData=nm(n);g.add(m);return m;};
+  // cabinet member: perforated vertical plate screwed to the side, folded into the outer race
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(len,40*MMF),new THREE.MeshStandardMaterial({color:0xc4c8cc,metalness:0.8,roughness:0.36,side:THREE.DoubleSide,alphaMap:holeTex(),alphaTest:0.5}));
+  pl.rotation.y=Math.PI/2;pl.position.set(0.8*MMF,24*MMF,z0+len/2);pl.userData=nm('cabinet member');pl.castShadow=true;R.c.add(pl);
+  put(R.c,ext([[0,3],[1.5,3],[1.5,4.5],[0,4.5]],len),z0,'cabinet member');
+  put(R.c,ext([[0,0],[42,0],[42,13],[40.5,13],[40.5,1.5],[24,1.5],[24,6],[22.5,6],[22.5,1.5],[1.5,1.5],[1.5,4],[0,4]],len,galvD),z0,'cabinet member');
+  put(R.c,ext([[24,1.5],[40.5,1.5],[40.5,7],[24,7]],70*MMF,blk),z0+len-90*MMF,'Smove soft-close');
+  // middle member with the black ball cage
+  put(R.m,ext([[25,4],[39,4],[39,18],[37.5,18],[37.5,5.5],[26.5,5.5],[26.5,18],[25,18]],len-30*MMF,galv),z0+10*MMF,'middle member');
+  for(const zz of [0.15,0.55])put(R.m,ext([[26.5,5.5],[37.5,5.5],[37.5,10],[26.5,10]],len*0.28,blk),z0+len*zz,'ball cage');
+  // drawer member: wide channel under the drawer bottom
+  put(R.d,ext([[21,26.5],[44,26.5],[44,14],[42.5,14],[42.5,25],[22.5,25],[22.5,19],[21,19]],len-6*MMF,galv),z0+6*MMF,'drawer member');
+  put(R.d,ext([[23,18],[41,18],[41,25],[23,25]],len*0.35,blk),z0+len*0.08,'drawer member');
+  put(R.d,ext([[28,20],[38,20],[38,31],[28,31]],18*MMF,org),z0+len-70*MMF,'release lever');
+  // rear hook into the drawer back
+  put(R.d,ext([[24,26.5],[27,26.5],[27,34],[24,34]],10*MMF,galv),z0,'rear hook');
+  // front locking device under the drawer bottom
+  put(R.d,ext([[22,17],[62,17],[62,26.5],[22,26.5]],45*MMF,blk),z0+len-55*MMF,'front locking device');
+  put(R.d,ext([[50,12],[64,12],[64,26.5],[50,26.5]],14*MMF,org),z0+len-20*MMF,'locking device adjuster');
+  return R;}
 function hinge(g,stat,y,left,xEdge,zf){const MM=1/25.4,sg=left?1:-1,nm={name:'Salice Silentia+ 110° hinge',cat:'hardware'},add=(par,geo,x,yy,z,mat)=>{const m=new THREE.Mesh(geo,mat||metal);m.position.set(x,yy,z);m.castShadow=true;m.userData=nm;par.add(m);return m;};
   const cx=sg*(17.5+4)*MM;// cup centre: K = 4 mm from the door edge
   const cup=add(g,new THREE.CylinderGeometry(17.5*MM,17.5*MM,13.5*MM,32),cx,y,6.75*MM);cup.rotation.x=Math.PI/2;
@@ -241,17 +275,8 @@ async function build(){const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5,tall=fam==='PC
       dp('Drawer bottom (½" ply, dadoed into sides)',bx0+0.25,bx1-0.25,bb,bb+ts,bz0,bz1-0.25);
       // runners: cabinet member stays put, drawer member travels with the drawer, middle member travels half
       const stay=new THREE.Group(),mid=new THREE.Group(),mv=new THREE.Group();
-      const rb=(g,n,x0,x1,y0,y1,z0,z1,mat)=>{const m=box(n,'hardware',x0,x1,y0,y1,z0,z1,mat||metal);g.add(m);};
-      for(const sd of [1,-1]){const xi=sd>0?T:W-T,X=v=>sd>0?xi+v*MM:xi-v*MM,xa=(a,b)=>[Math.min(X(a),X(b)),Math.max(X(a),X(b))];
-        const z0=zf-4*MM-len,z1=zf-4*MM;const nm='Salice Progressa+ runner';
-        rb(stay,nm+' (cabinet member)',...xa(0,1.5),ob+8*MM,ob+50*MM,z0,z1);
-        rb(stay,nm+' (cabinet member)',...xa(0,26),ob,ob+2*MM,z0,z1);
-        rb(stay,nm+' (cabinet member)',...xa(18,26),ob,ob+12*MM,z0,z1);
-        rb(mid,nm+' (middle member)',...xa(26,34),ob+2*MM,ob+18*MM,z0,z1-20*MM);
-        rb(mv,nm+' (drawer member)',...xa(21,56),ob+26*MM,ob+28.5*MM,z0+10*MM,z1);
-        rb(mv,nm+' (drawer member)',...xa(21,23.5),ob+5*MM,ob+28.5*MM,z0+10*MM,z1);
-        rb(mv,nm+' (drawer member)',...xa(53.5,56),ob+12*MM,ob+28.5*MM,z0+10*MM,z1);
-        rb(mv,'Progressa front locking device',...xa(24,74),ob+14*MM,ob+28.5*MM,z1-55*MM,z1-5*MM,clipMat);}
+      for(const sd of [1,-1]){const z1=zf-4*MM,z0=z1-len;const R=runner(len,z0);
+        for(const [g,k] of [[stay,'c'],[mid,'m'],[mv,'d']]){const o=R[k];o.position.set(sd>0?T:W-T,ob,0);o.scale.x=sd;g.add(o);}}
       db.add(mv);
       db.position.set(-pivotX,0,-zf);hold.add(db);hold.userData.drawer=1;
       stay.position.set(0,0,0);inner.add(stay);mid.userData.mid=1;inner.add(mid);hold.userData.midG=mid;}
@@ -259,7 +284,7 @@ async function build(){const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5,tall=fam==='PC
   fr.visible=showFronts;root.position.set(-W/2,0,-D/2);frameCam(W,Hc,D);openState();msg.hidden=true;draw();}
 function openState(){const fr=root.children[2];if(!fr)return;for(const h of fr.children){if(h.userData.door)h.rotation.y=openD?h.userData.door*-1.75:0;if(h.userData.drawer){const tr=openD?18:0;h.position.z=FAM[fam].d-T+tr;if(h.userData.midG)h.userData.midG.position.z=tr/2;}}draw();}
 // ---- camera / orbit
-let yaw=-0.55,pitch=0.18,dist=120,tYaw=yaw,tPitch=pitch,tDist=dist,cy=17,raf=0,last=0;
+let yaw=-0.55,pitch=0.18,dist=120,tYaw=yaw,tPitch=pitch,tDist=dist,cy=17,raf=0,last=0,CTX=0,CTZ=0;
 function frameCam(w,h,d){cy=h/2;tDist=Math.max(w,h)*2.2+40;}
 const ptrs=new Map();
 stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;stage.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);});
@@ -272,14 +297,14 @@ $('open').onclick=()=>{openD=!openD;$('open').setAttribute('aria-pressed',openD)
 $('fronts').onclick=()=>{showFronts=!showFronts;$('fronts').setAttribute('aria-pressed',showFronts);$('fronts').textContent=showFronts?'Doors on':'Doors off';root.children[2]&&(root.children[2].visible=showFronts);draw();};
 function draw(){if(!raf)raf=requestAnimationFrame(frame);}
 function frame(t){raf=0;const dt=Math.min(0.05,(t-(last||t))/1000);last=t;const k=1-Math.pow(0.0005,dt);yaw+=(tYaw-yaw)*k;pitch+=(tPitch-pitch)*k;dist+=(tDist-dist)*k;
-  cam.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,cy+Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);cam.lookAt(0,cy,0);renderer.render(scene,cam);
+  cam.position.set(CTX+Math.sin(yaw)*Math.cos(pitch)*dist,cy+Math.sin(pitch)*dist,CTZ+Math.cos(yaw)*Math.cos(pitch)*dist);cam.lookAt(CTX,cy,CTZ);renderer.render(scene,cam);
   if(Math.abs(tYaw-yaw)>1e-4||Math.abs(tPitch-pitch)>1e-4||Math.abs(tDist-dist)>1e-3)draw();else last=0;}
 new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();draw();}).observe(stage);
 function go(){ui();build();try{history.replaceState(null,'','#'+code());}catch(e){}}
 {const r=parse(location.hash.slice(1));if(r){fam=r[0];W=r[1];H=r[2]||34.5;}}
 fetch('opts.json').then(r=>r.json()).then(j=>{O=j;finUI();applyFin();}).catch(()=>{});
 finUI();applyFin();go();
-window.__cab={setView:(a,b,c)=>{tYaw=yaw=a;tPitch=pitch=b;if(c)tDist=dist=c;draw();}};
+window.__cab={target:(x,y,z)=>{CTX=x;cy=y;CTZ=z;draw();},setView:(a,b,c)=>{tYaw=yaw=a;tPitch=pitch=b;if(c)tDist=dist=c;draw();}};
 }
 </script>
 </body>
