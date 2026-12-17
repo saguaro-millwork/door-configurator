@@ -227,43 +227,43 @@ function rshape(w,h,r,cx,cy){const s=new THREE.Shape(),x0=cx-w/2,y0=cy-h/2;s.mov
 function holeP(cx,cy,r){const p=new THREE.Path();p.absarc(cx,cy,r,0,Math.PI*2,true);return p;}
 function rectP(cx,cy,w,h){const p=new THREE.Path();p.moveTo(cx-w/2,cy-h/2);p.lineTo(cx-w/2,cy+h/2);p.lineTo(cx+w/2,cy+h/2);p.lineTo(cx+w/2,cy-h/2);p.lineTo(cx-w/2,cy-h/2);return p;}
 // Salice Silentia+ 110° full overlay hinge, modeled from the product photo. Units mm inside, inches out.
-function hinge(g,stat,y,left,xEdge,zf){const M=1/25.4,sg=left?1:-1,nm={name:'Salice Silentia+ 110° hinge',cat:'hardware'};
+function hinge(g,stat,y,left,xEdge,zf,e0){const M=1/25.4,sg=left?1:-1,nm={name:'Salice Silentia+ 110° hinge',cat:'hardware'};
   const add=(par,m)=>{m.castShadow=true;m.userData=nm;par.add(m);return m;};
   // ---- on the door (rotates with it). Door back face is z=0, door body is +z.
-  const cx=sg*21.5*M;// cup centre: 35 mm cup, K = 4 mm from the door edge
+  const cx=e0+sg*21.5*M;// cup centre: 35 mm cup, K = 4 mm from the door edge
   const cupG=new THREE.LatheGeometry([[0,12],[15.5,12],[16.5,11],[17.5,9],[17.5,0],[16,0],[16,10.5],[0,10.5]].map(([r,z])=>new THREE.Vector2(r*M,z*M)),40);
   const cup=add(g,new THREE.Mesh(cupG,nick));cup.rotation.x=Math.PI/2;cup.position.set(cx,y,0);
   const cupIn=add(g,new THREE.Mesh(new THREE.CircleGeometry(15.8*M,32),blk));cupIn.position.set(cx,y,10.4*M);
   // flange plate across the cup with two screw holes, long side along the door edge
   const fs=rshape(22,56,6,0,0);fs.holes.push(holeP(0,-21,2.4),holeP(0,21,2.4),holeP(-6,0,14));
-  const fl=add(g,new THREE.Mesh(new THREE.ExtrudeGeometry(fs,{depth:1.3,bevelEnabled:false}),nick));fl.scale.set(M*sg,M,-M);fl.position.set(sg*27.5*M,y,0);
-  for(const yy of [-21,21]){const sc=add(g,new THREE.Mesh(new THREE.CylinderGeometry(3.2*M,2.2*M,1.2*M,16),galvD));sc.rotation.x=Math.PI/2;sc.position.set(sg*27.5*M,y+yy*M,-1.4*M);}
+  const fl=add(g,new THREE.Mesh(new THREE.ExtrudeGeometry(fs,{depth:1.3,bevelEnabled:false}),nick));fl.scale.set(M*sg,M,-M);fl.position.set(e0+sg*27.5*M,y,0);
+  for(const yy of [-21,21]){const sc=add(g,new THREE.Mesh(new THREE.CylinderGeometry(3.2*M,2.2*M,1.2*M,16),galvD));sc.rotation.x=Math.PI/2;sc.position.set(e0+sg*27.5*M,y+yy*M,-1.4*M);}
   // raised boss over the cup where the hinge links pivot
   const bs=rshape(22,24,4,0,0);bs.holes.push(rectP(0,0,15,17));
   const boss=add(g,new THREE.Mesh(new THREE.ExtrudeGeometry(bs,{depth:2.2,bevelEnabled:false}),nick));boss.scale.set(M*sg,M,-M);boss.position.set(cx,y,-1.3*M);
   // hinge arm links: two bars pinned inside the cup and at the front of the hinge body; they follow the door as it opens
-  for(const [dx,dz,ax,az,w] of [[-5,4,4,-9,3],[4,6,10,-15,3]]){const a=new THREE.Object3D();a.position.set(cx+sg*dx*M,y,dz*M);g.add(a);
+  for(const [dx,dz,ax,az,w] of [[1,4,6,-4,3],[6,6,11,-9,3]]){const a=new THREE.Object3D();a.position.set(cx+sg*dx*M,y,dz*M);g.add(a);
     const m=add(stat,new THREE.Mesh(new THREE.BoxGeometry(1,1,1),nick));const b=new THREE.Vector3(xEdge+sg*(T+ax*M),y,zf+az*M);
     LINKS.push({m,a,b,w:w*M,h:13*M});
     for(const pt of [a,null]){const pin=new THREE.Mesh(new THREE.CylinderGeometry(1.8*M,1.8*M,15*M,12),galvD);pin.userData=nm;if(pt)pt.add(pin);else{pin.position.copy(b);stat.add(pin);}}}
   // ---- on the cabinet side (stays put). Side inner face is xEdge+sg*T; box front is zf.
   const xs=xEdge+sg*T,X=v=>xs+sg*v*M;
   // mounting plate
-  const mp=add(stat,new THREE.Mesh(new THREE.BoxGeometry(2.5*M,46*M,34*M),galvD));mp.position.set(X(1.25),y,zf-37*M);
+  const mp=add(stat,new THREE.Mesh(new THREE.BoxGeometry(2.5*M,42*M,30*M),galvD));mp.position.set(X(1.25),y,zf-37*M);
   const mb=add(stat,new THREE.Mesh(new THREE.BoxGeometry(5*M,16*M,40*M),galvD));mb.position.set(X(5),y,zf-37*M);
   // arm: U-channel with the long slot window, 15 mm wide, 96 mm long
-  const L=96,zA=zf-3*M,zB=zA-L*M,zc=(zA+zB)/2;
-  const ts=new THREE.Shape();ts.moveTo(-7.5,0);ts.lineTo(7.5,0);ts.lineTo(7.5,L);ts.lineTo(-7.5,L);ts.lineTo(-7.5,0);ts.holes.push(rectP(0,L-22,8,22));
+  const L=70,zA=zf-3*M,zB=zA-L*M,zc=(zA+zB)/2;
+  const ts=new THREE.Shape();ts.moveTo(-7.5,0);ts.lineTo(7.5,0);ts.lineTo(7.5,L);ts.lineTo(-7.5,L);ts.lineTo(-7.5,0);ts.holes.push(rectP(0,L-17,8,18));
   const tg=new THREE.ExtrudeGeometry(ts,{depth:1.2,bevelEnabled:false});tg.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0,M,0),new THREE.Vector3(0,0,-M),new THREE.Vector3(sg*M,0,0)));
   const top=add(stat,new THREE.Mesh(tg,nick));top.position.set(X(12),y,zA);
   // the rotation maps shape-y to -z, shape-x to y; put window toward the back
   for(const s2 of [-1,1]){const w=add(stat,new THREE.Mesh(new THREE.BoxGeometry(8*M,1*M,L*M),nick));w.position.set(X(9),y+s2*7*M,zc);
-    for(const zz of [30,40])add(stat,new THREE.Mesh(new THREE.CylinderGeometry(1.6*M,1.6*M,1.6*M,12),galvD)).position.set(X(9),y+s2*7.6*M,zA-zz*M);}
+    for(const zz of [22,30])add(stat,new THREE.Mesh(new THREE.CylinderGeometry(1.6*M,1.6*M,1.6*M,12),galvD)).position.set(X(9),y+s2*7.6*M,zA-zz*M);}
   // spring clip seen through the window
-  add(stat,new THREE.Mesh(new THREE.BoxGeometry(2*M,7*M,18*M),galvD)).position.set(X(10),y,zA-(L-22)*M);
+  add(stat,new THREE.Mesh(new THREE.BoxGeometry(2*M,7*M,18*M),galvD)).position.set(X(10),y,zA-(L-17)*M);
   // adjustment screw (cross head) at the mounting plate
-  const sh=add(stat,new THREE.Mesh(new THREE.CylinderGeometry(3.6*M,3.6*M,2.4*M,20),nick));sh.rotation.z=Math.PI/2;sh.position.set(X(14.4),y,zf-46*M);
-  for(const r of [0,Math.PI/2]){const c=add(stat,new THREE.Mesh(new THREE.BoxGeometry(1*M,5*M,0.9*M),galvD));c.rotation.x=r;c.position.set(X(15.6),y,zf-46*M);}
+  const sh=add(stat,new THREE.Mesh(new THREE.CylinderGeometry(3.6*M,3.6*M,2.4*M,20),nick));sh.rotation.z=Math.PI/2;sh.position.set(X(14.4),y,zf-38*M);
+  for(const r of [0,Math.PI/2]){const c=add(stat,new THREE.Mesh(new THREE.BoxGeometry(1*M,5*M,0.9*M),galvD));c.rotation.x=r;c.position.set(X(15.6),y,zf-38*M);}
   // knuckle: two link pins and the soft-close damper at the front of the arm
 
   const dm=add(stat,new THREE.Mesh(new THREE.CylinderGeometry(3.4*M,3.4*M,12*M,18),damp));dm.position.set(X(14),y,zf-12*M);
@@ -298,9 +298,9 @@ async function build(){const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5,tall=fam==='PC
   // fronts
   const zf=Db;for(const q of F){const w=q.x1-q.x0,h=q.y1-q.y0;
     const d=door(parts,w,h,doorI===0);
-    const pivotX=q.hl?q.x0:q.x1,hold=new THREE.Group();hold.position.set(pivotX,0,zf);
+    const edgeX=q.hl?q.x0:q.x1,pivotX=q.kind==='door'?(q.hl?T:W-T):edgeX,hold=new THREE.Group();hold.position.set(pivotX,0,zf);
     d.position.set((q.x0+q.x1)/2-pivotX,(q.y0+q.y1)/2,d.userData.th);d.traverse(m=>m.userData={name:q.kind==='door'?'Door':q.kind==='drawer'?'Drawer front':'False front',cat:'front'});hold.add(d);
-    if(q.kind==='door'){const n=h>60?4:h>40?3:2;for(let i=0;i<n;i++){const yy=q.y0+3+(h-6)*i/(n-1);hinge(hold,inner,yy,q.hl,q.hl?0:W,zf);}
+    if(q.kind==='door'){const n=h>60?4:h>40?3:2;for(let i=0;i<n;i++){const yy=q.y0+3+(h-6)*i/(n-1);hinge(hold,inner,yy,q.hl,q.hl?0:W,zf,edgeX-pivotX);}
       hold.userData.door=q.hl?1:-1;}
     if(q.kind==='drawer'){const MM=1/25.4;
       // Salice Progressa (13 mm / 1/2" sides): drawer height = opening - 21 mm, sides sit 15 mm above the runner, inside width = opening - 42 mm
@@ -321,7 +321,7 @@ async function build(){const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5,tall=fam==='PC
       stay.position.set(0,0,0);inner.add(stay);mid.userData.mid=1;inner.add(mid);hold.userData.midG=mid;}
     fr.add(hold);}
   fr.visible=showFronts;root.position.set(-W/2,0,-D/2);frameCam(W,Hc,D);openState();msg.hidden=true;draw();}
-function openState(){const fr=root.children[2];if(!fr)return;for(const h of fr.children){if(h.userData.door)h.rotation.y=openD?h.userData.door*-1.75:0;if(h.userData.drawer){const tr=openD?18:0;h.position.z=FAM[fam].d-T+tr;if(h.userData.midG)h.userData.midG.position.z=tr/2;}}draw();}
+function openState(){const fr=root.children[2];if(!fr)return;for(const h of fr.children){if(h.userData.door)h.rotation.y=openD?h.userData.door*-1.66:0;if(h.userData.drawer){const tr=openD?18:0;h.position.z=FAM[fam].d-T+tr;if(h.userData.midG)h.userData.midG.position.z=tr/2;}}draw();}
 // ---- camera / orbit
 let yaw=-0.55,pitch=0.18,dist=120,tYaw=yaw,tPitch=pitch,tDist=dist,cy=17,raf=0,last=0,CTX=0,CTZ=0;
 function frameCam(w,h,d){cy=h/2;tDist=Math.max(w,h)*2.2+40;}
