@@ -183,9 +183,10 @@ async function doorModel(i){const f=String(i+1).padStart(3,'0');if(DM[f])return 
   DM[f]=Object.entries(j.parts).map(([k,p])=>({k,p:dec(p.p),n:dec(p.n),u:dec(p.u)}));return DM[f];}
 const BAND=3.6;
 function remap(v,half,size,band){const a=Math.abs(v),s=Math.sign(v)||1,nh=size/2;let b=Math.min(band,nh*0.6);if(a>half-band){const k=b/band;return s*(nh-(half-a)*k);}return v*(nh-b)/(half-band);}
-function door(parts,w,h,slab,solid){const g=new THREE.Group();
+function door(parts,w,h,slab,solid,cx,cy){const g=new THREE.Group();
   for(const q of parts){const P=new Float32Array(q.p.length);for(let i=0;i<P.length;i+=3){P[i]=slab?q.p[i]*w/18:remap(q.p[i],9,w,BAND);P[i+1]=slab?q.p[i+1]*h/30:remap(q.p[i+1],15,h,BAND);P[i+2]=q.p[i+2];}
-    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('normal',new THREE.BufferAttribute(q.n,3));geo.setAttribute('uv',new THREE.BufferAttribute(q.u,2));
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('normal',new THREE.BufferAttribute(q.n,3));let U=q.u;if(slab&&cx!==undefined){U=new Float32Array(P.length/3*2);for(let i=0,j=0;i<P.length;i+=3,j+=2){U[j]=(P[i]+cx)/18;U[j+1]=(P[i+1]+cy)/30;}}// grain runs continuously across all slab fronts
+    geo.setAttribute('uv',new THREE.BufferAttribute(U,2));
     const m=new THREE.Mesh(geo,q.k==='glass'&&!solid?glass:wood);m.castShadow=true;g.add(m);}
   let z0=0;for(const q of parts)for(let i=2;i<q.p.length;i+=3)z0=Math.min(z0,q.p[i]);g.userData.th=-z0;return g;}
 let slabParts=null;
@@ -276,7 +277,7 @@ function tapeStrip(g,a,b,y0,y1){const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,
 function buildCorner(f,parts,box_,inner,fr,Hc){const S=W,th0=0.75,tp=o=>Object.assign({tape:['+z'],tapeMat:wood},o);
   const vSide=(nm,x0,x1,y0,y1,z0,z1,o)=>box_.add(part(nm,'box',x0,x1,y0,y1,z0,z1,o));
   const frontDoor=(grp,stat,w,h,x0,y0,hl,xs,zfL)=>{// a door in a local frame whose front plane is z=zfL
-    const d=door(parts,w,h,doorI===0,false),sg=hl?1:-1,pv=HG?{x:xs+sg*HG.pivot[0],z:zfL+HG.pivot[2]}:{x:xs,z:zfL},hold=new THREE.Group();hold.position.set(pv.x,0,pv.z);
+    const d=door(parts,w,h,doorI===0,false,x0+w/2,y0+h/2),sg=hl?1:-1,pv=HG?{x:xs+sg*HG.pivot[0],z:zfL+HG.pivot[2]}:{x:xs,z:zfL},hold=new THREE.Group();hold.position.set(pv.x,0,pv.z);
     d.position.set(x0+w/2-pv.x,y0+h/2,(d.userData.th||th0)+zfL-pv.z);d.traverse(m=>m.userData={name:'Door',cat:'front'});hold.add(d);
     const n=h>60?4:h>40?3:2;for(let i=0;i<n;i++){const yy=y0+3+(h-6)*i/(n-1);if(HG)hingeM(hold,stat,yy,sg,xs,zfL,pv);}
     hold.userData.door=sg;grp.add(hold);return {hold,d};};
@@ -310,7 +311,7 @@ function buildCorner(f,parts,box_,inner,fr,Hc){const S=W,th0=0.75,tp=o=>Object.a
     // pie-cut doors: leaf A on the right end's face, leaf B folded 90 degrees on the other face, joined at the corner
     const h=Hc-yb-RTOP-1/8,y0=yb+1/8,wA=S-REV-(Db+th0),wB=S-REV-Db;
     const {hold}=frontDoor(fr,box_,wA,h,Db+th0,y0,false,S-T,Db);
-    const dB=door(parts,wB,h,doorI===0,false);dB.traverse(m=>m.userData={name:'Door (pie-cut leaf)',cat:'front'});dB.rotation.y=Math.PI/2;
+    const dB=door(parts,wB,h,doorI===0,false,Db+wB/2,y0+h/2);dB.traverse(m=>m.userData={name:'Door (pie-cut leaf)',cat:'front'});dB.rotation.y=Math.PI/2;
     dB.position.set(Db+(dB.userData.th||th0)-hold.position.x,y0+h/2,Db+wB/2-hold.position.z);hold.add(dB);
     if(showTop&&true){const ct=new THREE.Group();root.add(ct);const F2=Db+th0+1,sh=new THREE.Shape([[0,0],[S,0],[S,-F2],[F2,-F2],[F2,-S],[0,-S]].map(([x,y])=>new THREE.Vector2(x,y)));
       const g=new THREE.ExtrudeGeometry(sh,{depth:1.25,bevelEnabled:true,bevelThickness:0.06,bevelSize:0.06,bevelSegments:2});g.rotateX(-Math.PI/2);g.translate(0,Hc+0.06,0);const m=new THREE.Mesh(g,quartz);m.castShadow=true;m.userData={name:'Countertop (3 cm quartz)',cat:'top'};ct.add(m);}
@@ -511,7 +512,7 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
       for(const x of [bay.l+0.2,bay.r-0.2])for(const z of zs){const pin=new THREE.Mesh(pinG,metal);pin.position.set(x,pinY,z);pin.userData={name:'Shelf pin',cat:'hardware'};inner.add(pin);}}}
   // fronts
   const zf=Db;for(const q of F){const w=q.x1-q.x0,h=q.y1-q.y0;
-    const d=q.kind==='blind'?door(slabParts,w,h,true,true):door(parts,w,h,doorI===0,q.kind!=='door');
+    const cxq=(q.x0+q.x1)/2,cyq=(q.y0+q.y1)/2,d=q.kind==='blind'?door(slabParts,w,h,true,true,cxq,cyq):door(parts,w,h,doorI===0,q.kind!=='door',cxq,cyq);
     const edgeX=q.hl?q.x0:q.x1,sgD=q.hl?1:-1,xsD=q.hx??(q.hl?T:W-T),useHG=q.kind==='door'&&HG,pv=useHG?{x:xsD+sgD*HG.pivot[0],z:zf+HG.pivot[2]}:{x:q.kind==='door'?xsD:edgeX,z:zf},pivotX=pv.x,hold=new THREE.Group();hold.position.set(pivotX,0,pv.z);
     d.position.set((q.x0+q.x1)/2-pivotX,(q.y0+q.y1)/2,d.userData.th+zf-pv.z);d.traverse(m=>m.userData={name:q.kind==='door'?'Door':q.kind==='drawer'?'Drawer front':q.kind==='blind'?'Veneer blind panel':'False front',cat:'front'});hold.add(d);
     if(q.kind==='door'){const n=h>60?4:h>40?3:2;for(let i=0;i<n;i++){const yy=q.y0+3+(h-6)*i/(n-1);if(useHG)hingeM(hold,inner,yy,sgD,xsD,zf,pv);else hinge(hold,inner,yy,q.hl,q.hl?0:W,zf,edgeX-pivotX);}
