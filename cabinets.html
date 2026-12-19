@@ -201,19 +201,21 @@ function part(name,cat,x0,x1,y0,y1,z0,z1,o){o=o||{};const lo=[x0,y0,z0],hi=[x1,y
   for(let i=0;i<P.count;i++){const p=[P.getX(i)+(lo[0]+hi[0])/2,P.getY(i)+(lo[1]+hi[1])/2,P.getZ(i)+(lo[2]+hi[2])/2],n=[N.getX(i),N.getY(i),N.getZ(i)].map(Math.abs),na=n.indexOf(1);
     const fa=[0,1,2].filter(k=>k!==na);
     if(na===thin){const g=fa.includes(grain)?grain:(sz[fa[0]]>sz[fa[1]]?fa[0]:fa[1]),o2=fa.find(k=>k!==g);U.setXY(i,p[o2]/30,p[g]/30);}
-    else{const L=fa.find(k=>k!==thin)??fa[0];const tt=sz[thin]>0?(p[thin]-lo[thin])/sz[thin]:0;U.setXY(i,p[L]/30,a+(b-a)*tt);}}
-  for(const g of geo.groups){const axis=[0,0,1,1,2,2][g.materialIndex];g.materialIndex=axis===thin?0:1;}
-  const m=new THREE.Mesh(geo,[o.mat||ply,plyEdge13]);m.position.set((lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2);m.castShadow=m.receiveShadow=true;m.userData={name,cat};return m;}
+    else{const L=fa.find(k=>k!==thin)??fa[0];const sgn=N.getX(i)+N.getY(i)+N.getZ(i)>0?'+':'-',taped=(o.tape||[]).includes(sgn+'xyz'[na]);
+      if(taped)U.setXY(i,p[thin]/30,p[L]/30);// edge tape: veneer with the grain running along the edge
+      else{const tt=sz[thin]>0?(p[thin]-lo[thin])/sz[thin]:0;U.setXY(i,p[L]/30,a+(b-a)*tt);}}}
+  for(const g of geo.groups){const mi=g.materialIndex,axis=[0,0,1,1,2,2][mi],key=(mi%2?'-':'+')+'xyz'[axis];g.materialIndex=axis===thin?0:(o.tape||[]).includes(key)?2:1;}
+  const m=new THREE.Mesh(geo,[o.mat||ply,plyEdge13,o.mat||ply]);m.position.set((lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2);m.castShadow=m.receiveShadow=true;m.userData={name,cat};return m;}
 // a rectangle region minus slots, split into boxes along a grid
 function gridCells(z0,z1,y0,y1,holes){const zs=[...new Set([z0,z1,...holes.flatMap(h=>[h[0],h[1]])])].filter(v=>v>=z0&&v<=z1).sort((a,b)=>a-b),ys=[...new Set([y0,y1,...holes.flatMap(h=>[h[2],h[3]])])].filter(v=>v>=y0&&v<=y1).sort((a,b)=>a-b);
   const out=[];for(let i=0;i<zs.length-1;i++){let run=null;for(let j=0;j<ys.length-1;j++){const zc=(zs[i]+zs[i+1])/2,yc=(ys[j]+ys[j+1])/2,empty=holes.some(h=>zc>h[0]&&zc<h[1]&&yc>h[2]&&yc<h[3]);
       if(!empty){if(run)run[3]=ys[j+1];else run=[zs[i],zs[i+1],ys[j],ys[j+1]];}else if(run){out.push(run);run=null;}}if(run)out.push(run);}return out;}
 // cabinet side in two layers: outer 3/8" full, inner 3/8" with the dados cut out of it
 function sidePanel(g,name,left,W,Hc,D,toe,slots){const g0=g.children.length;const xo=left?0:W-T,xi=left?T-DADO:W-T,xoE=xo+(T-DADO),xiE=xi+DADO,cut=toe?[[D-RECESS,D,-1,TOE]]:[];
-  for(const c of gridCells(0,D,0,Hc,cut))g.add(Object.assign(part(name,'box',left?xo:xi+DADO-0+0,left?xoE:W,c[2],c[3],c[0],c[1],{thin:'x',grain:'y',a:left?0:0.5,b:left?0.5:1}),{}));
-  for(const c of gridCells(0,D,0,Hc,cut.concat(slots)))g.add(part(name,'box',xi,xiE,c[2],c[3],c[0],c[1],{thin:'x',grain:'y',a:left?0.5:0,b:left?1:0.5}));
+  for(const c of gridCells(0,D,0,Hc,cut))g.add(part(name,'box',left?xo:xi+DADO,left?xoE:W,c[2],c[3],c[0],c[1],{thin:'x',grain:'y',a:left?0:0.5,b:left?0.5:1,tape:c[1]>=D-1e-6?['+z']:[]}));
+  for(const c of gridCells(0,D,0,Hc,cut.concat(slots)))g.add(part(name,'box',xi,xiE,c[2],c[3],c[0],c[1],{thin:'x',grain:'y',a:left?0.5:0,b:left?1:0.5,tape:c[1]>=D-1e-6?['+z']:[]}));
   for(const m of g.children.slice(g0)){m.userData.ghost=1;m.userData.mats=m.material;}}
-let xray=false;const ghostM=[ply,plyEdge13].map(m=>{const c=m.clone();c.transparent=true;c.opacity=0.22;c.depthWrite=false;return c;});
+let xray=false;const ghostM=[ply,plyEdge13,ply].map(m=>{const c=m.clone();c.transparent=true;c.opacity=0.22;c.depthWrite=false;return c;});
 function applyXray(){root.traverse(o=>{if(o.userData&&o.userData.ghost){o.material=xray?ghostM:o.userData.mats;o.castShadow=!xray;}});draw();}
 const galv=new THREE.MeshStandardMaterial({color:0xc4c8cc,metalness:0.8,roughness:0.36,side:THREE.DoubleSide}),
   galvD=new THREE.MeshStandardMaterial({color:0x9ea3a8,metalness:0.85,roughness:0.42,side:THREE.DoubleSide}),
@@ -263,13 +265,13 @@ function hingeM(hold,stat,y,sg,xs,zf,pv){const nm={name:'Concealed hinge (110° 
   for(const k of ['l5','l13']){const e=HG.G[k].e,lg=new THREE.Group();lg.position.set(...e.piv);lg.userData.closed=e.closed;lg.rotation.y=e.closed;mk(k,lg);hg.add(lg);HLINKS.push(lg);}
   const dg=new THREE.Group();dg.position.set(xs-pv.x,y,zf-pv.z);dg.scale.x=sg;hold.add(dg);mk('door',dg);
   // 35 mm cup bore in the back of the door: wall + floor, then an invisible depth mask so the door face is cut open there
-  const R=17.5/25.4,DP=13.5/25.4,cx=HG.cup;
+  const R=17.1/25.4,DP=14.5/25.4,cx=HG.cup;
   const wall=new THREE.Mesh(new THREE.CylinderGeometry(R,R,DP,40,1,true),boreMat);wall.rotation.x=Math.PI/2;wall.position.set(cx,0,DP/2);dg.add(wall);
   const flr=new THREE.Mesh(new THREE.CircleGeometry(R,40),boreMat);flr.position.set(cx,0,DP-0.002);dg.add(flr);
   const mask=new THREE.Mesh(new THREE.CircleGeometry(R,40),boreMask);mask.rotation.y=Math.PI;mask.position.set(cx,0,-0.004);mask.renderOrder=-1;dg.add(mask);
   for(const o of [wall,flr])o.renderOrder=-2;
   hg.traverse(o=>{if(o.isMesh)o.renderOrder=-2;});dg.traverse(o=>{if(o.isMesh&&o!==mask&&o.renderOrder===0)o.renderOrder=-2;});}
-const boreMat=new THREE.MeshStandardMaterial({color:0x9c7a55,roughness:0.95,side:THREE.DoubleSide}),boreMask=new THREE.MeshBasicMaterial({colorWrite:false});
+const boreMat=new THREE.MeshStandardMaterial({color:0x6e5238,roughness:0.95,side:THREE.DoubleSide}),boreMask=new THREE.MeshBasicMaterial({colorWrite:false});
 let LINKS=[];const _la=new THREE.Vector3(),_ld=new THREE.Vector3(),_lz=new THREE.Vector3(0,0,1);
 function updLinks(){if(!LINKS.length)return;root.updateMatrixWorld(true);for(const L of LINKS){L.a.getWorldPosition(_la);L.m.parent.worldToLocal(_la);
   _ld.subVectors(L.b,_la);const len=Math.max(_ld.length(),0.01);L.m.position.copy(_la).addScaledVector(_ld,0.5);L.m.quaternion.setFromUnitVectors(_lz,_ld.normalize());L.m.scale.set(L.w,L.h,len+3/25.4);L.m.visible=showFronts;}}
@@ -328,15 +330,15 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
   const yb=toe?TOE:0,S=SCRIBE,zb=S+T,X0=T-DADO,X1=W-T+DADO,hasTop=wall||tall,fixedY=[];
   if(fam==='PC')fixedY.push(yb+(Hc-yb)*0.58);if(fam==='OC')fixedY.push(yb+22-T/2,yb+52+T/2);
   const slots=[[S,S+T,-1,Hc+1],[-1,D+1,yb,yb+T]];// full dados: back, bottom
-  if(hasTop)slots.push([S-0.001,Db+1,Hc-T,Hc+1]);else slots.push([Db-4,Db-0.5,Hc-T,Hc+1],[zb,zb+4,Hc-T,Hc+1]);// top full / blind stretcher dados
+  if(hasTop)slots.push([S-0.001,Db+1,Hc-T,Hc+1]);else slots.push([Db-4,Db-0.5,Hc-T,Hc+1],[zb,zb+3.5,Hc-T,Hc+1]);// top full / blind stretcher dados
   for(const y of fixedY)slots.push([zb,Db-0.5,y-T/2,y+T/2]);// blind dados for fixed shelves
   sidePanel(box_,'Left side',true,W,Hc,Db,toe,slots);sidePanel(box_,'Right side',false,W,Hc,Db,toe,slots);
-  box_.add(part('Bottom (in full dados)','box',X0,X1,yb,yb+T,0,Db,{thin:'y',grain:'x'}));
+  box_.add(part('Bottom (in full dados)','box',X0,X1,yb,yb+T,0,Db,{thin:'y',grain:'x',tape:['+z']}));
   box_.add(part('Back (3/4", in full dados)','box',X0,X1,yb+T-DADO,hasTop?Hc-T+DADO:Hc,S,S+T,{thin:'z',grain:'y'}));
-  const tongued=(nm,y0,y1,z0,z1,blindZ)=>{box_.add(part(nm,'box',T,W-T,y0,y1,z0,z1,{thin:'y',grain:'x'}));
+  const tongued=(nm,y0,y1,z0,z1,blindZ)=>{box_.add(part(nm,'box',T,W-T,y0,y1,z0,z1,{thin:'y',grain:'x',tape:['+z']}));
     for(const [a,b2] of [[X0,T],[W-T,X1]])box_.add(part(nm+' (tongue in blind dado)','box',a,b2,y0,y1,z0,blindZ??z1,{thin:'y',grain:'x'}));};
-  if(hasTop)box_.add(part('Top (in full dados)','box',X0,X1,Hc-T,Hc,S,Db,{thin:'y',grain:'x'}));
-  else{tongued('Front stretcher',Hc-T,Hc,Db-4,Db,Db-0.5);tongued('Back stretcher',Hc-T,Hc,zb,zb+4);}
+  if(hasTop)box_.add(part('Top (in full dados)','box',X0,X1,Hc-T,Hc,S,Db,{thin:'y',grain:'x',tape:['+z']}));
+  else{tongued('Front stretcher',Hc-T,Hc,Db-4,Db,Db-0.5);tongued('Back stretcher',Hc-T,Hc,zb,zb+4,zb+3.5);}
   for(const y of fixedY)tongued(fam==='OC'?'Oven shelf':'Fixed shelf',y-T/2,y+T/2,zb,Db,Db-0.5);
   if(toe)box_.add(part('Toe kick','box',T,W-T,0,TOE,Db-RECESS-T,Db-RECESS,{thin:'z',grain:'x'}));
   // fronts layout: list of {kind:'door'|'drawer'|'false', x0,x1,y0,y1, hingeLeft}
@@ -353,7 +355,7 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
     for(const y of [y0+(split-y0)/3,y0+(split-y0)*2/3,split+(Hc-split)/3,split+(Hc-split)*2/3])shelves.push(y);}
   else if(fam==='OC'){const a=y0+11,b=y0+22,ot=b+30;col(0,W,y0,a,'drawer');col(0,W,a,b,'drawer');doorsRow(ot,Hc);shelves.push(ot+(Hc-ot)/2);}
   // 32 mm line bores, front and back rows, on both sides wherever there are adjustable shelves
-  if(shelves.length){const ylo=yb+T+2,yhi=(hasTop||fam==='PC'||fam==='OC'?Hc-T:Hc-T)-2,zs=[Db-SETB,zb+SETB],ys=[];
+  if(shelves.length){const ylo=yb+T+2,yhi=(hasTop||fam==='PC'||fam==='OC'?Hc-T:Hc-T)-2,zs=[Db-SETB-1.5,zb+SETB],ys=[];
     for(let y=ylo;y<=yhi;y+=PITCH)if(!fixedY.some(f=>Math.abs(y-f)<1.2))ys.push(y);
     if(fam==='OC')for(let i=ys.length-1;i>=0;i--)if(ys[i]<fixedY[1]+1)ys.splice(i,1);
     const dg=new THREE.CircleGeometry(BORE/2,14),dm=new THREE.MeshBasicMaterial({color:0x2b1e12}),im=new THREE.InstancedMesh(dg,dm,ys.length*4),M4=new THREE.Matrix4(),q=new THREE.Quaternion();let k=0;
@@ -361,7 +363,7 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
     im.userData={name:'5 mm line bores, 32 mm apart',cat:'box'};box_.add(im);
     const pinG=new THREE.CylinderGeometry(BORE/2,BORE/2,0.45,10);pinG.rotateZ(Math.PI/2);
     for(const y0 of shelves){const pinY=ys.reduce((a,b2)=>Math.abs(b2-(y0-T/2))<Math.abs(a-(y0-T/2))?b2:a,ys[0]);if(pinY===undefined)continue;const sy=pinY+BORE/2;
-      inner.add(part('Adjustable shelf','shelf',T+1/16,W-T-1/16,sy,sy+T,zb+0.25,Db-0.5,{thin:'y',grain:'x'}));
+      inner.add(part('Adjustable shelf','shelf',T+1/16,W-T-1/16,sy,sy+T,zb+0.25,Db-0.5,{thin:'y',grain:'x',tape:['+z']}));
       for(const x of [T+0.2,W-T-0.2])for(const z of zs){const pin=new THREE.Mesh(pinG,metal);pin.position.set(x,pinY,z);pin.userData={name:'Shelf pin',cat:'hardware'};inner.add(pin);}}}
   // fronts
   const zf=Db;for(const q of F){const w=q.x1-q.x0,h=q.y1-q.y0;
