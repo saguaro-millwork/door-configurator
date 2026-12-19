@@ -77,6 +77,12 @@ label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
         <div><label for="fin">Finish</label><select id="fin" class="in"></select></div>
       </div>
     </div>
+    <div>
+      <h2>Hardware</h2>
+      <p class="note" style="margin:0 0 10px">Amerock pulls and knobs, shown where we'd install them.</p>
+      <div class="chips" id="hw"></div>
+      <div id="hwfBox" hidden><h2 style="margin-top:14px;font-size:17px">Finish</h2><div class="chips" id="hwf"></div></div>
+    </div>
     <div><h2>How it's built</h2><p id="spec"></p></div>
   </aside>
 </main>
@@ -110,7 +116,7 @@ const FAM={
  BLS:{n:'Base lazy susan',d:24,w:[33,36],dw:36,corner:'ls',desc:'Base lazy susan with pie-cut doors and two turntables'},
  WMC:{n:'Wall microwave',d:16,h:[30,36,42],w:[27,30],dw:30,dh:36,desc:'16" deep wall cabinet with an 18" open microwave bay and doors above'}};
 const ORDER=['W','WR','WBC','WDC','WMC','B','BFHD','2DB','3DB','SB','BBC','BLS','PC','OC','VB','VDB','VSB'];
-let hand='R',showTop=false,fam='B',W=24,H=34.5,doorI=2,sp=0,fin='n',dfSlab=false,showFronts=true,openD=false,O=null;
+let hand='R',_hwInit=0,showTop=false,fam='B',W=24,H=34.5,doorI=2,sp=0,fin='n',dfSlab=false,showFronts=true,openD=false,O=null;
 const p2=n=>String(n).padStart(2,'0');
 function code(){const f=FAM[fam];if(fam==='BBC')return 'BBC'+p2(W)+hand;if(fam==='WBC')return 'WBC'+p2(W)+p2(H)+hand;if(fam==='WMC')return 'WMC'+p2(W)+p2(H);if(fam==='WDC')return 'WDC'+p2(W)+p2(H);if(fam==='BLS')return 'BLS'+p2(W);if(fam==='W')return 'W'+p2(W)+p2(H);if(fam==='WR')return 'W'+p2(W)+p2(H)+'24';if(fam==='PC'||fam==='OC')return fam+p2(W)+p2(H);if(fam==='BFHD')return 'B'+p2(W)+'FHD';return fam+p2(W);}
 function parse(s){s=s.trim().toUpperCase().replace(/\s+/g,'');let m;
@@ -131,6 +137,7 @@ function ui(){const f=FAM[fam];
   chips('fam',ORDER.map(k=>[k,FAM[k].n]),fam,v=>{fam=v;const g=FAM[fam];W=g.w.includes(W)?W:g.dw;H=g.h?(g.h.includes(H)?H:g.dh):34.5;go();});
   chips('wid',f.w.map(w=>[w,w+'"']),W,v=>{W=+v;go();});
   $('hBox').hidden=!f.h;if(f.h)chips('hei',f.h.map(h=>[h,h+'"']),H,v=>{H=+v;go();});
+  chips('hw',[[-1,'None'],...HW.map((h,i)=>[i,h[0]])],hw,v=>{hw=+v;ui();build();});$('hwfBox').hidden=hw<0;chips('hwf',HWF.map((f,i)=>[i,f[0]]),hwf,v=>{hwf=+v;hwFinish();ui();draw();});
   $('handBox').hidden=!f.blind;if(f.blind)chips('hand',[['L','Left'],['R','Right']],hand,v=>{hand=v;go();});
   $('code').textContent=code();$('codeIn').value=code();$('desc').textContent=`${f.desc} · ${W}" wide × ${f.h?H:34.5}" high × ${f.d}" deep`;
   const base=!f.h||fam==='PC'||fam==='OC';
@@ -279,8 +286,8 @@ function buildCorner(f,parts,box_,inner,fr,Hc){const S=W,th0=0.75,tp=o=>Object.a
   const frontDoor=(grp,stat,w,h,x0,y0,hl,xs,zfL,swing)=>{// a door in a local frame whose front plane is z=zfL
     const d=door(parts,w,h,doorI===0,false,x0+w/2,y0+h/2),sg=hl?1:-1,pv=swing?swing.pv:HG?{x:xs+sg*HG.pivot[0],z:zfL+HG.pivot[2]}:{x:xs,z:zfL},hold=new THREE.Group();hold.position.set(pv.x,0,pv.z);
     d.position.set(x0+w/2-pv.x,y0+h/2,(d.userData.th||th0)+zfL-pv.z);d.traverse(m=>m.userData={name:'Door',cat:'front'});hold.add(d);
-    const n=h>60?4:h>40?3:2;for(let i=0;i<n;i++){const yy=y0+3+(h-6)*i/(n-1);if(HG)hingeM(hold,stat,yy,sg,xs,zfL,pv);}
-    hold.userData.door=sg;if(swing)hold.userData.deg=swing.deg;grp.add(hold);return {hold,d};};
+    const n=h>60?4:h>40?3:2;for(let i=0;i<n;i++){const yy=y0+3+(h-6)*i/(n-1);if(HG)hingeM(hold,stat,yy,sg,xs,zfL,pv,swing?{bars:1}:null);}
+    addPull(d,'door',w,h,hl,f.corner==='diag');    hold.userData.door=sg;if(swing)hold.userData.deg=swing.deg;grp.add(hold);return {hold,d};};
   if(f.corner==='diag'){const d=12,yb0=0,RT=1/8;
     vSide('Back',0,S,0,Hc,0,T,{thin:'z',grain:'y'});vSide('Back',0,T,0,Hc,T,S,{thin:'x',grain:'y'});
     vSide('Right end',S-T,S,0,Hc,T,d,tp({thin:'x',grain:'y'}));vSide('Left end',T,d,0,Hc,S-T,S,tp({thin:'z',grain:'y',tape:['+x']}));
@@ -318,6 +325,26 @@ function buildCorner(f,parts,box_,inner,fr,Hc){const S=W,th0=0.75,tp=o=>Object.a
     frameCamC(S,Hc);}
   fr.visible=showFronts;openState();if(xray)applyXray();msg.hidden=true;draw();}
 function frameCamC(S,Hc){root.position.set(-S/2,0,-S/2);frameCam(S*1.2,Hc,S);}
+const HW=[['Bar Pulls 5-1/16 in.','round',7.375,5.0625,0.5,1.375],['Hollow 6-5/16 in.','round',8.625,6.3125,0.4375,1.375],['Caliber 3 in.','square',5.125,3,0.5,1.25],['Caliber 6-5/16 in.','square',8.4375,6.3125,0.5,1.25],['Blackrock 3 in.','flat',3.75,3,0.5625,1.0625],['Bar Pulls T-knob','tknob',1.9375,0,0.5,1.375],['Round knob 1-1/4 in.','knob',1.25,0,1.25,1.125]];
+const HWF=[['Matte Black','#252422',0.35,0.5],['Satin Nickel','#bdbab3',1,0.32],['Champagne Bronze','#c4a26c',1,0.28],['Oil-Rubbed Bronze','#4a3526',0.85,0.42],['Polished Chrome','#eceeef',1,0.05]];
+const FWS=[1.5,0.75,2.5,2.5,2.25,2.5,2.25,3.0,3.0,3.0,3.0,3.0,3.0,3.0,3.0,3.0,3.0,2.75,2.75,2.75,2.5,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,3.5,2.5,3.0,2.5,3.0,3.0,2.25,3.0,3.0,3.0,3.0,3.0,3.0,3.0,3.0,3.0,2.75,2.75,2.75,2.5,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,3.5,2.5,3.0,2.25,2.25,2.25,2.25,2.25,2.25,2.25,3.0,3.0,3.0,2.25,2.25,2.25,3.0,2.25,2.25,3.0,2.75,3.0,2.25,2.25,2.25,2.25,3.0,2.25,3.0,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,3.0,2.25,2.25,2.25,2.25,2.25];
+const hwMat=new THREE.MeshPhysicalMaterial({metalness:1,roughness:0.3,envMapIntensity:1});let hw=-1,hwf=1;setTimeout(()=>hwFinish(),0);
+function hwFinish(){const f=HWF[hwf];hwMat.color.set(f[1]).convertSRGBToLinear();hwMat.metalness=f[2];hwMat.roughness=f[3];}
+function hwMesh(h){const [,t,L,C,W,P]=h,g=new THREE.Group(),add=(geo,x,y,z)=>{const m=new THREE.Mesh(geo,hwMat);m.position.set(x,y,z);m.castShadow=true;g.add(m);};
+  const post=(y,z0,top,r)=>{const hgt=Math.max(0.05,top-z0);const c=new THREE.CylinderGeometry(r,r*1.08,hgt,24);c.rotateX(Math.PI/2);add(c,0,y,z0+hgt/2);};
+  if(t==='round'){const zb=P-W/2;for(const y of [-C/2,C/2])post(y,0,zb,W*0.42);const b=new THREE.CylinderGeometry(W/2,W/2,L,32);add(b,0,0,zb);}
+  else if(t==='square'){const zb=P-W/2;for(const y of [-C/2,C/2]){const b=new THREE.BoxGeometry(W*0.8,W*0.8,zb);add(b,0,y,zb/2);}add(new THREE.BoxGeometry(W,L,W),0,0,zb);}
+  else if(t==='flat'){const th=0.32,zb=P-th/2;for(const y of [-C/2,C/2])add(new THREE.BoxGeometry(W,0.45,zb),0,y,zb/2);add(new THREE.BoxGeometry(W,L,th),0,0,zb);}
+  else if(t==='tknob'){const zb=P-W/2;post(0,0,zb,0.22);const b=new THREE.CylinderGeometry(W/2,W/2,L,32);add(b,0,0,zb);
+    for(const y of [-L/2,L/2]){const s=new THREE.SphereGeometry(W/2,24,12);s.scale(1,0.25,1);add(s,0,y,zb);}}
+  else{const pts=[[0,0],[0.3,0],[0.29,0.05],[0.2,0.25],[0.19,0.45],[0.35,0.62],[0.55,0.78],[0.625,0.92],[0.6,1.04],[0.45,1.11],[0,1.125]].map(([r,y])=>new THREE.Vector2(r*W/1.25,y*P/1.125));
+    const l=new THREE.LatheGeometry(pts,40);l.rotateX(Math.PI/2);add(l,0,0,0);}
+  return g;}
+// pull on a front (door group d: centred, face at z=0). kind: door|drawer|false
+function addPull(d,kind,w,h,hl,upper){if(hw<0)return;const H=HW[hw],knob=H[1]==='knob'||H[1]==='tknob',fw=doorI===0?0:Math.min(FWS[doorI]||2.25,3),m=hwMesh(H);
+  if(kind==='door'){const edge=knob?2.75:2.5+H[2]/2,x=hl?w/2-(fw?fw/2:1.5):-w/2+(fw?fw/2:1.5);m.position.set(x,upper?-h/2+edge:h/2-edge,0);}
+  else{m.rotation.z=Math.PI/2;m.position.set(0,0,0);}
+  m.traverse(o=>o.userData={name:'Amerock '+H[0]+' ('+HWF[hwf][0]+')',cat:'hardware'});d.add(m);}
 let xray=false;const ghostM=[ply,plyEdge13,ply].map(m=>{const c=m.clone();c.transparent=true;c.opacity=0.22;c.depthWrite=false;return c;});
 function applyXray(){root.traverse(o=>{if(o.userData&&o.userData.ghost){o.material=xray?ghostM:o.userData.mats;o.castShadow=!xray;}});draw();}
 const galv=new THREE.MeshStandardMaterial({color:0x878c91,metalness:0.85,roughness:0.4,side:THREE.DoubleSide}),
@@ -361,11 +388,17 @@ async function loadHG(){if(HG!==null)return HG;try{const [m,b]=await Promise.all
     const P=new Float32Array(e.nv*3),N=new Float32Array(e.nv*3);for(let i=0;i<P.length;i++){P[i]=q[i]*1e-4;N[i]=nb[i]/127;}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setIndex(new THREE.BufferAttribute(new Uint16Array(b,io,e.ni),1));G[k]={g,e};}
   HG={G,pivot:m.pivot,cup:m.cup,openDeg:m.openDeg};}catch(err){console.warn('hinge model',err);HG=false;}return HG;}
-function hingeM(hold,stat,y,sg,xs,zf,pv){const nm={name:'Concealed hinge (110° full overlay, soft close)',cat:'hardware'};
+function hingeM(hold,stat,y,sg,xs,zf,pv,opt){const nm={name:'Concealed hinge (110° full overlay, soft close)',cat:'hardware'};
   const mk=(k,par)=>{const m=new THREE.Mesh(HG.G[k].g,nick);m.castShadow=true;m.userData=nm;par.add(m);return m;};
   const hg=new THREE.Group();hg.position.set(xs,y,zf);hg.scale.x=sg;stat.add(hg);mk('body',hg);
-  for(const k of ['l5','l13']){const e=HG.G[k].e,lg=new THREE.Group();lg.position.set(...e.piv);lg.userData.closed=e.closed;lg.userData.open=e.open||0;lg.rotation.y=e.closed;mk(k,lg);hg.add(lg);HLINKS.push(lg);}
+  if(!(opt&&opt.bars))for(const k of ['l5','l13']){const e=HG.G[k].e,lg=new THREE.Group();lg.position.set(...e.piv);lg.userData.closed=e.closed;lg.userData.open=e.open||0;lg.rotation.y=e.closed;mk(k,lg);hg.add(lg);HLINKS.push(lg);}
   const dg=new THREE.Group();dg.position.set(xs-pv.x,y,zf-pv.z);dg.scale.x=sg;hold.add(dg);mk('door',dg);
+  if(opt&&opt.bars){// wide-swing hinge: two arms that stay pinned between the cup and the hinge body through the whole swing
+    stat.updateMatrixWorld(true);hg.updateMatrixWorld(true);
+    for(const [ax,az,bx,bz] of [[HG.cup+0.1,0.22,0.42,0.12],[HG.cup-0.12,0.3,0.24,0.02]]){const a2=new THREE.Object3D();a2.position.set(ax,0,az);dg.add(a2);
+      const b=stat.worldToLocal(hg.localToWorld(new THREE.Vector3(bx,0,bz)));const m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),nick);m.castShadow=true;m.userData=nm;stat.add(m);
+      LINKS.push({m,a:a2,b,w:0.09,h:0.5});
+      for(const at of [a2,null]){const pin=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.6,12),galvD);pin.userData=nm;if(at)at.add(pin);else{pin.position.copy(b);stat.add(pin);}}}}
   // 35 mm cup bore in the back of the door: wall + floor, then an invisible depth mask so the door face is cut open there
   const R=17.1/25.4,DP=14.5/25.4,cx=HG.cup;
   const wall=new THREE.Mesh(new THREE.CylinderGeometry(R,R,DP,40,1,true),boreMat);wall.rotation.x=Math.PI/2;wall.position.set(cx,0,DP/2);dg.add(wall);
@@ -514,7 +547,7 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
   const zf=Db;for(const q of F){const w=q.x1-q.x0,h=q.y1-q.y0;
     const cxq=(q.x0+q.x1)/2,cyq=(q.y0+q.y1)/2,d=q.kind==='blind'?door(slabParts,w,h,true,true,cxq,cyq):door(parts,w,h,doorI===0,q.kind!=='door',cxq,cyq);
     const edgeX=q.hl?q.x0:q.x1,sgD=q.hl?1:-1,xsD=q.hx??(q.hl?T:W-T),useHG=q.kind==='door'&&HG,pv=useHG?{x:xsD+sgD*HG.pivot[0],z:zf+HG.pivot[2]}:{x:q.kind==='door'?xsD:edgeX,z:zf},pivotX=pv.x,hold=new THREE.Group();hold.position.set(pivotX,0,pv.z);
-    d.position.set((q.x0+q.x1)/2-pivotX,(q.y0+q.y1)/2,d.userData.th+zf-pv.z);d.traverse(m=>m.userData={name:q.kind==='door'?'Door':q.kind==='drawer'?'Drawer front':q.kind==='blind'?'Veneer blind panel':'False front',cat:'front'});hold.add(d);
+    d.position.set((q.x0+q.x1)/2-pivotX,(q.y0+q.y1)/2,d.userData.th+zf-pv.z);if(q.kind!=='blind'&&q.kind!=='false')addPull(d,q.kind,w,h,q.hl,wall||(tall&&(q.y0+q.y1)/2>48));d.traverse(m=>m.userData={name:q.kind==='door'?'Door':q.kind==='drawer'?'Drawer front':q.kind==='blind'?'Veneer blind panel':'False front',cat:'front'});hold.add(d);
     if(q.kind==='door'){const n=h>60?4:h>40?3:2;for(let i=0;i<n;i++){const yy=q.y0+3+(h-6)*i/(n-1);if(useHG)hingeM(hold,inner,yy,sgD,xsD,zf,pv);else hinge(hold,inner,yy,q.hl,q.hl?0:W,zf,edgeX-pivotX);}
       hold.userData.door=q.hl?1:-1;}
     if(q.kind==='drawer'){const MM=1/25.4;
@@ -568,7 +601,7 @@ function go(){ui();build();try{history.replaceState(null,'','#'+code());}catch(e
 {const r=parse(location.hash.slice(1));if(r){fam=r[0];W=r[1];H=r[2]||34.5;}}
 fetch('opts.json').then(r=>r.json()).then(j=>{O=j;finUI();applyFin();}).catch(()=>{});
 finUI();applyFin();go();
-window.__cab={hide:n=>{root.traverse(o=>{if(o.userData&&o.userData.name===n)o.visible=false;});draw();},find:n=>{root.updateMatrixWorld(true);const out=[];root.traverse(o=>{if(o.userData&&o.userData.name===n){const v=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());out.push([+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)]);}});return out;},target:(x,y,z)=>{CTX=x;cy=y;CTZ=z;draw();},setView:(a,b,c)=>{tYaw=yaw=a;tPitch=pitch=b;if(c)tDist=dist=c;draw();}};
+window.__cab={look:(i,yaw,pitch,dist)=>{root.updateMatrixWorld(true);const L=LINKS[i||0];if(!L)return;const v=L.m.getWorldPosition(new THREE.Vector3());window.__cab.target(v.x,v.y,v.z);window.__cab.setView(yaw,pitch,dist);},nl:()=>LINKS.length,hide:n=>{root.traverse(o=>{if(o.userData&&o.userData.name===n)o.visible=false;});draw();},find:n=>{root.updateMatrixWorld(true);const out=[];root.traverse(o=>{if(o.userData&&o.userData.name===n){const v=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());out.push([+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)]);}});return out;},target:(x,y,z)=>{CTX=x;cy=y;CTZ=z;draw();},setView:(a,b,c)=>{tYaw=yaw=a;tPitch=pitch=b;if(c)tDist=dist=c;draw();}};
 }
 </script>
 </body>
