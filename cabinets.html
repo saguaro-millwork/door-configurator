@@ -17,7 +17,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 main{max-width:1320px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:start}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 #stage{position:sticky;top:12px;height:calc(100vh - 24px);max-height:820px;min-height:420px;background:radial-gradient(ellipse at 50% 40%,#fffdf9,#e9e0d3);border:1px solid var(--line);border-radius:10px;overflow:hidden;touch-action:none;cursor:grab}
-@media(max-width:900px){#stage{position:relative;top:0;height:52vh}}
+@media(max-width:900px){#stage{position:sticky;top:0;height:46vh;min-height:300px;z-index:5;box-shadow:0 6px 14px rgba(0,0,0,.08)}main{padding-top:0}}
 #stage canvas{display:block;width:100%;height:100%}
 #msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);pointer-events:none}
 #tools{position:absolute;right:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
@@ -25,7 +25,7 @@ main{max-width:1320px;margin:0 auto;padding:16px;display:grid;grid-template-colu
 #tools button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
 #zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
 #zoom button{width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-size:20px;line-height:1}
-#hint{position:absolute;left:12px;bottom:14px;font-size:13px;color:var(--mute);pointer-events:none}
+#hint{position:absolute;left:12px;top:12px;font-size:13px;color:var(--mute);pointer-events:none}
 aside{display:flex;flex-direction:column;gap:20px}
 .kick{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:0 0 4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -167,7 +167,7 @@ const tex=u=>TX[u]||(TX[u]=(t=>{t.wrapS=t.wrapT=THREE.MirroredRepeatWrapping;t.e
 const wood=new THREE.MeshPhysicalMaterial({roughness:0.5,metalness:0,envMapIntensity:0.12});
 const ply=new THREE.MeshPhysicalMaterial({roughness:0.55,envMapIntensity:0.1,color:0xf3e2c4});
 const plyEdge=new THREE.MeshStandardMaterial({roughness:0.7,color:0xd9bf93});
-const metal=new THREE.MeshPhysicalMaterial({metalness:1,roughness:0.3,color:0xb9b9b6,envMapIntensity:1});
+const metal=new THREE.MeshPhysicalMaterial({metalness:1,roughness:0.34,color:0x8a8d90,envMapIntensity:0.9});
 const clipMat=new THREE.MeshStandardMaterial({color:0x2a2a2a,roughness:0.5});
 const glass=new THREE.MeshPhysicalMaterial({color:0xcfe3e6,roughness:0.05,transparent:true,opacity:0.45});
 ply.map=tex('t/Maple.jpg');
@@ -216,7 +216,7 @@ function part(name,cat,x0,x1,y0,y1,z0,z1,o){o=o||{};const lo=[x0,y0,z0],hi=[x1,y
     const fa=[0,1,2].filter(k=>k!==na);
     if(na===thin){const g=fa.includes(grain)?grain:(sz[fa[0]]>sz[fa[1]]?fa[0]:fa[1]),o2=fa.find(k=>k!==g);U.setXY(i,p[o2]/30,p[g]/30);}
     else{const L=fa.find(k=>k!==thin)??fa[0];const sgn=N.getX(i)+N.getY(i)+N.getZ(i)>0?'+':'-',taped=(o.tape||[]).includes(sgn+'xyz'[na]);
-      if(taped)U.setXY(i,p[thin]/30,p[L]/30);// edge tape: veneer with the grain running along the edge
+      if(taped)U.setXY(i,0.4+p[thin]/30,p[L]/30);// edge tape: veneer with the grain running along the edge
       else{const tt=sz[thin]>0?(p[thin]-lo[thin])/sz[thin]:0;U.setXY(i,p[L]/30,a+(b-a)*tt);}}}
   for(const g of geo.groups){const mi=g.materialIndex,axis=[0,0,1,1,2,2][mi],key=(mi%2?'-':'+')+'xyz'[axis];g.materialIndex=axis===thin?0:(o.tape||[]).includes(key)?2:1;}
   const m=new THREE.Mesh(geo,[o.mat||ply,plyEdge13,o.tapeMat||o.mat||ply]);m.position.set((lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2);m.castShadow=m.receiveShadow=true;m.userData={name,cat};return m;}
@@ -276,11 +276,11 @@ function tapeStrip(g,a,b,y0,y1){const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,
   const m=new THREE.Mesh(new THREE.PlaneGeometry(L,y1-y0),wood);m.rotation.y=Math.atan2(nx,nz);m.position.set((a[0]+b[0])/2+nx*0.004,(y0+y1)/2,(a[1]+b[1])/2+nz*0.004);m.userData={name:'Edge tape',cat:'box'};g.add(m);}
 function buildCorner(f,parts,box_,inner,fr,Hc){const S=W,th0=0.75,tp=o=>Object.assign({tape:['+z'],tapeMat:wood},o);
   const vSide=(nm,x0,x1,y0,y1,z0,z1,o)=>box_.add(part(nm,'box',x0,x1,y0,y1,z0,z1,o));
-  const frontDoor=(grp,stat,w,h,x0,y0,hl,xs,zfL)=>{// a door in a local frame whose front plane is z=zfL
-    const d=door(parts,w,h,doorI===0,false,x0+w/2,y0+h/2),sg=hl?1:-1,pv=HG?{x:xs+sg*HG.pivot[0],z:zfL+HG.pivot[2]}:{x:xs,z:zfL},hold=new THREE.Group();hold.position.set(pv.x,0,pv.z);
+  const frontDoor=(grp,stat,w,h,x0,y0,hl,xs,zfL,swing)=>{// a door in a local frame whose front plane is z=zfL
+    const d=door(parts,w,h,doorI===0,false,x0+w/2,y0+h/2),sg=hl?1:-1,pv=swing?swing.pv:HG?{x:xs+sg*HG.pivot[0],z:zfL+HG.pivot[2]}:{x:xs,z:zfL},hold=new THREE.Group();hold.position.set(pv.x,0,pv.z);
     d.position.set(x0+w/2-pv.x,y0+h/2,(d.userData.th||th0)+zfL-pv.z);d.traverse(m=>m.userData={name:'Door',cat:'front'});hold.add(d);
     const n=h>60?4:h>40?3:2;for(let i=0;i<n;i++){const yy=y0+3+(h-6)*i/(n-1);if(HG)hingeM(hold,stat,yy,sg,xs,zfL,pv);}
-    hold.userData.door=sg;grp.add(hold);return {hold,d};};
+    hold.userData.door=sg;if(swing)hold.userData.deg=swing.deg;grp.add(hold);return {hold,d};};
   if(f.corner==='diag'){const d=12,yb0=0,RT=1/8;
     vSide('Back',0,S,0,Hc,0,T,{thin:'z',grain:'y'});vSide('Back',0,T,0,Hc,T,S,{thin:'x',grain:'y'});
     vSide('Right end',S-T,S,0,Hc,T,d,tp({thin:'x',grain:'y'}));vSide('Left end',T,d,0,Hc,S-T,S,tp({thin:'z',grain:'y',tape:['+x']}));
@@ -310,7 +310,7 @@ function buildCorner(f,parts,box_,inner,fr,Hc){const S=W,th0=0.75,tp=o=>Object.a
     const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,Hc-yb-2*T,16),metal);pole.position.set(c,(yb+Hc)/2,c);pole.userData={name:'Turntable pole',cat:'hardware'};inner.add(pole);
     // pie-cut doors: leaf A on the right end's face, leaf B folded 90 degrees on the other face, joined at the corner
     const h=Hc-yb-RTOP-1/8,y0=yb+1/8,wA=S-REV-(Db+th0),wB=S-REV-Db;
-    const {hold}=frontDoor(fr,box_,wA,h,Db+th0,y0,false,S-T,Db);
+    const {hold}=frontDoor(fr,box_,wA,h,Db+th0,y0,false,S-T,Db,{pv:{x:S,z:Db+th0},deg:170});// simple 170-degree swing around the end's outside corner
     const dB=door(parts,wB,h,doorI===0,false,Db+wB/2,y0+h/2);dB.traverse(m=>m.userData={name:'Door (pie-cut leaf)',cat:'front'});dB.rotation.y=Math.PI/2;
     dB.position.set(Db+(dB.userData.th||th0)-hold.position.x,y0+h/2,Db+wB/2-hold.position.z);hold.add(dB);
     if(showTop&&true){const ct=new THREE.Group();root.add(ct);const F2=Db+th0+1,sh=new THREE.Shape([[0,0],[S,0],[S,-F2],[F2,-F2],[F2,-S],[0,-S]].map(([x,y])=>new THREE.Vector2(x,y)));
@@ -320,8 +320,8 @@ function buildCorner(f,parts,box_,inner,fr,Hc){const S=W,th0=0.75,tp=o=>Object.a
 function frameCamC(S,Hc){root.position.set(-S/2,0,-S/2);frameCam(S*1.2,Hc,S);}
 let xray=false;const ghostM=[ply,plyEdge13,ply].map(m=>{const c=m.clone();c.transparent=true;c.opacity=0.22;c.depthWrite=false;return c;});
 function applyXray(){root.traverse(o=>{if(o.userData&&o.userData.ghost){o.material=xray?ghostM:o.userData.mats;o.castShadow=!xray;}});draw();}
-const galv=new THREE.MeshStandardMaterial({color:0xc4c8cc,metalness:0.8,roughness:0.36,side:THREE.DoubleSide}),
-  galvD=new THREE.MeshStandardMaterial({color:0x9ea3a8,metalness:0.85,roughness:0.42,side:THREE.DoubleSide}),
+const galv=new THREE.MeshStandardMaterial({color:0x878c91,metalness:0.85,roughness:0.4,side:THREE.DoubleSide}),
+  galvD=new THREE.MeshStandardMaterial({color:0x6f7378,metalness:0.88,roughness:0.44,side:THREE.DoubleSide}),
   blk=new THREE.MeshStandardMaterial({color:0x1c1c1e,roughness:0.55,side:THREE.DoubleSide}),
   org=new THREE.MeshStandardMaterial({color:0xf26a1b,roughness:0.5,side:THREE.DoubleSide});
 let HOLES=null;function holeTex(){if(HOLES)return HOLES;const w=1024,h=64,a=new Uint8Array(w*h*4).fill(255);
@@ -336,7 +336,7 @@ function ext(pts,len,mat){const sh=new THREE.Shape(pts.map(([x,y])=>new THREE.Ve
 function runner(len,z0){const L=25.4*len,nm=n=>({name:'Salice Progressa+ runner — '+n,cat:'hardware'}),R={c:new THREE.Group(),m:new THREE.Group(),d:new THREE.Group()};
   const put=(g,m,z,n)=>{m.position.z=z;m.userData=nm(n);g.add(m);return m;};
   // cabinet member: perforated vertical plate screwed to the side, folded into the outer race
-  const pl=new THREE.Mesh(new THREE.PlaneGeometry(len,40*MMF),new THREE.MeshStandardMaterial({color:0xc4c8cc,metalness:0.8,roughness:0.36,side:THREE.DoubleSide,alphaMap:holeTex(),alphaTest:0.5}));
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(len,40*MMF),new THREE.MeshStandardMaterial({color:0x878c91,metalness:0.85,roughness:0.4,side:THREE.DoubleSide,alphaMap:holeTex(),alphaTest:0.5}));
   pl.rotation.y=Math.PI/2;pl.position.set(0.8*MMF,24*MMF,z0+len/2);pl.userData=nm('cabinet member');pl.castShadow=true;R.c.add(pl);
   put(R.c,ext([[0,3],[1.5,3],[1.5,4.5],[0,4.5]],len),z0,'cabinet member');
   put(R.c,ext([[0,0],[42,0],[42,13],[40.5,13],[40.5,1.5],[24,1.5],[24,6],[22.5,6],[22.5,1.5],[1.5,1.5],[1.5,4],[0,4]],len,galvD),z0,'cabinet member');
@@ -377,7 +377,7 @@ const boreMat=new THREE.MeshStandardMaterial({color:0x6e5238,roughness:0.95,side
 let LINKS=[];const _la=new THREE.Vector3(),_ld=new THREE.Vector3(),_lz=new THREE.Vector3(0,0,1);
 function updLinks(){if(!LINKS.length)return;root.updateMatrixWorld(true);for(const L of LINKS){L.a.getWorldPosition(_la);L.m.parent.worldToLocal(_la);
   _ld.subVectors(L.b,_la);const len=Math.max(_ld.length(),0.01);L.m.position.copy(_la).addScaledVector(_ld,0.5);L.m.quaternion.setFromUnitVectors(_lz,_ld.normalize());L.m.scale.set(L.w,L.h,len+3/25.4);L.m.visible=showFronts;}}
-const nick=new THREE.MeshStandardMaterial({color:0xd4d7da,metalness:0.92,roughness:0.22,side:THREE.DoubleSide}),
+const nick=new THREE.MeshStandardMaterial({color:0x8f9397,metalness:0.92,roughness:0.3,side:THREE.DoubleSide}),
   damp=new THREE.MeshStandardMaterial({color:0x8a7b70,metalness:0.4,roughness:0.45});
 function rshape(w,h,r,cx,cy){const s=new THREE.Shape(),x0=cx-w/2,y0=cy-h/2;s.moveTo(x0+r,y0);s.lineTo(x0+w-r,y0);s.quadraticCurveTo(x0+w,y0,x0+w,y0+r);s.lineTo(x0+w,y0+h-r);s.quadraticCurveTo(x0+w,y0+h,x0+w-r,y0+h);s.lineTo(x0+r,y0+h);s.quadraticCurveTo(x0,y0+h,x0,y0+h-r);s.lineTo(x0,y0+r);s.quadraticCurveTo(x0,y0,x0+r,y0);return s;}
 function holeP(cx,cy,r){const p=new THREE.Path();p.absarc(cx,cy,r,0,Math.PI*2,true);return p;}
@@ -544,7 +544,7 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
     fr.add(hold);}
   if(showTop&&!wall&&!tall){const ct=new THREE.Group();root.add(ct);counter(ct,W,Hc,Db,fam,F.length?(fr.children[0]?.children.find(c=>c.userData&&c.userData.th)?.userData.th||0.75):0.75);}
   fr.visible=showFronts;root.position.set(-W/2,0,-D/2);frameCam(W,Hc,D);openState();if(xray)applyXray();msg.hidden=true;draw();}
-function openState(){const fr=root.children[2];if(!fr)return;for(const l of HLINKS)l.rotation.y=openD?l.userData.open:l.userData.closed;const HS=[];fr.traverse(o=>{if(o.userData&&(o.userData.door||o.userData.drawer))HS.push(o);});for(const h of HS){if(h.userData.door)h.rotation.y=openD?h.userData.door*(HG?-(HG.openDeg||90)*Math.PI/180:-1.66):0;if(h.userData.drawer){const tr=openD?(h.userData.travel||18):0;h.position.z=FAM[fam].d-T+tr;if(h.userData.midG)h.userData.midG.position.z=tr/2;}}draw();}
+function openState(){const fr=root.children[2];if(!fr)return;for(const l of HLINKS)l.rotation.y=openD?l.userData.open:l.userData.closed;const HS=[];fr.traverse(o=>{if(o.userData&&(o.userData.door||o.userData.drawer))HS.push(o);});for(const h of HS){if(h.userData.door)h.rotation.y=openD?h.userData.door*-((h.userData.deg||(HG?HG.openDeg||90:95))*Math.PI/180):0;if(h.userData.drawer){const tr=openD?(h.userData.travel||18):0;h.position.z=FAM[fam].d-T+tr;if(h.userData.midG)h.userData.midG.position.z=tr/2;}}draw();}
 // ---- camera / orbit
 let yaw=-0.55,pitch=0.18,dist=120,tYaw=yaw,tPitch=pitch,tDist=dist,cy=17,raf=0,last=0,CTX=0,CTZ=0;
 function frameCam(w,h,d){cy=h/2;tDist=Math.max(w,h)*2.2+40;}
