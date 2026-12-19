@@ -218,6 +218,19 @@ function runner(len,z0){const L=25.4*len,nm=n=>({name:'Salice Progressa+ runner 
   put(R.d,ext([[22,17],[62,17],[62,26.5],[22,26.5]],45*MMF,blk),z0+len-55*MMF,'front locking device');
   put(R.d,ext([[50,12],[64,12],[64,26.5],[50,26.5]],14*MMF,org),z0+len-20*MMF,'locking device adjuster');
   return R;}
+
+// ---- hinge from the supplier STEP model (McMaster 15215A21 concealed hinge), solved 4-bar linkage
+let HG=null,HLINKS=[];
+async function loadHG(){if(HG!==null)return HG;try{const [m,b]=await Promise.all([fetch('hinge.json').then(r=>r.json()),fetch('hinge.bin').then(r=>r.arrayBuffer())]);
+  const G={};for(const [k,e] of Object.entries(m.parts)){const q=new Int16Array(b,e.off,e.nv*3),nb=new Int8Array(b,e.off+e.nv*6,e.nv*3),io=e.off+e.nv*9+((4-(e.nv*9)%4)%4);
+    const P=new Float32Array(e.nv*3),N=new Float32Array(e.nv*3);for(let i=0;i<P.length;i++){P[i]=q[i]*1e-4;N[i]=nb[i]/127;}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setIndex(new THREE.BufferAttribute(new Uint16Array(b,io,e.ni),1));G[k]={g,e};}
+  HG={G,pivot:m.pivot};}catch(err){console.warn('hinge model',err);HG=false;}return HG;}
+function hingeM(hold,stat,y,sg,xs,zf,pv){const nm={name:'Concealed hinge (110° full overlay, soft close)',cat:'hardware'};
+  const mk=(k,par)=>{const m=new THREE.Mesh(HG.G[k].g,nick);m.castShadow=true;m.userData=nm;par.add(m);return m;};
+  const hg=new THREE.Group();hg.position.set(xs,y,zf);hg.scale.x=sg;stat.add(hg);mk('body',hg);
+  for(const k of ['l5','l13']){const e=HG.G[k].e,lg=new THREE.Group();lg.position.set(...e.piv);lg.userData.closed=e.closed;lg.rotation.y=e.closed;mk(k,lg);hg.add(lg);HLINKS.push(lg);}
+  const dg=new THREE.Group();dg.position.set(xs-pv.x,y,zf-pv.z);dg.scale.x=sg;hold.add(dg);mk('door',dg);}
 let LINKS=[];const _la=new THREE.Vector3(),_ld=new THREE.Vector3(),_lz=new THREE.Vector3(0,0,1);
 function updLinks(){if(!LINKS.length)return;root.updateMatrixWorld(true);for(const L of LINKS){L.a.getWorldPosition(_la);L.m.parent.worldToLocal(_la);
   _ld.subVectors(L.b,_la);const len=Math.max(_ld.length(),0.01);L.m.position.copy(_la).addScaledVector(_ld,0.5);L.m.quaternion.setFromUnitVectors(_lz,_ld.normalize());L.m.scale.set(L.w,L.h,len+3/25.4);L.m.visible=showFronts;}}
@@ -268,10 +281,10 @@ function hinge(g,stat,y,left,xEdge,zf,e0){const M=1/25.4,sg=left?1:-1,nm={name:'
 
   const dm=add(stat,new THREE.Mesh(new THREE.CylinderGeometry(3.4*M,3.4*M,12*M,18),damp));dm.position.set(X(14),y,zf-12*M);
   for(const s2 of [-1,1])add(stat,new THREE.Mesh(new THREE.BoxGeometry(9*M,1*M,12*M),nick)).position.set(X(9),y+s2*8*M,zf-4*M);}
-async function build(){const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5,tall=fam==='PC'||fam==='OC',wall=fam==='W'||fam==='WR';
+async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5,tall=fam==='PC'||fam==='OC',wall=fam==='W'||fam==='WR';
   const toe=!wall,Db=D-T,iw=W-2*T;
   let parts;try{parts=await doorModel(doorI);slabParts=slabParts||await doorModel(0);}catch(e){msg.textContent='Door model could not load.';return;}
-  root.clear();LINKS=[];const box_=new THREE.Group(),fr=new THREE.Group(),inner=new THREE.Group();root.add(box_,inner,fr);
+  root.clear();LINKS=[];HLINKS=[];const box_=new THREE.Group(),fr=new THREE.Group(),inner=new THREE.Group();root.add(box_,inner,fr);
   // sides, bottom, top, back
   box_.add(side('Left side',0,Hc,Db,toe),side('Right side',W-T,Hc,Db,toe));
   const yb=toe?TOE:0;
@@ -298,9 +311,9 @@ async function build(){const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5,tall=fam==='PC
   // fronts
   const zf=Db;for(const q of F){const w=q.x1-q.x0,h=q.y1-q.y0;
     const d=door(parts,w,h,doorI===0);
-    const edgeX=q.hl?q.x0:q.x1,pivotX=q.kind==='door'?(q.hl?T:W-T):edgeX,hold=new THREE.Group();hold.position.set(pivotX,0,zf);
-    d.position.set((q.x0+q.x1)/2-pivotX,(q.y0+q.y1)/2,d.userData.th);d.traverse(m=>m.userData={name:q.kind==='door'?'Door':q.kind==='drawer'?'Drawer front':'False front',cat:'front'});hold.add(d);
-    if(q.kind==='door'){const n=h>60?4:h>40?3:2;for(let i=0;i<n;i++){const yy=q.y0+3+(h-6)*i/(n-1);hinge(hold,inner,yy,q.hl,q.hl?0:W,zf,edgeX-pivotX);}
+    const edgeX=q.hl?q.x0:q.x1,sgD=q.hl?1:-1,xsD=q.hl?T:W-T,useHG=q.kind==='door'&&HG,pv=useHG?{x:xsD+sgD*HG.pivot[0],z:zf+HG.pivot[2]}:{x:q.kind==='door'?xsD:edgeX,z:zf},pivotX=pv.x,hold=new THREE.Group();hold.position.set(pivotX,0,pv.z);
+    d.position.set((q.x0+q.x1)/2-pivotX,(q.y0+q.y1)/2,d.userData.th+zf-pv.z);d.traverse(m=>m.userData={name:q.kind==='door'?'Door':q.kind==='drawer'?'Drawer front':'False front',cat:'front'});hold.add(d);
+    if(q.kind==='door'){const n=h>60?4:h>40?3:2;for(let i=0;i<n;i++){const yy=q.y0+3+(h-6)*i/(n-1);if(useHG)hingeM(hold,inner,yy,sgD,xsD,zf,pv);else hinge(hold,inner,yy,q.hl,q.hl?0:W,zf,edgeX-pivotX);}
       hold.userData.door=q.hl?1:-1;}
     if(q.kind==='drawer'){const MM=1/25.4;
       // Salice Progressa (13 mm / 1/2" sides): drawer height = opening - 21 mm, sides sit 15 mm above the runner, inside width = opening - 42 mm
@@ -321,7 +334,7 @@ async function build(){const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5,tall=fam==='PC
       stay.position.set(0,0,0);inner.add(stay);mid.userData.mid=1;inner.add(mid);hold.userData.midG=mid;}
     fr.add(hold);}
   fr.visible=showFronts;root.position.set(-W/2,0,-D/2);frameCam(W,Hc,D);openState();msg.hidden=true;draw();}
-function openState(){const fr=root.children[2];if(!fr)return;for(const h of fr.children){if(h.userData.door)h.rotation.y=openD?h.userData.door*-1.66:0;if(h.userData.drawer){const tr=openD?18:0;h.position.z=FAM[fam].d-T+tr;if(h.userData.midG)h.userData.midG.position.z=tr/2;}}draw();}
+function openState(){const fr=root.children[2];if(!fr)return;for(const l of HLINKS)l.rotation.y=openD?0:l.userData.closed;for(const h of fr.children){if(h.userData.door)h.rotation.y=openD?h.userData.door*(HG?-Math.PI/2:-1.66):0;if(h.userData.drawer){const tr=openD?18:0;h.position.z=FAM[fam].d-T+tr;if(h.userData.midG)h.userData.midG.position.z=tr/2;}}draw();}
 // ---- camera / orbit
 let yaw=-0.55,pitch=0.18,dist=120,tYaw=yaw,tPitch=pitch,tDist=dist,cy=17,raf=0,last=0,CTX=0,CTZ=0;
 function frameCam(w,h,d){cy=h/2;tDist=Math.max(w,h)*2.2+40;}
