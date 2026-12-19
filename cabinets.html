@@ -49,6 +49,7 @@ label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
       <button id="open" type="button" aria-pressed="false">Open doors</button>
       <button id="fronts" type="button" aria-pressed="true">Doors on</button>
       <button id="xray" type="button" aria-pressed="false">See joinery</button>
+      <button id="ctop" type="button" aria-pressed="false">Countertop</button>
       <button id="reset" type="button">Reset view</button>
     </div>
   </section>
@@ -103,7 +104,7 @@ const FAM={
  VDB:{n:'Vanity drawers',d:21,w:[12,15,18,21,24],dw:18,desc:'Vanity drawer base'},
  VSB:{n:'Vanity sink',d:21,w:[24,27,30,36],dw:30,desc:'Vanity sink base'}};
 const ORDER=['W','WR','B','BFHD','2DB','3DB','SB','PC','OC','VB','VDB','VSB'];
-let fam='B',W=24,H=34.5,doorI=2,sp=0,fin='n',dfSlab=false,showFronts=true,openD=false,O=null;
+let showTop=false,fam='B',W=24,H=34.5,doorI=2,sp=0,fin='n',dfSlab=false,showFronts=true,openD=false,O=null;
 const p2=n=>String(n).padStart(2,'0');
 function code(){const f=FAM[fam];if(fam==='W')return 'W'+p2(W)+p2(H);if(fam==='WR')return 'W'+p2(W)+p2(H)+'24';if(fam==='PC'||fam==='OC')return fam+p2(W)+p2(H);if(fam==='BFHD')return 'B'+p2(W)+'FHD';return fam+p2(W);}
 function parse(s){s=s.trim().toUpperCase().replace(/\s+/g,'');let m;
@@ -170,10 +171,10 @@ async function doorModel(i){const f=String(i+1).padStart(3,'0');if(DM[f])return 
   DM[f]=Object.entries(j.parts).map(([k,p])=>({k,p:dec(p.p),n:dec(p.n),u:dec(p.u)}));return DM[f];}
 const BAND=3.6;
 function remap(v,half,size,band){const a=Math.abs(v),s=Math.sign(v)||1,nh=size/2;let b=Math.min(band,nh*0.6);if(a>half-band){const k=b/band;return s*(nh-(half-a)*k);}return v*(nh-b)/(half-band);}
-function door(parts,w,h,slab){const g=new THREE.Group();
+function door(parts,w,h,slab,solid){const g=new THREE.Group();
   for(const q of parts){const P=new Float32Array(q.p.length);for(let i=0;i<P.length;i+=3){P[i]=slab?q.p[i]*w/18:remap(q.p[i],9,w,BAND);P[i+1]=slab?q.p[i+1]*h/30:remap(q.p[i+1],15,h,BAND);P[i+2]=q.p[i+2];}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('normal',new THREE.BufferAttribute(q.n,3));geo.setAttribute('uv',new THREE.BufferAttribute(q.u,2));
-    const m=new THREE.Mesh(geo,q.k==='glass'?glass:wood);m.castShadow=true;g.add(m);}
+    const m=new THREE.Mesh(geo,q.k==='glass'&&!solid?glass:wood);m.castShadow=true;g.add(m);}
   let z0=0;for(const q of parts)for(let i=2;i<q.p.length;i+=3)z0=Math.min(z0,q.p[i]);g.userData.th=-z0;return g;}
 let slabParts=null;
 // ---- cabinet builder (inches; x across, y up, z from the back wall)
@@ -222,6 +223,39 @@ const screwHeadG=new THREE.CylinderGeometry(0.17,0.07,0.12,28),screwShankG=new T
     const P=[],I=[];let o=0;for(const b of g){const p=b.attributes.position.array;for(let i=0;i<p.length;i++)P.push(p[i]);for(const i of b.index.array)I.push(i+o);o+=p.length/3;}
     const m=new THREE.BufferGeometry();m.setAttribute('position',new THREE.Float32BufferAttribute(P,3));m.setIndex(I);return m;})();
 const boreDark=new THREE.MeshBasicMaterial({color:0x1d140b});
+
+// plywood plate with an arbitrary outline in plan (x,z), y0..y1 thick: veneer top/bottom with grain along x, 13-ply edges
+function prismY(name,pts,y0,y1){const sh=new THREE.Shape(pts.map(([x,z])=>new THREE.Vector2(x,-z))),th=y1-y0;
+  const g=new THREE.ExtrudeGeometry(sh,{depth:th,bevelEnabled:false}),P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv;
+  for(let i=0;i<P.count;i++){if(Math.abs(N.getZ(i))>0.9)U.setXY(i,P.getY(i)/30,P.getX(i)/30);else U.setXY(i,(P.getX(i)+P.getY(i))/30,P.getZ(i)/th);}
+  g.rotateX(-Math.PI/2);g.translate(0,y0,0);const m=new THREE.Mesh(g,[ply,plyEdge13]);m.castShadow=m.receiveShadow=true;m.userData={name,cat:'box'};return m;}
+const quartz=new THREE.MeshPhysicalMaterial({color:0xd9d5ce,roughness:0.25,clearcoat:0.5,clearcoatRoughness:0.2,envMapIntensity:0.25}),
+  steel=new THREE.MeshPhysicalMaterial({color:0xc9ccce,metalness:1,roughness:0.28,envMapIntensity:1,side:THREE.DoubleSide}),
+  chrome=new THREE.MeshPhysicalMaterial({color:0xe6e8ea,metalness:1,roughness:0.12,envMapIntensity:1.2}),
+  china=new THREE.MeshPhysicalMaterial({color:0xfbfaf7,roughness:0.12,clearcoat:0.8,side:THREE.DoubleSide});
+// countertop (3 cm quartz, 1" past the door faces), with undermount sink and faucet on sink bases
+function counter(g,W,Hc,Db,fam,thD){const TH=1.25,front=Db+thD+1,sink=fam==='SB'?'k':fam==='VSB'?'v':null;
+  const sh=new THREE.Shape([[0,0],[W,0],[W,-front],[0,-front]].map(([x,y])=>new THREE.Vector2(x,y)));let bowl=null;
+  if(sink==='k'){const bw=Math.min(W-6,30),bd=15,cx=W/2,bf=front-4,r=0.6;bowl={bw,bd,cx,cz:bf-bd/2,dep:9};
+    const h=new THREE.Path(),x0=cx-bw/2,x1=cx+bw/2,y0=-bf,y1=-(bf-bd);h.moveTo(x0+r,y0);h.lineTo(x1-r,y0);h.quadraticCurveTo(x1,y0,x1,y0+r);h.lineTo(x1,y1-r);h.quadraticCurveTo(x1,y1,x1-r,y1);h.lineTo(x0+r,y1);h.quadraticCurveTo(x0,y1,x0,y1-r);h.lineTo(x0,y0+r);h.quadraticCurveTo(x0,y0,x0+r,y0);sh.holes.push(h);}
+  if(sink==='v'){const rx=8,rz=6,cx=W/2,bf=front-3.8;bowl={rx,rz,cx,cz:bf-rz};const h=new THREE.Path();h.absellipse(cx,-bowl.cz,rx,rz,0,Math.PI*2,false);sh.holes.push(h);}
+  const geo=new THREE.ExtrudeGeometry(sh,{depth:TH,bevelEnabled:true,bevelThickness:0.06,bevelSize:0.06,bevelSegments:2,curveSegments:24});geo.rotateX(-Math.PI/2);geo.translate(0,Hc+0.06,0);
+  const top=new THREE.Mesh(geo,quartz);top.castShadow=top.receiveShadow=true;top.userData={name:'Countertop (3 cm quartz)',cat:'top'};g.add(top);
+  const tagH=(m,n)=>{m.userData={name:n,cat:'top'};m.castShadow=true;g.add(m);return m;};
+  if(sink==="k"){const {bw,bd,cx,cz,dep}=bowl,b=new THREE.BoxGeometry(bw+0.5,dep,bd+0.5);const inv=new THREE.MeshBasicMaterial({visible:false});
+    tagH(new THREE.Mesh(b,[steel,steel,inv,steel,steel,steel]),'Undermount stainless sink').position.set(cx,Hc-dep/2,cz);
+    tagH(new THREE.Mesh(new THREE.CircleGeometry(1.75,24),new THREE.MeshStandardMaterial({color:0x8d9194,metalness:0.8,roughness:0.4})),'Drain').rotation.x=-Math.PI/2;g.children[g.children.length-1].position.set(cx,Hc-dep+0.02,cz+2);
+    faucet(g,cx,Hc+TH+0.06,cz-bd/2-2.2,true);}
+  if(sink==='v'){const {rx,rz,cx,cz}=bowl,sg=new THREE.SphereGeometry(1,40,20,0,Math.PI*2,Math.PI/2,Math.PI/2);const m=tagH(new THREE.Mesh(sg,china),'Undermount oval vanity sink');m.scale.set(rx,6,rz);m.position.set(cx,Hc,cz);
+    faucet(g,cx,Hc+TH+0.06,cz-rz-1.8,false);}}
+function faucet(g,x,y,z,kitchen){const grp=new THREE.Group();grp.position.set(x,y,z);g.add(grp);const nm={name:kitchen?'Pull-down kitchen faucet':'Single-hole lavatory faucet',cat:'top'};
+  const add=(geo)=>{const m=new THREE.Mesh(geo,chrome);m.castShadow=true;m.userData=nm;grp.add(m);return m;};
+  add(new THREE.CylinderGeometry(1.1,1.25,0.5,32)).position.y=0.25;
+  const pts=kitchen?[[0,0.4],[0,9],[0,13.5],[0,15.2,1.2],[0,15.6,3.6],[0,14.6,6.4],[0,12.6,7.8]]:[[0,0.4],[0,4.5],[0,6.2,0.8],[0,6.6,2.6],[0,5.9,4.2]];
+  const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],p[1],p[2]||0)));add(new THREE.TubeGeometry(curve,48,kitchen?0.55:0.45,20,false));
+  const end=curve.getPoint(1);const head=add(new THREE.CylinderGeometry(kitchen?0.75:0.5,kitchen?0.7:0.45,kitchen?2.4:0.6,24));head.position.copy(end);head.position.y-=kitchen?1:0.2;
+  const lev=add(new THREE.BoxGeometry(0.35,0.35,kitchen?3:2.4));lev.position.set(kitchen?1.4:0,kitchen?6:5.2,kitchen?-0.6:-1.3);if(kitchen)lev.rotation.x=-0.5;else lev.rotation.x=-0.35;
+  const hub=add(new THREE.CylinderGeometry(0.6,0.6,1.1,20));hub.rotation.z=Math.PI/2;hub.position.set(kitchen?1:0,kitchen?6.2:4.9,0);if(!kitchen)hub.rotation.z=0;}
 let xray=false;const ghostM=[ply,plyEdge13,ply].map(m=>{const c=m.clone();c.transparent=true;c.opacity=0.22;c.depthWrite=false;return c;});
 function applyXray(){root.traverse(o=>{if(o.userData&&o.userData.ghost){o.material=xray?ghostM:o.userData.mats;o.castShadow=!xray;}});draw();}
 const galv=new THREE.MeshStandardMaterial({color:0xc4c8cc,metalness:0.8,roughness:0.36,side:THREE.DoubleSide}),
@@ -343,11 +377,18 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
   const tongued=(nm,y0,y1,z0,z1,blindZ)=>{box_.add(part(nm,'box',T,W-T,y0,y1,z0,z1,{thin:'y',grain:'x',tape:['+z'],tapeMat:wood}));
     for(const [a,b2] of [[X0,T],[W-T,X1]])box_.add(part(nm+' (tongue in blind dado)','box',a,b2,y0,y1,z0,blindZ??z1,{thin:'y',grain:'x'}));};
   if(hasTop)box_.add(part('Top (in full dados)','box',X0,X1,Hc-T,Hc,S,Db,{thin:'y',grain:'x',tape:['+z'],tapeMat:wood}));
-  else{tongued('Front stretcher',Hc-T,Hc,Db-4,Db,Db-0.5);tongued('Back stretcher',Hc-T,Hc,zb,zb+4,zb+3.5);}
+  else{const sink=fam==='SB'||fam==='VSB';
+    if(sink){// sink bases: back 2" of the front stretcher is cut away between 45-degree cuts so the bowl clears
+      const d=1.5,x0=T,x1=W-T,z0=Db-4,z1=Db;box_.add(prismY('Front stretcher (cut for sink)',[[x0,z1],[x1,z1],[x1,z0],[x1-d,z0],[x1-d-2,z0+2],[x0+d+2,z0+2],[x0+d,z0],[x0,z0]],Hc-T,Hc));
+      const tp=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,T),wood);tp.position.set((x0+x1)/2,Hc-T/2,z1+0.003);tp.userData={name:'Edge tape',cat:'box'};box_.add(tp);
+      for(const [a2,b2] of [[X0,T],[W-T,X1]])box_.add(part('Front stretcher (tongue in blind dado)','box',a2,b2,Hc-T,Hc,z0,Db-0.5,{thin:'y',grain:'x'}));}
+    else tongued('Front stretcher',Hc-T,Hc,Db-4,Db,Db-0.5);
+    tongued('Back stretcher',Hc-T,Hc,zb,zb+4,zb+3.5);}
   for(const y of fixedY)tongued(fam==='OC'?'Oven shelf':'Fixed shelf',y-T/2,y+T/2,zb,Db,Db-0.5);
   if(toe)box_.add(part('Toe kick','box',T,W-T,0,TOE,Db-RECESS-T,Db-RECESS,{thin:'z',grain:'x'}));
   // fronts layout: list of {kind:'door'|'drawer'|'false', x0,x1,y0,y1, hingeLeft}
-  const F=[],y0=yb,y1=Hc;const col=(x0,x1,ya,yb2,kind,hl)=>F.push({kind,x0:x0+REV,x1:x1-REV,y0:ya+REV,y1:yb2-REV,hl});
+  // reveals: base & drawer cabinets 1/4" at the top, 1/8" at the bottom; wall and tall 1/8" top and bottom; 1/8" between fronts, 1/16" at the sides
+  const F=[],y0=yb,y1=Hc,RT=(wall||tall)?1/8:1/4,RB=1/8;const col=(x0,x1,ya,yb2,kind,hl)=>F.push({kind,x0:x0+REV,x1:x1-REV,y0:ya+(ya<=y0+1e-6?RB:GAP/2),y1:yb2-(yb2>=Hc-1e-6?RT:GAP/2),hl});
   const doorsRow=(ya,yb2)=>{if(W<=21&&fam!=='OC')col(0,W,ya,yb2,'door',true);else{col(0,W/2,ya,yb2,'door',true);col(W/2,W,ya,yb2,'door',false);}};
   const shelves=[];
   if(fam==='W'||fam==='WR'){doorsRow(0,Hc);const n=Hc>=42?3:Hc>=30?2:Hc>=24?1:0;for(let i=1;i<=n;i++)shelves.push(Hc*i/(n+1));}
@@ -360,7 +401,7 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
     for(const y of [y0+(split-y0)/3,y0+(split-y0)*2/3,split+(Hc-split)/3,split+(Hc-split)*2/3])shelves.push(y);}
   else if(fam==='OC'){const a=y0+11,b=y0+22,ot=b+30;col(0,W,y0,a,'drawer');col(0,W,a,b,'drawer');doorsRow(ot,Hc);shelves.push(ot+(Hc-ot)/2);}
   // drawer stretchers: one under every drawer that has another front below it (same as the front stretcher)
-  const DS=[];for(const q of F)if(q.kind==='drawer'){const y=q.y0-REV;if(y>yb+T+1&&!fixedY.some(f=>Math.abs(f-y)<1.5))DS.push(y);}
+  const DS=[];for(const q of F)if(q.kind==='drawer'||q.kind==='false'){const y=q.y0-REV;if(y>yb+T+1&&!fixedY.some(f=>Math.abs(f-y)<1.5))DS.push(y);}
   for(const y of DS){slots.push([Db-4,Db-0.5,y-T/2,y+T/2]);tongued('Drawer stretcher',y-T/2,y+T/2,Db-4,Db,Db-0.5);}
   sidePanel(box_,'Left side',true,W,Hc,Db,toe,slots);sidePanel(box_,'Right side',false,W,Hc,Db,toe,slots);
   // #9 x 1-1/2" GRK R4 screws through the sides into every panel end: 2 at 32 mm o.c. on stretchers and the toe board,
@@ -392,7 +433,7 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
       for(const x of [T+0.2,W-T-0.2])for(const z of zs){const pin=new THREE.Mesh(pinG,metal);pin.position.set(x,pinY,z);pin.userData={name:'Shelf pin',cat:'hardware'};inner.add(pin);}}}
   // fronts
   const zf=Db;for(const q of F){const w=q.x1-q.x0,h=q.y1-q.y0;
-    const d=door(parts,w,h,doorI===0);
+    const d=door(parts,w,h,doorI===0,q.kind!=='door');
     const edgeX=q.hl?q.x0:q.x1,sgD=q.hl?1:-1,xsD=q.hl?T:W-T,useHG=q.kind==='door'&&HG,pv=useHG?{x:xsD+sgD*HG.pivot[0],z:zf+HG.pivot[2]}:{x:q.kind==='door'?xsD:edgeX,z:zf},pivotX=pv.x,hold=new THREE.Group();hold.position.set(pivotX,0,pv.z);
     d.position.set((q.x0+q.x1)/2-pivotX,(q.y0+q.y1)/2,d.userData.th+zf-pv.z);d.traverse(m=>m.userData={name:q.kind==='door'?'Door':q.kind==='drawer'?'Drawer front':'False front',cat:'front'});hold.add(d);
     if(q.kind==='door'){const n=h>60?4:h>40?3:2;for(let i=0;i<n;i++){const yy=q.y0+3+(h-6)*i/(n-1);if(useHG)hingeM(hold,inner,yy,sgD,xsD,zf,pv);else hinge(hold,inner,yy,q.hl,q.hl?0:W,zf,edgeX-pivotX);}
@@ -422,6 +463,7 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
       db.position.set(-pivotX,0,-zf);hold.add(db);hold.userData.drawer=1;hold.userData.travel=len;
       stay.position.set(0,0,0);inner.add(stay);mid.userData.mid=1;inner.add(mid);hold.userData.midG=mid;}
     fr.add(hold);}
+  if(showTop&&!wall&&!tall){const ct=new THREE.Group();root.add(ct);counter(ct,W,Hc,Db,fam,F.length?(fr.children[0]?.children.find(c=>c.userData&&c.userData.th)?.userData.th||0.75):0.75);}
   fr.visible=showFronts;root.position.set(-W/2,0,-D/2);frameCam(W,Hc,D);openState();if(xray)applyXray();msg.hidden=true;draw();}
 function openState(){const fr=root.children[2];if(!fr)return;for(const l of HLINKS)l.rotation.y=openD?0:l.userData.closed;for(const h of fr.children){if(h.userData.door)h.rotation.y=openD?h.userData.door*(HG?-Math.PI/2:-1.66):0;if(h.userData.drawer){const tr=openD?(h.userData.travel||18):0;h.position.z=FAM[fam].d-T+tr;if(h.userData.midG)h.userData.midG.position.z=tr/2;}}draw();}
 // ---- camera / orbit
@@ -433,6 +475,7 @@ stage.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const 
 const up=e=>ptrs.delete(e.pointerId);stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
 stage.addEventListener('wheel',e=>{e.preventDefault();tDist=Math.max(30,Math.min(400,tDist*(e.deltaY>0?1.1:0.9)));draw();},{passive:false});
 $('zin').onclick=()=>{tDist=Math.max(30,tDist*0.85);draw();};$('zout').onclick=()=>{tDist=Math.min(400,tDist*1.18);draw();};
+$('ctop').onclick=()=>{showTop=!showTop;$('ctop').setAttribute('aria-pressed',showTop);build();};
 $('reset').onclick=()=>{tYaw=-0.55;tPitch=0.18;frameCam(W,FAM[fam].h?H:34.5,FAM[fam].d);draw();};
 $('open').onclick=()=>{openD=!openD;$('open').setAttribute('aria-pressed',openD);openState();};
 $('xray').onclick=()=>{xray=!xray;$('xray').setAttribute('aria-pressed',xray);applyXray();};
@@ -446,7 +489,7 @@ function go(){ui();build();try{history.replaceState(null,'','#'+code());}catch(e
 {const r=parse(location.hash.slice(1));if(r){fam=r[0];W=r[1];H=r[2]||34.5;}}
 fetch('opts.json').then(r=>r.json()).then(j=>{O=j;finUI();applyFin();}).catch(()=>{});
 finUI();applyFin();go();
-window.__cab={find:n=>{root.updateMatrixWorld(true);const out=[];root.traverse(o=>{if(o.userData&&o.userData.name===n){const v=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());out.push([+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)]);}});return out;},target:(x,y,z)=>{CTX=x;cy=y;CTZ=z;draw();},setView:(a,b,c)=>{tYaw=yaw=a;tPitch=pitch=b;if(c)tDist=dist=c;draw();}};
+window.__cab={hide:n=>{root.traverse(o=>{if(o.userData&&o.userData.name===n)o.visible=false;});draw();},find:n=>{root.updateMatrixWorld(true);const out=[];root.traverse(o=>{if(o.userData&&o.userData.name===n){const v=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());out.push([+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)]);}});return out;},target:(x,y,z)=>{CTX=x;cy=y;CTZ=z;draw();},setView:(a,b,c)=>{tYaw=yaw=a;tPitch=pitch=b;if(c)tDist=dist=c;draw();}};
 }
 </script>
 </body>
