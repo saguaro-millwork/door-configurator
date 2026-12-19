@@ -225,12 +225,20 @@ async function loadHG(){if(HG!==null)return HG;try{const [m,b]=await Promise.all
   const G={};for(const [k,e] of Object.entries(m.parts)){const q=new Int16Array(b,e.off,e.nv*3),nb=new Int8Array(b,e.off+e.nv*6,e.nv*3),io=e.off+e.nv*9+((4-(e.nv*9)%4)%4);
     const P=new Float32Array(e.nv*3),N=new Float32Array(e.nv*3);for(let i=0;i<P.length;i++){P[i]=q[i]*1e-4;N[i]=nb[i]/127;}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setIndex(new THREE.BufferAttribute(new Uint16Array(b,io,e.ni),1));G[k]={g,e};}
-  HG={G,pivot:m.pivot};}catch(err){console.warn('hinge model',err);HG=false;}return HG;}
+  HG={G,pivot:m.pivot,cup:m.cup};}catch(err){console.warn('hinge model',err);HG=false;}return HG;}
 function hingeM(hold,stat,y,sg,xs,zf,pv){const nm={name:'Concealed hinge (110° full overlay, soft close)',cat:'hardware'};
   const mk=(k,par)=>{const m=new THREE.Mesh(HG.G[k].g,nick);m.castShadow=true;m.userData=nm;par.add(m);return m;};
   const hg=new THREE.Group();hg.position.set(xs,y,zf);hg.scale.x=sg;stat.add(hg);mk('body',hg);
   for(const k of ['l5','l13']){const e=HG.G[k].e,lg=new THREE.Group();lg.position.set(...e.piv);lg.userData.closed=e.closed;lg.rotation.y=e.closed;mk(k,lg);hg.add(lg);HLINKS.push(lg);}
-  const dg=new THREE.Group();dg.position.set(xs-pv.x,y,zf-pv.z);dg.scale.x=sg;hold.add(dg);mk('door',dg);}
+  const dg=new THREE.Group();dg.position.set(xs-pv.x,y,zf-pv.z);dg.scale.x=sg;hold.add(dg);mk('door',dg);
+  // 35 mm cup bore in the back of the door: wall + floor, then an invisible depth mask so the door face is cut open there
+  const R=17.5/25.4,DP=13.5/25.4,cx=HG.cup;
+  const wall=new THREE.Mesh(new THREE.CylinderGeometry(R,R,DP,40,1,true),boreMat);wall.rotation.x=Math.PI/2;wall.position.set(cx,0,DP/2);dg.add(wall);
+  const flr=new THREE.Mesh(new THREE.CircleGeometry(R,40),boreMat);flr.position.set(cx,0,DP-0.002);dg.add(flr);
+  const mask=new THREE.Mesh(new THREE.CircleGeometry(R,40),boreMask);mask.rotation.y=Math.PI;mask.position.set(cx,0,-0.004);mask.renderOrder=-1;dg.add(mask);
+  for(const o of [wall,flr])o.renderOrder=-2;
+  hg.traverse(o=>{if(o.isMesh)o.renderOrder=-2;});dg.traverse(o=>{if(o.isMesh&&o!==mask&&o.renderOrder===0)o.renderOrder=-2;});}
+const boreMat=new THREE.MeshStandardMaterial({color:0x9c7a55,roughness:0.95,side:THREE.DoubleSide}),boreMask=new THREE.MeshBasicMaterial({colorWrite:false});
 let LINKS=[];const _la=new THREE.Vector3(),_ld=new THREE.Vector3(),_lz=new THREE.Vector3(0,0,1);
 function updLinks(){if(!LINKS.length)return;root.updateMatrixWorld(true);for(const L of LINKS){L.a.getWorldPosition(_la);L.m.parent.worldToLocal(_la);
   _ld.subVectors(L.b,_la);const len=Math.max(_ld.length(),0.01);L.m.position.copy(_la).addScaledVector(_ld,0.5);L.m.quaternion.setFromUnitVectors(_lz,_ld.normalize());L.m.scale.set(L.w,L.h,len+3/25.4);L.m.visible=showFronts;}}
