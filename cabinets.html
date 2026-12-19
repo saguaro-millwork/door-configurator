@@ -48,6 +48,7 @@ label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
     <div id="tools">
       <button id="open" type="button" aria-pressed="false">Open doors</button>
       <button id="fronts" type="button" aria-pressed="true">Doors on</button>
+      <button id="xray" type="button" aria-pressed="false">See joinery</button>
       <button id="reset" type="button">Reset view</button>
     </div>
   </section>
@@ -184,6 +185,36 @@ function side(name,x0,H,D,toe){const s=new THREE.Shape();s.moveTo(0,0);if(toe){s
   const geo=new THREE.ExtrudeGeometry(s,{depth:T,bevelEnabled:false});geo.rotateY(-Math.PI/2);geo.translate(x0+T,0,0);
   const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/30,uv.getY(i)/30);
   const m=new THREE.Mesh(geo,ply);m.castShadow=m.receiveShadow=true;m.userData={name,cat:'box'};return m;}
+
+// ---- plywood parts: veneer faces with grain in a chosen direction, 13-ply edges where the panel is cut
+const SCRIBE=0.25,BORE=5/25.4,PITCH=32/25.4,SETB=37/25.4;
+const plyStripes=(()=>{const h=208,a=new Uint8Array(h*4*4);const L=[214,186,142],X=[190,155,108],G=[132,100,64],F=[226,202,160];
+  for(let y=0;y<h;y++){const t=y/h*13,k=Math.floor(t),fr=t-k;let c=(k===0||k===12)?F:(k%2?X:L);if(fr<0.05||fr>0.96)c=G;
+    for(let x=0;x<4;x++){const q=(y*4+x)*4;a[q]=c[0];a[q+1]=c[1];a[q+2]=c[2];a[q+3]=255;}}
+  const t=new THREE.DataTexture(a,4,h,THREE.RGBAFormat);t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;t.magFilter=THREE.LinearFilter;t.encoding=THREE.sRGBEncoding;t.needsUpdate=true;return t;})();
+const plyEdge13=new THREE.MeshStandardMaterial({roughness:0.85,map:plyStripes,envMapIntensity:0.1});
+const AX={x:0,y:1,z:2};
+// thin: the panel's thickness axis; grain: direction the face grain runs; a..b: which part of the 3/4" thickness this piece is (for split layers)
+function part(name,cat,x0,x1,y0,y1,z0,z1,o){o=o||{};const lo=[x0,y0,z0],hi=[x1,y1,z1],sz=[x1-x0,y1-y0,z1-z0];
+  const thin=AX[o.thin||['x','y','z'][sz.indexOf(Math.min(...sz))]],grain=AX[o.grain||'y'],a=o.a??0,b=o.b??1;
+  const geo=new THREE.BoxGeometry(...sz),P=geo.attributes.position,N=geo.attributes.normal,U=geo.attributes.uv;
+  for(let i=0;i<P.count;i++){const p=[P.getX(i)+(lo[0]+hi[0])/2,P.getY(i)+(lo[1]+hi[1])/2,P.getZ(i)+(lo[2]+hi[2])/2],n=[N.getX(i),N.getY(i),N.getZ(i)].map(Math.abs),na=n.indexOf(1);
+    const fa=[0,1,2].filter(k=>k!==na);
+    if(na===thin){const g=fa.includes(grain)?grain:(sz[fa[0]]>sz[fa[1]]?fa[0]:fa[1]),o2=fa.find(k=>k!==g);U.setXY(i,p[o2]/30,p[g]/30);}
+    else{const L=fa.find(k=>k!==thin)??fa[0];const tt=sz[thin]>0?(p[thin]-lo[thin])/sz[thin]:0;U.setXY(i,p[L]/30,a+(b-a)*tt);}}
+  for(const g of geo.groups){const axis=[0,0,1,1,2,2][g.materialIndex];g.materialIndex=axis===thin?0:1;}
+  const m=new THREE.Mesh(geo,[o.mat||ply,plyEdge13]);m.position.set((lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2);m.castShadow=m.receiveShadow=true;m.userData={name,cat};return m;}
+// a rectangle region minus slots, split into boxes along a grid
+function gridCells(z0,z1,y0,y1,holes){const zs=[...new Set([z0,z1,...holes.flatMap(h=>[h[0],h[1]])])].filter(v=>v>=z0&&v<=z1).sort((a,b)=>a-b),ys=[...new Set([y0,y1,...holes.flatMap(h=>[h[2],h[3]])])].filter(v=>v>=y0&&v<=y1).sort((a,b)=>a-b);
+  const out=[];for(let i=0;i<zs.length-1;i++){let run=null;for(let j=0;j<ys.length-1;j++){const zc=(zs[i]+zs[i+1])/2,yc=(ys[j]+ys[j+1])/2,empty=holes.some(h=>zc>h[0]&&zc<h[1]&&yc>h[2]&&yc<h[3]);
+      if(!empty){if(run)run[3]=ys[j+1];else run=[zs[i],zs[i+1],ys[j],ys[j+1]];}else if(run){out.push(run);run=null;}}if(run)out.push(run);}return out;}
+// cabinet side in two layers: outer 3/8" full, inner 3/8" with the dados cut out of it
+function sidePanel(g,name,left,W,Hc,D,toe,slots){const g0=g.children.length;const xo=left?0:W-T,xi=left?T-DADO:W-T,xoE=xo+(T-DADO),xiE=xi+DADO,cut=toe?[[D-RECESS,D,-1,TOE]]:[];
+  for(const c of gridCells(0,D,0,Hc,cut))g.add(Object.assign(part(name,'box',left?xo:xi+DADO-0+0,left?xoE:W,c[2],c[3],c[0],c[1],{thin:'x',grain:'y',a:left?0:0.5,b:left?0.5:1}),{}));
+  for(const c of gridCells(0,D,0,Hc,cut.concat(slots)))g.add(part(name,'box',xi,xiE,c[2],c[3],c[0],c[1],{thin:'x',grain:'y',a:left?0.5:0,b:left?1:0.5}));
+  for(const m of g.children.slice(g0)){m.userData.ghost=1;m.userData.mats=m.material;}}
+let xray=false;const ghostM=[ply,plyEdge13].map(m=>{const c=m.clone();c.transparent=true;c.opacity=0.22;c.depthWrite=false;return c;});
+function applyXray(){root.traverse(o=>{if(o.userData&&o.userData.ghost){o.material=xray?ghostM:o.userData.mats;o.castShadow=!xray;}});draw();}
 const galv=new THREE.MeshStandardMaterial({color:0xc4c8cc,metalness:0.8,roughness:0.36,side:THREE.DoubleSide}),
   galvD=new THREE.MeshStandardMaterial({color:0x9ea3a8,metalness:0.85,roughness:0.42,side:THREE.DoubleSide}),
   blk=new THREE.MeshStandardMaterial({color:0x1c1c1e,roughness:0.55,side:THREE.DoubleSide}),
@@ -293,14 +324,21 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
   const toe=!wall,Db=D-T,iw=W-2*T;
   let parts;try{parts=await doorModel(doorI);slabParts=slabParts||await doorModel(0);}catch(e){msg.textContent='Door model could not load.';return;}
   root.clear();LINKS=[];HLINKS=[];const box_=new THREE.Group(),fr=new THREE.Group(),inner=new THREE.Group();root.add(box_,inner,fr);
-  // sides, bottom, top, back
-  box_.add(side('Left side',0,Hc,Db,toe),side('Right side',W-T,Hc,Db,toe));
-  const yb=toe?TOE:0;
-  box_.add(box('Bottom','box',T-DADO,W-T+DADO,yb,yb+T,T,Db));
-  box_.add(box('Back','box',T-DADO,W-T+DADO,yb,Hc,0,T));
-  if(wall||tall)box_.add(box('Top','box',T-DADO,W-T+DADO,Hc-T,Hc,T,Db));
-  else{box_.add(box('Front stretcher','box',T-DADO,W-T+DADO,Hc-T,Hc,Db-4,Db),box('Back stretcher','box',T-DADO,W-T+DADO,Hc-T,Hc,T,T+4));}
-  if(toe)box_.add(box('Toe kick','box',T,W-T,0,TOE,Db-RECESS-T,Db-RECESS));
+  // sides, bottom, top, back. Sides and bottom run 1/4" past the back for scribing to the wall.
+  const yb=toe?TOE:0,S=SCRIBE,zb=S+T,X0=T-DADO,X1=W-T+DADO,hasTop=wall||tall,fixedY=[];
+  if(fam==='PC')fixedY.push(yb+(Hc-yb)*0.58);if(fam==='OC')fixedY.push(yb+22-T/2,yb+52+T/2);
+  const slots=[[S,S+T,-1,Hc+1],[-1,D+1,yb,yb+T]];// full dados: back, bottom
+  if(hasTop)slots.push([S-0.001,Db+1,Hc-T,Hc+1]);else slots.push([Db-4,Db-0.5,Hc-T,Hc+1],[zb,zb+4,Hc-T,Hc+1]);// top full / blind stretcher dados
+  for(const y of fixedY)slots.push([zb,Db-0.5,y-T/2,y+T/2]);// blind dados for fixed shelves
+  sidePanel(box_,'Left side',true,W,Hc,Db,toe,slots);sidePanel(box_,'Right side',false,W,Hc,Db,toe,slots);
+  box_.add(part('Bottom (in full dados)','box',X0,X1,yb,yb+T,0,Db,{thin:'y',grain:'x'}));
+  box_.add(part('Back (3/4", in full dados)','box',X0,X1,yb+T-DADO,hasTop?Hc-T+DADO:Hc,S,S+T,{thin:'z',grain:'y'}));
+  const tongued=(nm,y0,y1,z0,z1,blindZ)=>{box_.add(part(nm,'box',T,W-T,y0,y1,z0,z1,{thin:'y',grain:'x'}));
+    for(const [a,b2] of [[X0,T],[W-T,X1]])box_.add(part(nm+' (tongue in blind dado)','box',a,b2,y0,y1,z0,blindZ??z1,{thin:'y',grain:'x'}));};
+  if(hasTop)box_.add(part('Top (in full dados)','box',X0,X1,Hc-T,Hc,S,Db,{thin:'y',grain:'x'}));
+  else{tongued('Front stretcher',Hc-T,Hc,Db-4,Db,Db-0.5);tongued('Back stretcher',Hc-T,Hc,zb,zb+4);}
+  for(const y of fixedY)tongued(fam==='OC'?'Oven shelf':'Fixed shelf',y-T/2,y+T/2,zb,Db,Db-0.5);
+  if(toe)box_.add(part('Toe kick','box',T,W-T,0,TOE,Db-RECESS-T,Db-RECESS,{thin:'z',grain:'x'}));
   // fronts layout: list of {kind:'door'|'drawer'|'false', x0,x1,y0,y1, hingeLeft}
   const F=[],y0=yb,y1=Hc;const col=(x0,x1,ya,yb2,kind,hl)=>F.push({kind,x0:x0+REV,x1:x1-REV,y0:ya+REV,y1:yb2-REV,hl});
   const doorsRow=(ya,yb2)=>{if(W<=21&&fam!=='OC')col(0,W,ya,yb2,'door',true);else{col(0,W/2,ya,yb2,'door',true);col(W/2,W,ya,yb2,'door',false);}};
@@ -311,11 +349,20 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
   else if(fam==='2DB'){const m=y0+(y1-y0)/2;col(0,W,m,y1,'drawer');col(0,W,y0,m,'drawer');}
   else if(fam==='3DB'||fam==='VDB'){const a=y1-6,b=a-(a-y0)/2;col(0,W,a,y1,'drawer');col(0,W,b,a,'drawer');col(0,W,y0,b,'drawer');}
   else if(fam==='SB'||fam==='VSB'){col(0,W,y1-6,y1,'false');doorsRow(y0,y1-6);}
-  else if(fam==='PC'){const split=y0+(Hc-y0)*0.58;doorsRow(y0,split);doorsRow(split,Hc);box_.add(box('Fixed shelf','box',T-DADO,W-T+DADO,split-T/2,split+T/2,T,Db));
+  else if(fam==='PC'){const split=y0+(Hc-y0)*0.58;doorsRow(y0,split);doorsRow(split,Hc);
     for(const y of [y0+(split-y0)/3,y0+(split-y0)*2/3,split+(Hc-split)/3,split+(Hc-split)*2/3])shelves.push(y);}
-  else if(fam==='OC'){const a=y0+11,b=y0+22,ot=b+30;col(0,W,y0,a,'drawer');col(0,W,a,b,'drawer');doorsRow(ot,Hc);
-    box_.add(box('Oven shelf','box',T-DADO,W-T+DADO,b-T,b,T,Db),box('Oven top shelf','box',T-DADO,W-T+DADO,ot,ot+T,T,Db));shelves.push(ot+(Hc-ot)/2);}
-  for(const y of shelves)inner.add(box('Adjustable shelf','shelf',T+1/16,W-T-1/16,y-T/2,y+T/2,T+0.25,Db-0.5));
+  else if(fam==='OC'){const a=y0+11,b=y0+22,ot=b+30;col(0,W,y0,a,'drawer');col(0,W,a,b,'drawer');doorsRow(ot,Hc);shelves.push(ot+(Hc-ot)/2);}
+  // 32 mm line bores, front and back rows, on both sides wherever there are adjustable shelves
+  if(shelves.length){const ylo=yb+T+2,yhi=(hasTop||fam==='PC'||fam==='OC'?Hc-T:Hc-T)-2,zs=[Db-SETB,zb+SETB],ys=[];
+    for(let y=ylo;y<=yhi;y+=PITCH)if(!fixedY.some(f=>Math.abs(y-f)<1.2))ys.push(y);
+    if(fam==='OC')for(let i=ys.length-1;i>=0;i--)if(ys[i]<fixedY[1]+1)ys.splice(i,1);
+    const dg=new THREE.CircleGeometry(BORE/2,14),dm=new THREE.MeshBasicMaterial({color:0x2b1e12}),im=new THREE.InstancedMesh(dg,dm,ys.length*4),M4=new THREE.Matrix4(),q=new THREE.Quaternion();let k=0;
+    for(const [x,ry] of [[T+0.002,Math.PI/2],[W-T-0.002,-Math.PI/2]])for(const z of zs)for(const y of ys){q.setFromEuler(new THREE.Euler(0,ry,0));M4.compose(new THREE.Vector3(x,y,z),q,new THREE.Vector3(1,1,1));im.setMatrixAt(k++,M4);}
+    im.userData={name:'5 mm line bores, 32 mm apart',cat:'box'};box_.add(im);
+    const pinG=new THREE.CylinderGeometry(BORE/2,BORE/2,0.45,10);pinG.rotateZ(Math.PI/2);
+    for(const y0 of shelves){const pinY=ys.reduce((a,b2)=>Math.abs(b2-(y0-T/2))<Math.abs(a-(y0-T/2))?b2:a,ys[0]);if(pinY===undefined)continue;const sy=pinY+BORE/2;
+      inner.add(part('Adjustable shelf','shelf',T+1/16,W-T-1/16,sy,sy+T,zb+0.25,Db-0.5,{thin:'y',grain:'x'}));
+      for(const x of [T+0.2,W-T-0.2])for(const z of zs){const pin=new THREE.Mesh(pinG,metal);pin.position.set(x,pinY,z);pin.userData={name:'Shelf pin',cat:'hardware'};inner.add(pin);}}}
   // fronts
   const zf=Db;for(const q of F){const w=q.x1-q.x0,h=q.y1-q.y0;
     const d=door(parts,w,h,doorI===0);
@@ -326,9 +373,9 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
     if(q.kind==='drawer'){const MM=1/25.4;
       // Salice Progressa (13 mm / 1/2" sides): drawer height = opening - 21 mm, sides sit 15 mm above the runner, inside width = opening - 42 mm
       let ob=Math.max(q.y0-REV,yb+T),ot=Math.min(q.y1+REV,Hc-T);if(fam==='OC'&&q.y1>yb+12)ot=Math.min(ot,yb+22-T);
-      const LN=[533,457,381].find(l=>l*MM+0.75<=Db-T)||381,len=LN*MM,ts=0.5;
+      const LN=[533,457,381].find(l=>l*MM+0.5<=Db-SCRIBE-T)||381,len=LN*MM,ts=0.5;
       const bh=Math.max(2.5,ot-ob-21*MM),by=ob+15*MM,bx0=T+8*MM,bx1=W-T-8*MM,bz1=zf-4*MM,bz0=bz1-len;
-      const db=new THREE.Group(),dp=(n,a,b,c,d2,e,f2,m)=>db.add(box(n,'drawer',a,b,c,d2,e,f2,m));
+      const db=new THREE.Group(),dp=(n,a,b,c,d2,e,f2,m)=>db.add(part(n,'drawer',a,b,c,d2,e,f2,{grain:(b-a)>(f2-e)?'x':'z',mat:m}));
       dp('Drawer side',bx0,bx0+ts,by,by+bh,bz0,bz1);dp('Drawer side',bx1-ts,bx1,by,by+bh,bz0,bz1);
       dp('Drawer sub-front',bx0+ts,bx1-ts,by,by+bh,bz1-ts,bz1);
       const bb=by+13*MM;dp('Drawer back',bx0+ts,bx1-ts,bb+ts,by+bh,bz0,bz0+ts);
@@ -338,11 +385,11 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
       for(const sd of [1,-1]){const z1=zf-4*MM,z0=z1-len;const R=runner(len,z0);
         for(const [g,k] of [[stay,'c'],[mid,'m'],[mv,'d']]){const o=R[k];o.position.set(sd>0?T:W-T,ob,0);o.scale.x=sd;g.add(o);}}
       db.add(mv);
-      db.position.set(-pivotX,0,-zf);hold.add(db);hold.userData.drawer=1;
+      db.position.set(-pivotX,0,-zf);hold.add(db);hold.userData.drawer=1;hold.userData.travel=len;
       stay.position.set(0,0,0);inner.add(stay);mid.userData.mid=1;inner.add(mid);hold.userData.midG=mid;}
     fr.add(hold);}
-  fr.visible=showFronts;root.position.set(-W/2,0,-D/2);frameCam(W,Hc,D);openState();msg.hidden=true;draw();}
-function openState(){const fr=root.children[2];if(!fr)return;for(const l of HLINKS)l.rotation.y=openD?0:l.userData.closed;for(const h of fr.children){if(h.userData.door)h.rotation.y=openD?h.userData.door*(HG?-Math.PI/2:-1.66):0;if(h.userData.drawer){const tr=openD?18:0;h.position.z=FAM[fam].d-T+tr;if(h.userData.midG)h.userData.midG.position.z=tr/2;}}draw();}
+  fr.visible=showFronts;root.position.set(-W/2,0,-D/2);frameCam(W,Hc,D);openState();if(xray)applyXray();msg.hidden=true;draw();}
+function openState(){const fr=root.children[2];if(!fr)return;for(const l of HLINKS)l.rotation.y=openD?0:l.userData.closed;for(const h of fr.children){if(h.userData.door)h.rotation.y=openD?h.userData.door*(HG?-Math.PI/2:-1.66):0;if(h.userData.drawer){const tr=openD?(h.userData.travel||18):0;h.position.z=FAM[fam].d-T+tr;if(h.userData.midG)h.userData.midG.position.z=tr/2;}}draw();}
 // ---- camera / orbit
 let yaw=-0.55,pitch=0.18,dist=120,tYaw=yaw,tPitch=pitch,tDist=dist,cy=17,raf=0,last=0,CTX=0,CTZ=0;
 function frameCam(w,h,d){cy=h/2;tDist=Math.max(w,h)*2.2+40;}
@@ -354,6 +401,7 @@ stage.addEventListener('wheel',e=>{e.preventDefault();tDist=Math.max(30,Math.min
 $('zin').onclick=()=>{tDist=Math.max(30,tDist*0.85);draw();};$('zout').onclick=()=>{tDist=Math.min(400,tDist*1.18);draw();};
 $('reset').onclick=()=>{tYaw=-0.55;tPitch=0.18;frameCam(W,FAM[fam].h?H:34.5,FAM[fam].d);draw();};
 $('open').onclick=()=>{openD=!openD;$('open').setAttribute('aria-pressed',openD);openState();};
+$('xray').onclick=()=>{xray=!xray;$('xray').setAttribute('aria-pressed',xray);applyXray();};
 $('fronts').onclick=()=>{showFronts=!showFronts;$('fronts').setAttribute('aria-pressed',showFronts);$('fronts').textContent=showFronts?'Doors on':'Doors off';root.children[2]&&(root.children[2].visible=showFronts);draw();};
 function draw(){if(!raf)raf=requestAnimationFrame(frame);}
 function frame(t){raf=0;const dt=Math.min(0.05,(t-(last||t))/1000);last=t;const k=1-Math.pow(0.0005,dt);yaw+=(tYaw-yaw)*k;pitch+=(tPitch-pitch)*k;dist+=(tDist-dist)*k;
