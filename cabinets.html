@@ -67,6 +67,7 @@ label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
     <div><h2>Cabinet type</h2><div class="chips" id="fam"></div></div>
     <div><h2>Width</h2><div class="chips" id="wid"></div></div>
     <div id="hBox"><h2>Height</h2><div class="chips" id="hei"></div></div>
+    <div id="handBox" hidden><h2>Blind side</h2><div class="chips" id="hand"></div><p class="note">The side of the corner the blind panel covers. The door hinges on that side.</p></div>
     <div>
       <h2>Doors and finish</h2>
       <label for="door">Door style</label>
@@ -102,12 +103,18 @@ const FAM={
  OC:{n:'Oven',d:24,h:[84,90,96],w:[30,33],dw:33,dh:84,desc:'Tall oven cabinet, drawers below, doors above'},
  VB:{n:'Vanity',d:21,w:[12,15,18,24,27,30,36],dw:24,desc:'Vanity base with doors'},
  VDB:{n:'Vanity drawers',d:21,w:[12,15,18,21,24],dw:18,desc:'Vanity drawer base'},
- VSB:{n:'Vanity sink',d:21,w:[24,27,30,36],dw:30,desc:'Vanity sink base'}};
-const ORDER=['W','WR','B','BFHD','2DB','3DB','SB','PC','OC','VB','VDB','VSB'];
-let showTop=false,fam='B',W=24,H=34.5,doorI=2,sp=0,fin='n',dfSlab=false,showFronts=true,openD=false,O=null;
+ VSB:{n:'Vanity sink',d:21,w:[24,27,30,36],dw:30,desc:'Vanity sink base'},
+ BBC:{n:'Base blind corner',d:24,w:[36,39,42,45,48],dw:36,blind:1,desc:'Base blind corner, drawer over door with a blind panel over the corner'},
+ WBC:{n:'Wall blind corner',d:12,h:[30,36,42],w:[24,27,30,33,36],dw:30,dh:30,blind:1,desc:'Wall blind corner, 15" door with a blind panel over the corner'},
+ WMC:{n:'Wall microwave',d:16,h:[30,36,42],w:[27,30],dw:30,dh:36,desc:'16" deep wall cabinet with an 18" open microwave bay and doors above'}};
+const ORDER=['W','WR','WBC','WMC','B','BFHD','2DB','3DB','SB','BBC','PC','OC','VB','VDB','VSB'];
+let hand='R',showTop=false,fam='B',W=24,H=34.5,doorI=2,sp=0,fin='n',dfSlab=false,showFronts=true,openD=false,O=null;
 const p2=n=>String(n).padStart(2,'0');
-function code(){const f=FAM[fam];if(fam==='W')return 'W'+p2(W)+p2(H);if(fam==='WR')return 'W'+p2(W)+p2(H)+'24';if(fam==='PC'||fam==='OC')return fam+p2(W)+p2(H);if(fam==='BFHD')return 'B'+p2(W)+'FHD';return fam+p2(W);}
+function code(){const f=FAM[fam];if(fam==='BBC')return 'BBC'+p2(W)+hand;if(fam==='WBC')return 'WBC'+p2(W)+p2(H)+hand;if(fam==='WMC')return 'WMC'+p2(W)+p2(H);if(fam==='W')return 'W'+p2(W)+p2(H);if(fam==='WR')return 'W'+p2(W)+p2(H)+'24';if(fam==='PC'||fam==='OC')return fam+p2(W)+p2(H);if(fam==='BFHD')return 'B'+p2(W)+'FHD';return fam+p2(W);}
 function parse(s){s=s.trim().toUpperCase().replace(/\s+/g,'');let m;
+  if(m=/^BBC(\d{2})([RL])?$/.exec(s)){hand=m[2]||'R';return['BBC',+m[1]];}
+  if(m=/^WBC(\d{2})(\d{2})([RL])?$/.exec(s)){hand=m[3]||'R';return['WBC',+m[1],+m[2]];}
+  if(m=/^WMC(\d{2})(\d{2})$/.exec(s))return['WMC',+m[1],+m[2]];
   if(m=/^W(\d{2})(\d{2})24$/.exec(s))return['WR',+m[1],+m[2]];
   if(m=/^W(\d{2})(\d{2})$/.exec(s))return['W',+m[1],+m[2]];
   if(m=/^B(\d{2})FHD$/.exec(s))return['BFHD',+m[1]];
@@ -120,6 +127,7 @@ function ui(){const f=FAM[fam];
   chips('fam',ORDER.map(k=>[k,FAM[k].n]),fam,v=>{fam=v;const g=FAM[fam];W=g.w.includes(W)?W:g.dw;H=g.h?(g.h.includes(H)?H:g.dh):34.5;go();});
   chips('wid',f.w.map(w=>[w,w+'"']),W,v=>{W=+v;go();});
   $('hBox').hidden=!f.h;if(f.h)chips('hei',f.h.map(h=>[h,h+'"']),H,v=>{H=+v;go();});
+  $('handBox').hidden=!f.blind;if(f.blind)chips('hand',[['L','Left'],['R','Right']],hand,v=>{hand=v;go();});
   $('code').textContent=code();$('codeIn').value=code();$('desc').textContent=`${f.desc} · ${W}" wide × ${f.h?H:34.5}" high × ${f.d}" deep`;
   const base=!f.h||fam==='PC'||fam==='OC';
   $('spec').innerHTML=[`<b>Box:</b> ¾" prefinished UV birch plywood, frameless (full overlay)`,
@@ -362,13 +370,13 @@ function hinge(g,stat,y,left,xEdge,zf,e0){const M=1/25.4,sg=left?1:-1,nm={name:'
 
   const dm=add(stat,new THREE.Mesh(new THREE.CylinderGeometry(3.4*M,3.4*M,12*M,18),damp));dm.position.set(X(14),y,zf-12*M);
   for(const s2 of [-1,1])add(stat,new THREE.Mesh(new THREE.BoxGeometry(9*M,1*M,12*M),nick)).position.set(X(9),y+s2*8*M,zf-4*M);}
-async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5,tall=fam==='PC'||fam==='OC',wall=fam==='W'||fam==='WR';
+async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5,tall=fam==='PC'||fam==='OC',wall=['W','WR','WBC','WMC'].includes(fam);
   const toe=!wall,Db=D-T,iw=W-2*T;
   let parts;try{parts=await doorModel(doorI);slabParts=slabParts||await doorModel(0);}catch(e){msg.textContent='Door model could not load.';return;}
   root.clear();LINKS=[];HLINKS=[];const box_=new THREE.Group(),fr=new THREE.Group(),inner=new THREE.Group();root.add(box_,inner,fr);
   // sides, bottom, top, back. Sides and bottom run 1/4" past the back for scribing to the wall.
   const yb=toe?TOE:0,S=SCRIBE,zb=S+T,X0=T-DADO,X1=W-T+DADO,hasTop=wall||tall,fixedY=[];
-  if(fam==='PC')fixedY.push(yb+(Hc-yb)*0.58);if(fam==='OC')fixedY.push(yb+22-T/2,yb+52+T/2);
+  if(fam==='PC')fixedY.push(yb+(Hc-yb)*0.58);if(fam==='WMC')fixedY.push(T+18+T/2);if(fam==='OC')fixedY.push(yb+22-T/2,yb+52+T/2);
   const slots=[[S,S+T,-1,Hc+1],[-1,D+1,yb,yb+T]];// full dados: back, bottom
   if(hasTop)slots.push([S-0.001,Db+1,Hc-T,Hc+1]);else slots.push([Db-4,Db-0.5,Hc-T,Hc+1],[zb,zb+3.5,Hc-T,Hc+1]);// top full / blind stretcher dados
   for(const y of fixedY)slots.push([zb,Db-0.5,y-T/2,y+T/2]);// blind dados for fixed shelves
@@ -391,7 +399,12 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
   const F=[],y0=yb,y1=Hc,RT=(wall||tall)?1/8:1/4,RB=1/8;const col=(x0,x1,ya,yb2,kind,hl)=>F.push({kind,x0:x0+REV,x1:x1-REV,y0:ya+(ya<=y0+1e-6?RB:GAP/2),y1:yb2-(yb2>=Hc-1e-6?RT:GAP/2),hl});
   const doorsRow=(ya,yb2)=>{if(W<=21&&fam!=='OC')col(0,W,ya,yb2,'door',true);else{col(0,W/2,ya,yb2,'door',true);col(W/2,W,ya,yb2,'door',false);}};
   const shelves=[];
-  if(fam==='W'||fam==='WR'){doorsRow(0,Hc);const n=Hc>=42?3:Hc>=30?2:Hc>=24?1:0;for(let i=1;i<=n;i++)shelves.push(Hc*i/(n+1));}
+  if(fam==='BBC'||fam==='WBC'){const dw=fam==='WBC'?15:W-21,vR=hand==='R',dx0=vR?0:W-dw,dx1=vR?dw:W,bx0=vR?dw:0,bx1=vR?W:W-dw;
+    col(bx0,bx1,wall?0:y0,Hc,'false');// blind panel over the corner
+    if(fam==='BBC'){col(dx0,dx1,y1-6,y1,'drawer');col(dx0,dx1,y0,y1-6,'door',!vR);shelves.push(y0+(y1-6-y0)/2);}
+    else{col(dx0,dx1,0,Hc,'door',!vR);const n=Hc>=36?2:1;for(let i=1;i<=n;i++)shelves.push(Hc*i/(n+1));}}
+  else if(fam==='WMC'){doorsRow(T+18,Hc);if(Hc>=36)shelves.push((T+18+T+Hc)/2);}
+  else if(fam==='W'||fam==='WR'){doorsRow(0,Hc);const n=Hc>=42?3:Hc>=30?2:Hc>=24?1:0;for(let i=1;i<=n;i++)shelves.push(Hc*i/(n+1));}
   else if(fam==='B'||fam==='VB'&&false){col(0,W,y1-6,y1,'drawer');doorsRow(y0,y1-6);shelves.push(y0+(y1-6-y0)/2);}
   else if(fam==='BFHD'||fam==='VB'){doorsRow(y0,y1);shelves.push(y0+(y1-y0)/2);}
   else if(fam==='2DB'){const m=y0+(y1-y0)/2;col(0,W,m,y1,'drawer');col(0,W,y0,m,'drawer');}
@@ -400,6 +413,12 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
   else if(fam==='PC'){const split=y0+(Hc-y0)*0.58;doorsRow(y0,split);doorsRow(split,Hc);
     for(const y of [y0+(split-y0)/3,y0+(split-y0)*2/3,split+(Hc-split)/3,split+(Hc-split)*2/3])shelves.push(y);}
   else if(fam==='OC'){const a=y0+11,b=y0+22,ot=b+30;col(0,W,y0,a,'drawer');col(0,W,a,b,'drawer');doorsRow(ot,Hc);shelves.push(ot+(Hc-ot)/2);}
+  // blind corners: full-depth 3/4" partition at the door's hinge edge (the door hinges on the void side)
+  let bay={l:T,r:W-T},bores=[[T+0.002,Math.PI/2],[W-T-0.002,-Math.PI/2]];
+  if(FAM[fam].blind){const dw=fam==='WBC'?15:W-21,vR=hand==='R',p0=vR?dw-T:W-dw;
+    box_.add(part('Blind partition (hinge stile)','box',p0,p0+T,yb+T,(wall||tall)?Hc-T:Hc-T,zb,Db,{thin:'x',grain:'y',tape:['+z'],tapeMat:wood}));
+    bay=vR?{l:T,r:p0}:{l:p0+T,r:W-T};bores=[[bay.l+0.002,Math.PI/2],[bay.r-0.002,-Math.PI/2]];
+    for(const q of F)if(q.kind!=='false'){q.hx=vR?p0:p0+T;q.wl=bay.l;q.wr=bay.r;}}
   // drawer stretchers: one under every drawer that has another front below it (same as the front stretcher)
   const DS=[];for(const q of F)if(q.kind==='drawer'||q.kind==='false'){const y=q.y0-REV;if(y>yb+T+1&&!fixedY.some(f=>Math.abs(f-y)<1.5))DS.push(y);}
   for(const y of DS){slots.push([Db-4,Db-0.5,y-T/2,y+T/2]);tongued('Drawer stretcher',y-T/2,y+T/2,Db-4,Db,Db-0.5);}
@@ -424,17 +443,17 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
   if(shelves.length){const ylo=yb+T+2,yhi=(hasTop||fam==='PC'||fam==='OC'?Hc-T:Hc-T)-2,zs=[Db-SETB-1.5,zb+SETB],ys=[];
     for(let y=ylo;y<=yhi;y+=PITCH)if(!fixedY.some(f=>Math.abs(y-f)<1.2))ys.push(y);
     if(fam==='OC')for(let i=ys.length-1;i>=0;i--)if(ys[i]<fixedY[1]+1)ys.splice(i,1);
-    const dg=new THREE.CircleGeometry(BORE/2,14),dm=new THREE.MeshBasicMaterial({color:0x2b1e12}),im=new THREE.InstancedMesh(dg,dm,ys.length*4),M4=new THREE.Matrix4(),q=new THREE.Quaternion();let k=0;
-    for(const [x,ry] of [[T+0.002,Math.PI/2],[W-T-0.002,-Math.PI/2]])for(const z of zs)for(const y of ys){q.setFromEuler(new THREE.Euler(0,ry,0));M4.compose(new THREE.Vector3(x,y,z),q,new THREE.Vector3(1,1,1));im.setMatrixAt(k++,M4);}
+    const dg=new THREE.CircleGeometry(BORE/2,14),dm=new THREE.MeshBasicMaterial({color:0x2b1e12}),im=new THREE.InstancedMesh(dg,dm,ys.length*2*bores.length),M4=new THREE.Matrix4(),q=new THREE.Quaternion();let k=0;
+    for(const [x,ry] of bores)for(const z of zs)for(const y of ys){q.setFromEuler(new THREE.Euler(0,ry,0));M4.compose(new THREE.Vector3(x,y,z),q,new THREE.Vector3(1,1,1));im.setMatrixAt(k++,M4);}
     im.userData={name:'5 mm line bores, 32 mm apart',cat:'box'};box_.add(im);
     const pinG=new THREE.CylinderGeometry(BORE/2,BORE/2,0.45,10);pinG.rotateZ(Math.PI/2);
     for(const y0 of shelves){const pinY=ys.reduce((a,b2)=>Math.abs(b2-(y0-T/2))<Math.abs(a-(y0-T/2))?b2:a,ys[0]);if(pinY===undefined)continue;const sy=pinY+BORE/2;
-      inner.add(part('Adjustable shelf','shelf',T+1/16,W-T-1/16,sy,sy+T,zb+0.25,Db-0.5,{thin:'y',grain:'x',tape:['+z']}));
-      for(const x of [T+0.2,W-T-0.2])for(const z of zs){const pin=new THREE.Mesh(pinG,metal);pin.position.set(x,pinY,z);pin.userData={name:'Shelf pin',cat:'hardware'};inner.add(pin);}}}
+      inner.add(part('Adjustable shelf','shelf',bay.l+1/16,bay.r-1/16,sy,sy+T,zb+0.25,Db-0.5,{thin:'y',grain:'x',tape:['+z']}));
+      for(const x of [bay.l+0.2,bay.r-0.2])for(const z of zs){const pin=new THREE.Mesh(pinG,metal);pin.position.set(x,pinY,z);pin.userData={name:'Shelf pin',cat:'hardware'};inner.add(pin);}}}
   // fronts
   const zf=Db;for(const q of F){const w=q.x1-q.x0,h=q.y1-q.y0;
     const d=door(parts,w,h,doorI===0,q.kind!=='door');
-    const edgeX=q.hl?q.x0:q.x1,sgD=q.hl?1:-1,xsD=q.hl?T:W-T,useHG=q.kind==='door'&&HG,pv=useHG?{x:xsD+sgD*HG.pivot[0],z:zf+HG.pivot[2]}:{x:q.kind==='door'?xsD:edgeX,z:zf},pivotX=pv.x,hold=new THREE.Group();hold.position.set(pivotX,0,pv.z);
+    const edgeX=q.hl?q.x0:q.x1,sgD=q.hl?1:-1,xsD=q.hx??(q.hl?T:W-T),useHG=q.kind==='door'&&HG,pv=useHG?{x:xsD+sgD*HG.pivot[0],z:zf+HG.pivot[2]}:{x:q.kind==='door'?xsD:edgeX,z:zf},pivotX=pv.x,hold=new THREE.Group();hold.position.set(pivotX,0,pv.z);
     d.position.set((q.x0+q.x1)/2-pivotX,(q.y0+q.y1)/2,d.userData.th+zf-pv.z);d.traverse(m=>m.userData={name:q.kind==='door'?'Door':q.kind==='drawer'?'Drawer front':'False front',cat:'front'});hold.add(d);
     if(q.kind==='door'){const n=h>60?4:h>40?3:2;for(let i=0;i<n;i++){const yy=q.y0+3+(h-6)*i/(n-1);if(useHG)hingeM(hold,inner,yy,sgD,xsD,zf,pv);else hinge(hold,inner,yy,q.hl,q.hl?0:W,zf,edgeX-pivotX);}
       hold.userData.door=q.hl?1:-1;}
@@ -442,7 +461,7 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
       // Salice Progressa (13 mm / 1/2" sides): drawer height = opening - 21 mm, sides sit 15 mm above the runner, inside width = opening - 42 mm
       let ob=Math.max(q.y0-REV,yb+T),ot=Math.min(q.y1+REV,Hc-T);for(const y of DS){if(y<=q.y0)ob=Math.max(ob,y+T/2);else if(y>=q.y1)ot=Math.min(ot,y-T/2);}if(fam==='OC'&&q.y1>yb+12)ot=Math.min(ot,yb+22-T);
       const LN=[533,457,381].find(l=>l*MM+0.5<=Db-SCRIBE-T)||381,len=LN*MM,ts=0.5;
-      const bh=Math.max(2.5,ot-ob-0.5-6*MM),by=ob+0.5,bx0=T+8*MM,bx1=W-T-8*MM,bz1=zf-4*MM,bz0=bz1-len;
+      const bh=Math.max(2.5,ot-ob-0.5-6*MM),by=ob+0.5,bx0=(q.wl??T)+8*MM,bx1=(q.wr??W-T)-8*MM,bz1=zf-4*MM,bz0=bz1-len;
       const db=new THREE.Group(),dp=(n,a,b,c,d2,e,f2,m)=>db.add(part(n,'drawer',a,b,c,d2,e,f2,{grain:(b-a)>(f2-e)?'x':'z',mat:m}));
       // Salice drawer back preparation: 50 x 13 mm rear notch at each bottom corner, 6 x 10 mm bore 7 mm in and 11 mm above the notch for the rear hook
       const NH=13*MM,NW=50*MM;
@@ -458,7 +477,7 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
       // runners: cabinet member stays put, drawer member travels with the drawer, middle member travels half
       const stay=new THREE.Group(),mid=new THREE.Group(),mv=new THREE.Group();
       for(const sd of [1,-1]){const z1=zf-4*MM,z0=z1-len;const R=runner(len,z0);
-        for(const [g,k] of [[stay,'c'],[mid,'m'],[mv,'d']]){const o=R[k];o.position.set(sd>0?T:W-T,ob,0);o.scale.x=sd;g.add(o);}}
+        for(const [g,k] of [[stay,'c'],[mid,'m'],[mv,'d']]){const o=R[k];o.position.set(sd>0?(q.wl??T):(q.wr??W-T),ob,0);o.scale.x=sd;g.add(o);}}
       db.add(mv);
       db.position.set(-pivotX,0,-zf);hold.add(db);hold.userData.drawer=1;hold.userData.travel=len;
       stay.position.set(0,0,0);inner.add(stay);mid.userData.mid=1;inner.add(mid);hold.userData.midG=mid;}
