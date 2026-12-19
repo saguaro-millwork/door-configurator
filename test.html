@@ -162,7 +162,7 @@ const PART=EMB?new URLSearchParams(location.search).get('part'):null;
 if(EMB)document.documentElement.classList.add(PART==='viewer'?'pv':PART==='options'?'po':'emb');
 const SPECIES=[['Alder','Alder'],['Knotty_Alder','Knotty Alder'],['Cherry','Cherry'],['Hickory','Hickory'],['Maple','Maple'],['Red_Oak','Red Oak'],['White_Oak_Plain_Sawn','White Oak Plain Sawn'],['White_Oak_Rift_Cut','White Oak Rift Cut'],['Walnut','Walnut'],['Paint_Grade_Wood','Paint Grade Wood'],['Paint_Grade_HDF','Paint Grade HDF']];
 const SLUG=['alder','knotty-alder','cherry','hickory','maple','red-oak','white-oak-plain','white-oak-rift','walnut','paint-grade-wood','paint-grade-hdf'];
-const LUMSP={0:[0,2],1:[1,2],4:[2,3],5:[3,4],6:[4,4],7:[5,4]}; // species -> [grain texture, stain color column]
+const LUMSP={0:[0,2],1:[1,2],2:[7,5],4:[2,3],5:[3,4],6:[4,4],7:[5,4]}; // species -> [grain texture, stain color column]
 const $=id=>document.getElementById(id);
 const stage=$('stage'),msg=$('msg');
 const num=i=>String(i+1).padStart(3,'0');
@@ -282,11 +282,17 @@ const loader=new THREE.TextureLoader(),T={};
 const prep=t=>{t.wrapS=t.wrapT=THREE.MirroredRepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;};
 const urlTex=u=>T[u]||(T[u]=prep(loader.load(u,()=>draw())));
 const imgP={};const img=u=>imgP[u]||(imgP[u]=new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=u;}));
-async function cellTex(kind,sheet,cell){const k=kind+sheet+'_'+cell;if(T[k])return T[k];
-  const im=await img('b/'+id32(kind==='hr'?O.hrUrl[sheet]:O.ssUrl[sheet])+'.jpg');
+const SRC=id=>'b/'+id32(id)+'.jpg';
+async function cellTex(kind,sheet,cell,rep){rep=rep||1;const k=kind+sheet+'_'+cell+'_'+rep;if(T[k])return T[k];
+  const im=await img(SRC(kind==='hr'?O.hrUrl[sheet]:O.ssUrl[sheet]));
   const c=document.createElement('canvas');c.width=540;c.height=900;const g=c.getContext('2d');
-  if(kind==='hr'){const s=im.naturalWidth/3240;g.drawImage(im,(cell%6)*540*s,Math.floor(cell/6)*900*s,540*s,900*s,0,0,540,900);}
-  else{const s=im.naturalWidth/4500;g.drawImage(im,((cell%10)*450+90)*s,Math.floor(cell/10)*450*s,270*s,450*s,0,0,540,900);}
+  // source cell: a full 540x900 door photo (hr), or the square swatch (ss)
+  let sx,sy,sw,sh;if(kind==='hr'){const s=im.naturalWidth/3240;sx=(cell%6)*540*s;sy=Math.floor(cell/6)*900*s;sw=540*s;sh=900*s;}
+  else{const s=im.naturalWidth/10;sx=(cell%10)*s;sy=Math.floor(cell/10)*s;sw=sh=s;}
+  const ins=Math.max(2,sw*0.012);sx+=ins;sy+=ins;sw-=2*ins;sh-=2*ins;
+  // lay it out at the same scale as the swatch, mirrored so the joins are seamless; rep>1 shrinks fine patterns
+  const tw=540/rep,th=tw*sh/sw,oy=(900-th)/2;
+  for(let j=Math.floor(-oy/th)-1;j*th+oy<900;j++)for(let i=0;i*tw<540;i++){g.save();g.translate(i*tw+(i%2?tw:0),j*th+oy+((j%2+2)%2?th:0));g.scale(i%2?-1:1,(j%2+2)%2?-1:1);g.drawImage(im,sx,sy,sw,sh,0,0,tw,th);g.restore();}
   return T[k]=prep(new THREE.CanvasTexture(c));}
 const wood=new THREE.MeshPhysicalMaterial({roughness:0.55,metalness:0,clearcoat:0,envMapIntensity:0.12});
 const blank=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);blank.needsUpdate=true;
@@ -354,7 +360,8 @@ apply3D=async()=>{const seq=++seqF,k=fin[0],i=+fin.slice(1);
   else if(k==='s'){const [l,c]=LUMSP[sp];wood.map=urlTex(lumUrl(l));wood.color.set(hex(O.stains[i][c])).convertSRGBToLinear();}
   else if(k==='p'){wood.map=urlTex(lumUrl(6));wood.color.set(hex(O.paints[i][2])).convertSRGBToLinear();wood.roughness=0.6;wood.clearcoat=0.12;wood.clearcoatRoughness=0.5;}
   else{const p=O.panels[i],h=O.hr[String(p[8])];
-    try{if(p[8]>=0){const t=h?await cellTex('hr',h[0],h[1]):await cellTex('ss',Math.floor(p[8]/100),p[8]%100);if(seq!==seqF)return;wood.map=t;}
+    const rp=(O.rep||{})[i];try{if(rp===0){wood.map=urlTex(lumUrl(6));wood.color.set(hex(p[4])).convertSRGBToLinear();}
+    else if(p[8]>=0){const t=h?await cellTex('hr',h[0],h[1],rp):await cellTex('ss',Math.floor(p[8]/100),p[8]%100,rp);if(seq!==seqF)return;wood.map=t;}
         else{wood.map=urlTex(lumUrl(p[5]));wood.color.set(hex(p[4])).convertSRGBToLinear();}}
     catch(e){wood.map=null;wood.color.set(hex(p[4])).convertSRGBToLinear();}
     if(seq!==seqF)return;
