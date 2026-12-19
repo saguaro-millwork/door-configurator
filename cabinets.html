@@ -106,15 +106,19 @@ const FAM={
  VSB:{n:'Vanity sink',d:21,w:[24,27,30,36],dw:30,desc:'Vanity sink base'},
  BBC:{n:'Base blind corner',d:24,w:[36,39,42,45,48],dw:36,blind:1,desc:'Base blind corner, drawer over door with a blind panel over the corner'},
  WBC:{n:'Wall blind corner',d:12,h:[30,36,42],w:[24,27,30,33,36],dw:30,dh:30,blind:1,desc:'Wall blind corner, 15" door with a blind panel over the corner'},
+ WDC:{n:'Wall diagonal corner',d:12,h:[30,36,42],w:[24,27],dw:24,dh:30,corner:'diag',desc:'Wall diagonal corner, 12" deep each way with an angled door'},
+ BLS:{n:'Base lazy susan',d:24,w:[33,36],dw:36,corner:'ls',desc:'Base lazy susan with pie-cut doors and two turntables'},
  WMC:{n:'Wall microwave',d:16,h:[30,36,42],w:[27,30],dw:30,dh:36,desc:'16" deep wall cabinet with an 18" open microwave bay and doors above'}};
-const ORDER=['W','WR','WBC','WMC','B','BFHD','2DB','3DB','SB','BBC','PC','OC','VB','VDB','VSB'];
+const ORDER=['W','WR','WBC','WDC','WMC','B','BFHD','2DB','3DB','SB','BBC','BLS','PC','OC','VB','VDB','VSB'];
 let hand='R',showTop=false,fam='B',W=24,H=34.5,doorI=2,sp=0,fin='n',dfSlab=false,showFronts=true,openD=false,O=null;
 const p2=n=>String(n).padStart(2,'0');
-function code(){const f=FAM[fam];if(fam==='BBC')return 'BBC'+p2(W)+hand;if(fam==='WBC')return 'WBC'+p2(W)+p2(H)+hand;if(fam==='WMC')return 'WMC'+p2(W)+p2(H);if(fam==='W')return 'W'+p2(W)+p2(H);if(fam==='WR')return 'W'+p2(W)+p2(H)+'24';if(fam==='PC'||fam==='OC')return fam+p2(W)+p2(H);if(fam==='BFHD')return 'B'+p2(W)+'FHD';return fam+p2(W);}
+function code(){const f=FAM[fam];if(fam==='BBC')return 'BBC'+p2(W)+hand;if(fam==='WBC')return 'WBC'+p2(W)+p2(H)+hand;if(fam==='WMC')return 'WMC'+p2(W)+p2(H);if(fam==='WDC')return 'WDC'+p2(W)+p2(H);if(fam==='BLS')return 'BLS'+p2(W);if(fam==='W')return 'W'+p2(W)+p2(H);if(fam==='WR')return 'W'+p2(W)+p2(H)+'24';if(fam==='PC'||fam==='OC')return fam+p2(W)+p2(H);if(fam==='BFHD')return 'B'+p2(W)+'FHD';return fam+p2(W);}
 function parse(s){s=s.trim().toUpperCase().replace(/\s+/g,'');let m;
   if(m=/^BBC(\d{2})([RL])?$/.exec(s)){hand=m[2]||'R';return['BBC',+m[1]];}
   if(m=/^WBC(\d{2})(\d{2})([RL])?$/.exec(s)){hand=m[3]||'R';return['WBC',+m[1],+m[2]];}
   if(m=/^WMC(\d{2})(\d{2})$/.exec(s))return['WMC',+m[1],+m[2]];
+  if(m=/^WDC(\d{2})(\d{2})$/.exec(s))return['WDC',+m[1],+m[2]];
+  if(m=/^BLS(\d{2})$/.exec(s))return['BLS',+m[1]];
   if(m=/^W(\d{2})(\d{2})24$/.exec(s))return['WR',+m[1],+m[2]];
   if(m=/^W(\d{2})(\d{2})$/.exec(s))return['W',+m[1],+m[2]];
   if(m=/^B(\d{2})FHD$/.exec(s))return['BFHD',+m[1]];
@@ -264,6 +268,50 @@ function faucet(g,x,y,z,kitchen){const grp=new THREE.Group();grp.position.set(x,
   const end=curve.getPoint(1);const head=add(new THREE.CylinderGeometry(kitchen?0.75:0.5,kitchen?0.7:0.45,kitchen?2.4:0.6,24));head.position.copy(end);head.position.y-=kitchen?1:0.2;
   const lev=add(new THREE.BoxGeometry(0.35,0.35,kitchen?3:2.4));lev.position.set(kitchen?1.4:0,kitchen?6:5.2,kitchen?-0.6:-1.3);if(kitchen)lev.rotation.x=-0.5;else lev.rotation.x=-0.35;
   const hub=add(new THREE.CylinderGeometry(0.6,0.6,1.1,20));hub.rotation.z=Math.PI/2;hub.position.set(kitchen?1:0,kitchen?6.2:4.9,0);if(!kitchen)hub.rotation.z=0;}
+
+// ---- corner cabinets (plan coordinates: x along the back wall, z out from the wall; both walls meet at x=0,z=0)
+function buildCorner(f,parts,box_,inner,fr,Hc){const S=W,th0=0.75,tp=o=>Object.assign({tape:['+z'],tapeMat:wood},o);
+  const vSide=(nm,x0,x1,y0,y1,z0,z1,o)=>box_.add(part(nm,'box',x0,x1,y0,y1,z0,z1,o));
+  const frontDoor=(grp,stat,w,h,x0,y0,hl,xs,zfL)=>{// a door in a local frame whose front plane is z=zfL
+    const d=door(parts,w,h,doorI===0,false),sg=hl?1:-1,pv=HG?{x:xs+sg*HG.pivot[0],z:zfL+HG.pivot[2]}:{x:xs,z:zfL},hold=new THREE.Group();hold.position.set(pv.x,0,pv.z);
+    d.position.set(x0+w/2-pv.x,y0+h/2,(d.userData.th||th0)+zfL-pv.z);d.traverse(m=>m.userData={name:'Door',cat:'front'});hold.add(d);
+    const n=h>60?4:h>40?3:2;for(let i=0;i<n;i++){const yy=y0+3+(h-6)*i/(n-1);if(HG)hingeM(hold,stat,yy,sg,xs,zfL,pv);}
+    hold.userData.door=sg;grp.add(hold);return {hold,d};};
+  if(f.corner==='diag'){const d=12,yb0=0,RT=1/8;
+    vSide('Back',0,S,0,Hc,0,T,{thin:'z',grain:'y'});vSide('Back',0,T,0,Hc,T,S,{thin:'x',grain:'y'});
+    vSide('Right end',S-T,S,0,Hc,T,d,tp({thin:'x',grain:'y'}));vSide('Left end',T,d,0,Hc,S-T,S,tp({thin:'z',grain:'y',tape:['+x']}));
+    const poly=(i)=>[[T,T],[S-T,T],[S-T,d-i],[d-i,S-T],[T,S-T]];
+    box_.add(prismY('Bottom',poly(0),0,T),prismY('Top',poly(0),Hc-T,Hc));
+    for(let i=1;i<=(Hc>=36?2:1);i++){const y=Hc*i/((Hc>=36?2:1)+1);inner.add(prismY('Adjustable shelf',poly(0.75).map(([x,z])=>[x+0.06,z+0.06]),y-T/2,y+T/2));}
+    // diagonal front: local frame along the angled face (origin at the left end's front corner)
+    const L=(S-d)*Math.SQRT2,mk=par=>{const g=new THREE.Group();g.position.set(d,0,S);g.rotation.y=Math.PI/4;par.add(g);return g;};
+    const ds=mk(box_),df=mk(fr),ws=(L-13.6875-2*REV+2*T)/2;// door 13-11/16" like the catalog
+    for(const [a0,a1] of [[0,ws],[L-ws,L]]){ds.add(part('Angled stile','box',a0,a1,0,Hc,-T,0,{thin:'z',grain:'y',tape:['+z'],tapeMat:wood}));}
+    for(const [a0,a1] of [[ws-T,ws],[L-ws,L-ws+T]])ds.add(part('Hinge block','box',a0,a1,T,Hc-T,-3,-T,{thin:'x',grain:'y'}));
+    const dw=L-2*ws+2*T-2*REV;frontDoor(df,ds,dw,Hc-2*RT,ws-T+REV,RT,true,ws,0);
+    frameCamC(S,Hc);}
+  else{const Db=S===36?23.25:23.25,yb=TOE,RTOP=1/4;
+    vSide('Back',0,S,0,Hc,0,T,{thin:'z',grain:'y'});vSide('Back',0,T,0,Hc,T,S,{thin:'x',grain:'y'});
+    vSide('Right end',S-T,S,yb,Hc,T,Db,tp({thin:'x',grain:'y'}));vSide('Right end',S-T,S,0,yb,T,Db-RECESS,{thin:'x',grain:'y'});
+    vSide('Left end',T,Db,yb,Hc,S-T,S,tp({thin:'z',grain:'y',tape:['+x']}));vSide('Left end',T,Db-RECESS,0,yb,S-T,S,{thin:'z',grain:'y'});
+    const L=(i)=>[[T,T],[S-T,T],[S-T,Db-i],[Db-i,Db-i],[Db-i,S-T],[T,S-T]];
+    box_.add(prismY('Bottom',L(0),yb,yb+T),prismY('Top',L(0),Hc-T,Hc));
+    vSide('Toe kick',Db-RECESS,S-T,0,yb,Db-RECESS-T,Db-RECESS,{thin:'z',grain:'x'});vSide('Toe kick',Db-RECESS-T,Db-RECESS,0,yb,Db-RECESS,S-T,{thin:'x',grain:'z'});
+    // two turntables with the pie cut facing the doors, on a center pole
+    const c=S===36?16.5:15,R=S===36?15.5:14,tt=new THREE.MeshStandardMaterial({color:0xe9d6b4,roughness:0.6});
+    for(const y of [yb+T+1.5,yb+T+1.5+(Hc-yb-2*T)/2]){const g=new THREE.CylinderGeometry(R,R,0.75,48,1,false,Math.PI/2,Math.PI*1.5);const m=new THREE.Mesh(g,tt);m.position.set(c,y,c);m.castShadow=m.receiveShadow=true;m.userData={name:'Lazy susan turntable',cat:'shelf'};inner.add(m);
+      const lip=new THREE.Mesh(new THREE.CylinderGeometry(R,R,1.25,48,1,true,Math.PI/2,Math.PI*1.5),tt);lip.position.set(c,y+0.6,c);inner.add(lip);}
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,Hc-yb-2*T,16),metal);pole.position.set(c,(yb+Hc)/2,c);pole.userData={name:'Turntable pole',cat:'hardware'};inner.add(pole);
+    // pie-cut doors: leaf A on the right end's face, leaf B folded 90 degrees on the other face, joined at the corner
+    const h=Hc-yb-RTOP-1/8,y0=yb+1/8,wA=S-REV-(Db+th0),wB=S-REV-Db;
+    const {hold}=frontDoor(fr,box_,wA,h,Db+th0,y0,false,S-T,Db);
+    const dB=door(parts,wB,h,doorI===0,false);dB.traverse(m=>m.userData={name:'Door (pie-cut leaf)',cat:'front'});dB.rotation.y=Math.PI/2;
+    dB.position.set(Db+(dB.userData.th||th0)-hold.position.x,y0+h/2,Db+wB/2-hold.position.z);hold.add(dB);
+    if(showTop&&true){const ct=new THREE.Group();root.add(ct);const F2=Db+th0+1,sh=new THREE.Shape([[0,0],[S,0],[S,-F2],[F2,-F2],[F2,-S],[0,-S]].map(([x,y])=>new THREE.Vector2(x,y)));
+      const g=new THREE.ExtrudeGeometry(sh,{depth:1.25,bevelEnabled:true,bevelThickness:0.06,bevelSize:0.06,bevelSegments:2});g.rotateX(-Math.PI/2);g.translate(0,Hc+0.06,0);const m=new THREE.Mesh(g,quartz);m.castShadow=true;m.userData={name:'Countertop (3 cm quartz)',cat:'top'};ct.add(m);}
+    frameCamC(S,Hc);}
+  fr.visible=showFronts;openState();if(xray)applyXray();msg.hidden=true;draw();}
+function frameCamC(S,Hc){root.position.set(-S/2,0,-S/2);frameCam(S*1.2,Hc,S);}
 let xray=false;const ghostM=[ply,plyEdge13,ply].map(m=>{const c=m.clone();c.transparent=true;c.opacity=0.22;c.depthWrite=false;return c;});
 function applyXray(){root.traverse(o=>{if(o.userData&&o.userData.ghost){o.material=xray?ghostM:o.userData.mats;o.castShadow=!xray;}});draw();}
 const galv=new THREE.MeshStandardMaterial({color:0xc4c8cc,metalness:0.8,roughness:0.36,side:THREE.DoubleSide}),
@@ -374,6 +422,7 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
   const toe=!wall,Db=D-T,iw=W-2*T;
   let parts;try{parts=await doorModel(doorI);slabParts=slabParts||await doorModel(0);}catch(e){msg.textContent='Door model could not load.';return;}
   root.clear();LINKS=[];HLINKS=[];const box_=new THREE.Group(),fr=new THREE.Group(),inner=new THREE.Group();root.add(box_,inner,fr);
+  if(f.corner){buildCorner(f,parts,box_,inner,fr,Hc);return;}
   // sides, bottom, top, back. Sides and bottom run 1/4" past the back for scribing to the wall.
   const yb=toe?TOE:0,S=SCRIBE,zb=S+T,X0=T-DADO,X1=W-T+DADO,hasTop=wall||tall,fixedY=[];
   if(fam==='PC')fixedY.push(yb+(Hc-yb)*0.58);if(fam==='WMC')fixedY.push(T+18+T/2);if(fam==='OC')fixedY.push(yb+22-T/2,yb+52+T/2);
@@ -484,7 +533,7 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
     fr.add(hold);}
   if(showTop&&!wall&&!tall){const ct=new THREE.Group();root.add(ct);counter(ct,W,Hc,Db,fam,F.length?(fr.children[0]?.children.find(c=>c.userData&&c.userData.th)?.userData.th||0.75):0.75);}
   fr.visible=showFronts;root.position.set(-W/2,0,-D/2);frameCam(W,Hc,D);openState();if(xray)applyXray();msg.hidden=true;draw();}
-function openState(){const fr=root.children[2];if(!fr)return;for(const l of HLINKS)l.rotation.y=openD?0:l.userData.closed;for(const h of fr.children){if(h.userData.door)h.rotation.y=openD?h.userData.door*(HG?-Math.PI/2:-1.66):0;if(h.userData.drawer){const tr=openD?(h.userData.travel||18):0;h.position.z=FAM[fam].d-T+tr;if(h.userData.midG)h.userData.midG.position.z=tr/2;}}draw();}
+function openState(){const fr=root.children[2];if(!fr)return;for(const l of HLINKS)l.rotation.y=openD?0:l.userData.closed;const HS=[];fr.traverse(o=>{if(o.userData&&(o.userData.door||o.userData.drawer))HS.push(o);});for(const h of HS){if(h.userData.door)h.rotation.y=openD?h.userData.door*(HG?-Math.PI/2:-1.66):0;if(h.userData.drawer){const tr=openD?(h.userData.travel||18):0;h.position.z=FAM[fam].d-T+tr;if(h.userData.midG)h.userData.midG.position.z=tr/2;}}draw();}
 // ---- camera / orbit
 let yaw=-0.55,pitch=0.18,dist=120,tYaw=yaw,tPitch=pitch,tDist=dist,cy=17,raf=0,last=0,CTX=0,CTZ=0;
 function frameCam(w,h,d){cy=h/2;tDist=Math.max(w,h)*2.2+40;}
