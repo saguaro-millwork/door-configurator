@@ -215,6 +215,12 @@ function sidePanel(g,name,left,W,Hc,D,toe,slots){const g0=g.children.length;cons
   for(const c of gridCells(0,D,0,Hc,cut))g.add(part(name,'box',left?xo:xi+DADO,left?xoE:W,c[2],c[3],c[0],c[1],{thin:'x',grain:'y',a:left?0:0.5,b:left?0.5:1,tape:c[1]>=D-1e-6?['+z']:[]}));
   for(const c of gridCells(0,D,0,Hc,cut.concat(slots)))g.add(part(name,'box',xi,xiE,c[2],c[3],c[0],c[1],{thin:'x',grain:'y',a:left?0.5:0,b:left?1:0.5,tape:c[1]>=D-1e-6?['+z']:[]}));
   for(const m of g.children.slice(g0)){m.userData.ghost=1;m.userData.mats=m.material;}}
+const screwMat=new THREE.MeshStandardMaterial({color:0x8a6a3c,metalness:0.75,roughness:0.38}),screwRecMat=new THREE.MeshBasicMaterial({color:0x1d160d});
+// head flush in a countersink, axis along y before rotation (rotated to point into the side)
+const screwHeadG=new THREE.CylinderGeometry(0.17,0.07,0.12,28),screwShankG=new THREE.CylinderGeometry(0.068,0.045,1.38,10),
+  screwRecG=(()=>{const g=[];for(const r of [0,Math.PI/3,2*Math.PI/3]){const b=new THREE.BoxGeometry(0.11,0.004,0.03);b.rotateY(r);g.push(b);}
+    const P=[],I=[];let o=0;for(const b of g){const p=b.attributes.position.array;for(let i=0;i<p.length;i++)P.push(p[i]);for(const i of b.index.array)I.push(i+o);o+=p.length/3;}
+    const m=new THREE.BufferGeometry();m.setAttribute('position',new THREE.Float32BufferAttribute(P,3));m.setIndex(I);return m;})();
 let xray=false;const ghostM=[ply,plyEdge13,ply].map(m=>{const c=m.clone();c.transparent=true;c.opacity=0.22;c.depthWrite=false;return c;});
 function applyXray(){root.traverse(o=>{if(o.userData&&o.userData.ghost){o.material=xray?ghostM:o.userData.mats;o.castShadow=!xray;}});draw();}
 const galv=new THREE.MeshStandardMaterial({color:0xc4c8cc,metalness:0.8,roughness:0.36,side:THREE.DoubleSide}),
@@ -341,6 +347,21 @@ async function build(){await loadHG();const f=FAM[fam];const D=f.d,Hc=f.h?H:34.5
   else{tongued('Front stretcher',Hc-T,Hc,Db-4,Db,Db-0.5);tongued('Back stretcher',Hc-T,Hc,zb,zb+4,zb+3.5);}
   for(const y of fixedY)tongued(fam==='OC'?'Oven shelf':'Fixed shelf',y-T/2,y+T/2,zb,Db,Db-0.5);
   if(toe)box_.add(part('Toe kick','box',T,W-T,0,TOE,Db-RECESS-T,Db-RECESS,{thin:'z',grain:'x'}));
+  // #9 x 1-1/2" GRK R4 screws through the sides into every panel end: 2 at 32 mm o.c. on stretchers and the toe board,
+  // 3 on the bottom, top, back and fixed shelves (32 mm in from each end + one in the middle)
+  const O32=32/25.4,SC=[],three=(a0,a1)=>[a0+O32,(a0+a1)/2,a1-O32],two=c=>[c-O32/2,c+O32/2];
+  for(const z of three(0,Db))SC.push([yb+T/2,z]);
+  {const y0=yb+T-DADO,y1=hasTop?Hc-T+DADO:Hc;for(const y of three(y0,y1))SC.push([y,S+T/2]);}
+  if(hasTop)for(const z of three(S,Db))SC.push([Hc-T/2,z]);
+  else{for(const z of two(Db-2))SC.push([Hc-T/2,z]);for(const z of two(zb+2))SC.push([Hc-T/2,z]);}
+  for(const y of fixedY)for(const z of three(zb,Db))SC.push([y,z]);
+  if(toe)for(const y of two(TOE/2))SC.push([y,Db-RECESS-T/2]);
+  {const n=SC.length*2,hd=new THREE.InstancedMesh(screwHeadG,screwMat,n),rc=new THREE.InstancedMesh(screwRecG,screwRecMat,n),sh=new THREE.InstancedMesh(screwShankG,screwMat,n),M4=new THREE.Matrix4(),q=new THREE.Quaternion(),one=new THREE.Vector3(1,1,1);let k=0;
+    for(const [xo,dir] of [[0,1],[W,-1]]){q.setFromEuler(new THREE.Euler(0,0,dir>0?Math.PI/2:-Math.PI/2));
+      for(const [y,z] of SC){M4.compose(new THREE.Vector3(xo+dir*0.058,y,z),q,one);hd.setMatrixAt(k,M4);
+        M4.compose(new THREE.Vector3(xo-dir*0.0035,y,z),q,one);rc.setMatrixAt(k,M4);
+        M4.compose(new THREE.Vector3(xo+dir*(0.12+0.69),y,z),q,one);sh.setMatrixAt(k,M4);k++;}}
+    for(const m of [hd,rc,sh]){m.userData={name:'#9 x 1-1/2" GRK R4 screw, self-countersinking bugle head (glued and screwed)',cat:'hardware'};box_.add(m);}}
   // fronts layout: list of {kind:'door'|'drawer'|'false', x0,x1,y0,y1, hingeLeft}
   const F=[],y0=yb,y1=Hc;const col=(x0,x1,ya,yb2,kind,hl)=>F.push({kind,x0:x0+REV,x1:x1-REV,y0:ya+REV,y1:yb2-REV,hl});
   const doorsRow=(ya,yb2)=>{if(W<=21&&fam!=='OC')col(0,W,ya,yb2,'door',true);else{col(0,W/2,ya,yb2,'door',true);col(W/2,W,ya,yb2,'door',false);}};
