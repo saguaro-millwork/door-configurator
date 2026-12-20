@@ -383,7 +383,7 @@ function hwMesh(h){const [,t,L,C,W,P]=h,g=new THREE.Group(),add=(geo,x,y,z)=>{co
 // pull on a front (door group d: centred, face at z=0). kind: door|drawer|false
 function addPull(d,kind,w,h,hl,upper){if(hw<0)return;const H=HW[hw],knob=H[1]==='knob'||H[1]==='tknob',fw=doorI===0?0:Math.min(FWS[doorI]||2.25,3),m=hwMesh(H);
   if(kind==='pull'){const edge=knob?2.75:2.5+H[2]/2;if(h>24)m.position.set(0,h/2-edge,0);else{m.rotation.z=Math.PI/2;m.position.set(0,h/2-2.5,0);}}
-  else if(kind==='door'){const edge=knob?2.75:2.5+H[2]/2,x=hl?w/2-(fw?Math.max(fw/2,0.75):1.5):-w/2+(fw?Math.max(fw/2,0.75):1.5);m.position.set(x,upper?-h/2+edge:h/2-edge,0);}
+  else if(kind==='door'){const edge=knob?2.75:2.5+H[2]/2,x=hl?w/2-(fw?(DOORS[doorI][2]==='Reeded'?fw/2:Math.max(fw/2,0.75)):1.5):-w/2+(fw?(DOORS[doorI][2]==='Reeded'?fw/2:Math.max(fw/2,0.75)):1.5);m.position.set(x,upper?-h/2+edge:h/2-edge,0);}
   else{m.rotation.z=Math.PI/2;m.position.set(0,0,0);}
   m.traverse(o=>o.userData={name:'Amerock '+H[0]+' ('+HWF[hwf][0]+')',cat:'hardware'});d.add(m);}
 let xray=false;const ghostM=[ply,plyEdge13,ply].map(m=>{const c=m.clone();c.transparent=true;c.opacity=0.22;c.depthWrite=false;return c;});
