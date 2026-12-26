@@ -127,6 +127,15 @@ details[open] summary::after{content:'Close'}
 .tiles button{border:2px solid transparent;background:none;border-radius:8px;padding:4px;font-size:13px;line-height:1.2;display:flex;flex-direction:column;gap:5px;align-items:center;text-align:center}
 .tiles i{display:block;width:100%;aspect-ratio:1;border-radius:5px;border:1px solid rgba(26,23,20,.22);background-size:cover;background-position:center}
 .tiles small{color:var(--mute);font-size:12px}
+.hwgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.hc{display:flex;flex-direction:column;gap:2px;text-align:left;padding:6px 6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font:inherit;color:inherit}
+.hc:hover{border-color:var(--acc2)}.hc[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.hc .ht{display:grid;place-items:center;aspect-ratio:3/1;border-radius:5px;background:#f1ede6;overflow:hidden}
+.hc .ht img{width:100%;height:100%;object-fit:contain}
+.hc.none .ht{font-size:13px;color:var(--mute)}
+.hc b{font-weight:600;font-size:14px;margin-top:4px}.hc small{color:var(--mute);font-size:12px}
+#hwk{margin-bottom:12px}
+@media(max-width:520px){.hwgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tiles i.panmix{background:conic-gradient(#e9e6df 0 25%,#6b5a48 0 50%,#2b2b2b 0 75%,#b9a58a 0)}
 .tiles button[aria-pressed=true]{border-color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -256,8 +265,9 @@ h3.sub{font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:upperca
     </div>
     <div class="step" id="st4" hidden>
       <h2>Pick hardware</h2>
-      <p class="lede">Amerock pulls and knobs, shown where we'd install them.</p>
-      <div class="chips" id="hw"></div>
+      <p class="lede">Tap a pull or knob to see it on your door, shown where we'd install it. You'll pick the finish next.</p>
+      <div class="chips" id="hwk" role="group" aria-label="Filter hardware"></div>
+      <div class="hwgrid" id="hw"></div>
     </div>
     <div class="step" id="st5" hidden>
       <h2>Pick a hardware finish</h2>
@@ -323,10 +333,21 @@ const DST=['None','Light','Moderate','Heavy'];
 const gzOK=()=>cur!==0&&fin[0]!=='m';
 // Amerock hardware: [name, type, overall length, center-to-center, width, projection] (inches)
 const HW=[['Bar Pulls 5-1/16 in.','round',7.375,5.0625,0.5,1.375],['Hollow 6-5/16 in.','round',8.625,6.3125,0.4375,1.375],['Caliber 3 in.','square',5.125,3,0.5,1.25],['Caliber 6-5/16 in.','square',8.4375,6.3125,0.5,1.25],['Blackrock 3 in.','flat',3.75,3,0.5625,1.0625],['Bar Pulls T-knob','tknob',1.9375,0,0.5,1.375],['Round knob 1-1/4 in.','knob',1.25,0,1.25,1.125]];
-const HWF=[['Matte Black','#252422',0.35,0.5],['Satin Nickel','#bdbab3',1,0.32],['Champagne Bronze','#c4a26c',1,0.28],['Oil-Rubbed Bronze','#4a3526',0.85,0.42],['Polished Chrome','#eceeef',1,0.05]];
+const HWF=[['Matte Black','#252422',0.35,0.5],['Satin Nickel','#bdbab3',1,0.32],['Champagne Bronze','#c4a26c',1,0.28],['Oil-Rubbed Bronze','#4a3526',0.85,0.42],['Polished Chrome','#eceeef',1,0.05],['Polished Nickel','#d8d3c8',1,0.08],['Golden Champagne','#d9bf88',1,0.26],['Black Bronze','#3b2f27',0.8,0.4]];
 const FWS=[1.5,0.75,2.5,2.5,2.25,2.5,2.25,3.0,3.0,3.0,3.0,3.0,3.0,3.0,3.0,3.0,3.0,2.75,2.75,2.75,2.5,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,3.5,2.5,3.0,2.5,3.0,3.0,2.25,3.0,3.0,3.0,3.0,3.0,3.0,3.0,3.0,3.0,2.75,2.75,2.75,2.5,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,3.5,2.5,3.0,2.25,2.25,2.25,2.25,2.25,2.25,2.25,3.0,3.0,3.0,2.25,2.25,2.25,3.0,2.25,2.25,3.0,2.75,3.0,2.25,2.25,2.25,2.25,3.0,2.25,3.0,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,3.0,2.25,2.25,2.25,2.25,2.25,1.0];
 let hw=-1,hwf=0,mount='b',hinge='l';
-const ox=()=>{const g=gzOK()?gz:0;return g||hw>=0||mount!=='b'||hinge!=='l'?`g${g}h${hw+1}f${hwf}${mount}${hinge}`:'';};
+// Saguaro pull library: [id, w, h, projection, knob] in inches (length = the larger of w/h)
+let LIBX=[],LIBP={per:10,cols:10,rows:10};const LIBI={},LIBN={},HN={};let LIBE=new Set();
+const frac=x=>{const n=Math.round(x*16),w=Math.floor(n/16),r=n%16;if(!r)return w+'"';let a=r,b=16;while(a%2===0){a/=2;b/=2;}return (w?w+'-':'')+a+'/'+b+'"';};
+const hasHW=()=>hw!==-1;
+const isLib=()=>typeof hw==='string';
+const libLen=r=>Math.max(r[1],r[2]);
+const isEdge=r=>LIBE.has(r[0]);
+let LPROC={};const libName=r=>LPROC[r[0]]?`${LPROC[r[0]].n} ${frac(LPROC[r[0]].cc)} c/c`:(r[4]?'Knob ':isEdge(r)?'Edge pull ':'Pull ')+frac(libLen(r));
+function hwName(){if(!hasHW())return 'None';if(isLib()){const r=LIBI[hw];return r?`${libName(r)} · Style H${HN[hw]}`:'Hardware';}return 'Amerock '+HW[hw][0];}
+function hwKnob(){if(isLib()){const r=LIBI[hw];return !!(r&&r[4]);}return hasHW()&&(HW[hw][1]==='knob'||HW[hw][1]==='tknob');}
+const hcode=()=>isLib()?hw:String(hw+1);
+const ox=()=>{const g=gzOK()?gz:0;return g||hasHW()||mount!=='b'||hinge!=='l'?`g${g}h${hcode()}f${hwf}${mount}${hinge}`:'';};
 const fx=()=>ox()?'~'+ox():'';
 
 // ---- door list
@@ -416,6 +437,19 @@ function panelChip(p){
     if(sh)return `background-image:url(b/${sh}.jpg);background-size:1000% auto;background-position:${(c%10)/9*100}% ${Math.floor(c/10)/9*100}%`;}
   return `background-color:${hex(p[4])};background-image:url(${lumUrl(p[5])});background-blend-mode:multiply`;}
 function tile(f,on,chip,label,sub){return `<button type="button" data-f="${f}" aria-pressed="${on}" aria-label="${esc(label)}"><i style="${chip}"></i>${esc(label)}${sub?`<small>${esc(sub)}</small>`:''}</button>`;}
+let hwK='all';
+const HWK=[['all','All'],['knob','Knobs'],['edge','Edge pulls'],['s','Pulls under 4"'],['m','Pulls 4"–7"'],['l','Pulls 7" and up']];
+const hwIn=(r,k)=>k==='all'||(k==='knob'?r[4]:k==='edge'?isEdge(r):!r[4]&&!isEdge(r)&&(k==='s'?libLen(r)<4:k==='m'?libLen(r)>=4&&libLen(r)<7:libLen(r)>=7));
+const libSort=(a,b)=>(a[4]-b[4])||libLen(a)-libLen(b)||(a[0]<b[0]?-1:1);
+function hwGridBuild(){const list=LIBX.filter(r=>hwIn(r,hwK)).sort(libSort);
+  $('hwk').innerHTML=HWK.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${k===hwK}">${esc(l)} <small style="opacity:.7">${LIBX.filter(r=>hwIn(r,k)).length}</small></button>`).join('');
+  $('hw').innerHTML=`<button type="button" class="hc none" data-v="-1"><span class="ht">No hardware</span><b>None</b><small>Touch latch or add later</small></button>`+
+    list.map(r=>`<button type="button" class="hc" data-v="${r[0]}"><span class="ht" style="${libThumb(r[0])}"></span><b>${esc(libName(r))}</b><small>Style H${HN[r[0]]}</small></button>`).join('');
+  hwGridSync();}
+function libThumb(id){const i=LIBN[id],c=i%LIBP.cols,r=Math.floor(i/LIBP.cols);return `background-image:url(hwp/thumbs.jpg);background-size:${LIBP.cols*100}% ${LIBP.rows*100}%;background-position:${c/(LIBP.cols-1)*100}% ${r/(LIBP.rows-1)*100}%`;}
+function hwGridSync(){for(const b of $('hw').children)b.setAttribute('aria-pressed',b.dataset.v===String(hw));}
+$('hwk').onclick=e=>{const b=e.target.closest('button');if(!b)return;hwK=b.dataset.k;hwGridBuild();};
+const libReady=fetch('hwp/lib.json').then(r=>r.json()).then(j=>{LIBX=j.items;LIBP={per:j.per,cols:j.cols,rows:Math.ceil(j.items.length/j.cols)};LIBE=new Set(j.edge||[]);LPROC=j.proc||{};const HID=new Set(j.hide||[]);LIBX.forEach((r,i)=>{LIBN[r[0]]=i;});LIBX=LIBX.filter(r=>!HID.has(r[0]));LIBX.forEach(r=>LIBI[r[0]]=r);[...LIBX].sort(libSort).forEach((r,k)=>HN[r[0]]=k+1);if(typeof hw==='string'&&!LIBI[hw])hw=-1;hwGridBuild();info();if(typeof stepsDraw==='function'&&$('steps').firstChild)stepsDraw();}).catch(()=>{$('hw').innerHTML='<p class="note">Hardware could not load. Reload to try again.</p>';});
 function buildFin(){
   const box=$('fin'),slab=cur===0,paint=sp===9||sp===10,stain=!!LUMSP[sp];
   if(!slab)panMode=false;else if(fin[0]==='m')panMode=true;
@@ -443,15 +477,15 @@ function buildFin(){
   box.innerHTML=html;
   $('finNote').textContent=!stain&&!paint?'This species is offered in a natural finish.':'';
   const chips=(id,arr,on,key)=>{$(id).innerHTML=arr.map(([v,l])=>`<button type="button" data-${key}="${v}" aria-pressed="${v===on}">${esc(l)}</button>`).join('');};
-  chips('hw',[[-1,'None'],...HW.map((h,i)=>[i,h[0]])],hw,'v');
-  $('hwOpts').hidden=hw<0;
-  chips('hwf',[4,1,2,3,0].map(i=>[i,HWF[i][0]]),hwf,'v');
+  hwGridSync();
+  $('hwOpts').hidden=!hasHW();
+  chips('hwf',[4,5,1,6,2,3,7,0].map(i=>[i,HWF[i][0]]),hwf,'v');
   chips('hwm',[['b','Base cabinet'],['u','Upper cabinet']],mount,'v');
   chips('hwh',[['l','Hinged left'],['r','Hinged right']],hinge,'v');
   $('gz').innerHTML=GLZ.map((g,i)=>`<button type="button" data-g="${i}" aria-pressed="${i===gz}">${esc(g[0])}</button>`).join('');
 }
 const hwClick=f=>e=>{const b=e.target.closest('button');if(!b)return;f(b.dataset.v);buildFin();info();hash();if(typeof placeHW==='function')placeHW();};
-$('hw').onclick=e=>{hwClick(v=>hw=+v)(e);if(e.target.closest('button'))autoNext();};$('hwf').onclick=e=>{hwClick(v=>hwf=+v)(e);if(e.target.closest('button'))autoNext();};$('hwm').onclick=hwClick(v=>mount=v);$('hwh').onclick=hwClick(v=>hinge=v);
+$('hw').onclick=e=>{hwClick(v=>hw=v==='-1'?-1:(/^([AB]\d\d|E[A-Z]\d)$/.test(v)?v:+v))(e);};$('hwf').onclick=e=>{hwClick(v=>hwf=+v)(e);if(e.target.closest('button'))autoNext();};$('hwm').onclick=hwClick(v=>mount=v);$('hwh').onclick=hwClick(v=>hinge=v);
 $('gz').onclick=e=>{const b=e.target.closest('button');if(!b)return;gz=+b.dataset.g;buildFin();info();hash();apply3D();autoNext();};
 
 function lum(h){const n=parseInt(String(h).slice(1),16)||0;return .299*(n>>16)+.587*((n>>8)&255)+.114*(n&255);}
@@ -459,7 +493,7 @@ $('fin').onclick=$('pan').onclick=e=>{const b=e.target.closest('button');if(!b)r
 $('pbrand').onclick=e=>{const b=e.target.closest('button');if(!b)return;pb=b.dataset.b;plim=96;buildFin();};
 $('pq').oninput=()=>{plim=96;buildFin();};
 $('finMore').onclick=()=>{plim+=96;buildFin();};
-function finName(){const x=gzOK()?(gz?`, ${GLZ[gz][0]} glaze`:''):'';const h=hw>=0?`, Amerock ${HW[hw][0]} ${HW[hw][1]==='knob'||HW[hw][1]==='tknob'?'knob':'pull'} in ${HWF[hwf][0]}`:'';return finBase()+x+h;}
+function finName(){const x=gzOK()?(gz?`, ${GLZ[gz][0]} glaze`:''):'';const h=hasHW()?`, ${hwName()} in ${HWF[hwf][0]}`:'';return finBase()+x+h;}
 function finBase(){const S=SPECIES[sp][1];if(!O||fin==='n')return sp>=9?`${S}, primed`:`${S}, natural finish`;const k=fin[0],i=+fin.slice(1);
   if(k==='s')return `${O.stains[i][0]} (${O.stains[i][1]}) stain on ${S}`;
   if(k==='p')return `${O.paints[i][0]} (${O.paints[i][1]}) paint on ${S}`;
@@ -477,7 +511,7 @@ function hash(){if(!ready)return;if(PART==='options'){try{parent.postMessage({dc
 
 const has3D=!!window.THREE&&PART!=='options';
 if(!has3D)msg.textContent='The 3D view could not load. Check your connection and reload. You can still pick options below.';
-let draw=()=>{},apply3D=()=>{},load3D=()=>{};
+let draw=()=>{},apply3D=()=>{},load3D=()=>{},placeHW=()=>{};
 if(has3D){
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -564,14 +598,51 @@ function hwMesh(h){const [,t,L,C,W,P]=h,g=new THREE.Group(),add=(geo,x,y,z)=>{co
   else{const pts=[[0,0],[0.3,0],[0.29,0.05],[0.2,0.25],[0.19,0.45],[0.35,0.62],[0.55,0.78],[0.625,0.92],[0.6,1.04],[0.45,1.11],[0,1.125]].map(([r,y])=>new THREE.Vector2(r*W/1.25,y*P/1.125));
     const l=new THREE.LatheGeometry(pts,40);l.rotateX(Math.PI/2);add(l,0,0,0);}
   return g;}
-function placeHW(){hwG.clear();const g=pivot.children[0];if(!g||hw<0){draw();return;}
+const LIBM={};const hwDark=new THREE.MeshBasicMaterial({color:0x2b2b2b});
+// Amerock-style edge pulls built from their profile. Local frame: X along the length (0..L), Y up from the door's top edge (0 = top surface),
+// Z forward from the door's back face (0 = back face, T = front face). The flange screws through the back of the door.
+function edgeGeo(S,T,mat,dark){const g=new THREE.Group(),t=0.08,L=S.L,W=S.W;
+  const ext=(shape,depth)=>new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelThickness:0.012,bevelSize:0.012,bevelSegments:2,curveSegments:24});
+  const prof=pts=>{const s=new THREE.Shape();pts.forEach(([u,v],i)=>i?s.lineTo(u,v):s.moveTo(u,v));s.closePath();return s;};
+  const along=(shape)=>{const m=new THREE.Mesh(ext(shape,L),mat);m.rotation.y=-Math.PI/2;m.position.x=L;m.castShadow=true;g.add(m);return m;};
+  const plan=(front)=>{// top plate from its plan outline (x along length, u forward); front(x) gives the projection from the back face
+    const s=new THREE.Shape();s.moveTo(0,-t);s.lineTo(L,-t);const n=40;for(let i=n;i>=0;i--){const x=L*i/n;s.lineTo(x,front(x));}s.closePath();
+    const m=new THREE.Mesh(ext(s,t),mat);m.rotation.x=Math.PI/2;m.position.y=t;m.castShadow=true;g.add(m);return m;};
+  const flange=()=>{const m=new THREE.Mesh(new THREE.BoxGeometry(L,W+t,t),mat);m.position.set(L/2,(t-W)/2,-t/2);m.castShadow=true;g.add(m);};
+  const holes=()=>{for(const s of (S.cc?[-1,1]:[0])){const h=new THREE.Mesh(new THREE.CircleGeometry(0.09,20),dark);h.rotation.y=Math.PI;h.position.set(L/2+s*(S.cc||0)/2,-W/2,-t-0.025);g.add(h);}};
+  if(S.s==='angle'){along(prof([[-t,-W],[0,-W],[0,0],[S.P-t,0],[S.P-t,t],[-t,t]]));}
+  else if(S.s==='lip'){const P=S.P,d=S.d,r=0.06;const s=new THREE.Shape();s.moveTo(-t,-W);s.lineTo(0,-W);s.lineTo(0,0);s.lineTo(P-t,0);s.lineTo(P-t,-d+r);s.absarc(P-t/2,-d+r,t/2,Math.PI,0,false);s.lineTo(P,t-r);s.absarc(P-r,t-r,r,0,Math.PI/2,false);s.lineTo(-t,t);s.closePath();along(s);}
+  else if(S.s==='curl'){const F=S.P,R=S.R;// top runs forward, then rolls down and back under itself, leaving a finger gap
+    const s=new THREE.Shape();s.moveTo(-t,-W);s.lineTo(0,-W);s.lineTo(0,0);s.lineTo(F,0);s.absarc(F,-R+t,R-t,Math.PI/2,-Math.PI*0.55,true);
+    const a=-Math.PI*0.55;s.lineTo(F+R*Math.cos(a),-R+t+R*Math.sin(a));s.absarc(F,-R+t,R,a,Math.PI/2,false);s.lineTo(-t,t);s.closePath();along(s);}
+  else if(S.s==='scoop'){flange();plan(x=>S.P-S.d*Math.pow(Math.sin(Math.PI*x/L),1.6));}
+  else if(S.s==='sweep'){flange();plan(x=>T+0.08+(S.P-T-0.08)*Math.pow(x/L,1.8));}
+  holes();return g;}
+
+const libMats={leather:new THREE.MeshStandardMaterial({color:0x5a3a24,roughness:0.75}),wceram:new THREE.MeshPhysicalMaterial({color:0xf3f1ec,roughness:0.15,clearcoat:0.6}),bceram:new THREE.MeshPhysicalMaterial({color:0x1d1d1f,roughness:0.15,clearcoat:0.6})};
+const decI=(b,t)=>{const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new t(a.buffer);};
+const LIBB={};const libBundle=k=>LIBB[k]||(LIBB[k]=fetch('hwp/m'+k+'.json').then(r=>{if(!r.ok)throw 0;return r.json();}).catch(e=>{delete LIBB[k];throw e;}));
+async function loadLib(id){if(LIBM[id])return LIBM[id];if(!(id in LIBN))await libReady;if(LPROC[id]){const q=LPROC[id];return LIBM[id]={j:{w:q.L,h:q.W,p:q.P,knob:false},proc:q};}const j=(await libBundle(Math.floor(LIBN[id]/LIBP.per)))[id];
+  LIBM[id]={j,parts:j.parts.map(q=>{const g=new THREE.BufferGeometry(),P=decI(q.p,Int16Array),N=decI(q.n,Int8Array),F=new Float32Array(P.length),G=new Float32Array(N.length);for(let i=0;i<P.length;i++){F[i]=P[i]*2e-4;G[i]=N[i]/127;}
+    g.setAttribute('position',new THREE.BufferAttribute(F,3));g.setIndex(new THREE.BufferAttribute(decI(q.i,q.i32?Uint32Array:Uint16Array),1));
+    if(G.some(v=>v!==0))g.setAttribute('normal',new THREE.BufferAttribute(G,3));else g.computeVertexNormals();return {g,m:q.m};})};return LIBM[id];}
+let hwSeq=0;
+placeHW=async()=>{const seq=++hwSeq;hwG.clear();const g=pivot.children[0];if(!g||!hasHW()){draw();return;}
   const f=HWF[hwf];metal.color.set(f[1]).convertSRGBToLinear();metal.metalness=f[2];metal.roughness=f[3];
-  const h=HW[hw],cv=g.userData.cav,b=cv.box,fw=Math.min(FWS[cur]||2.25,3);
+  let h,m;
+  if(isLib()){let L;try{L=await loadLib(hw);}catch(e){return;}if(seq!==hwSeq)return;const j=L.j,len=Math.max(j.w,j.h);
+    h=['',j.knob?'knob':'lib',len,len*0.8,Math.min(j.w,j.h),j.p];m=new THREE.Group();if(!L.proc)for(const q of L.parts){const me=new THREE.Mesh(q.g,q.m==='metal'?metal:(libMats[q.m]||metal));me.castShadow=true;m.add(me);}}
+  else{h=HW[hw];m=hwMesh(h);}
+  if(isLib()&&LIBM[hw]&&LIBM[hw].proc){// edge pull: flange screwed through the back of the door, top over the edge, lip past the front face
+    const C=g.userData.cav,B=C.box,q=LIBM[hw].proc,top=mount==='b';metal.side=THREE.DoubleSide;
+    const e=edgeGeo(q,C.z.y-C.z.x,metal,hwDark);const x0=hinge==='l'?B.x+B.z-1-q.L:B.x+1;
+    e.position.set(x0,top?B.y+B.w:B.y,C.z.x);if(!top)e.scale.y=-1;hwG.add(e);if(hwG.parent!==g)g.add(hwG);draw();return;}
+  const cv=g.userData.cav,b=cv.box,fw=Math.min(FWS[cur]||2.25,3);
   const x=hinge==='l'?b.x+b.z-fw/2:b.x+fw/2,knob=h[1]==='knob'||h[1]==='tknob',edge=knob?2.75:2.5+h[2]/2;
   const y=mount==='b'?b.y+b.w-edge:b.y+edge;
   let z=cv.z.y;const hz=(xx,yy)=>{const i=Math.floor((yy-b.y)*cv.S),k=Math.floor((xx-b.x)*cv.S);return i>=0&&k>=0&&i<cv.H&&k<cv.W?cv.hm[i*cv.W+k]:cv.z.y;};
   z=Math.max(hz(x,y),hz(x,y+h[3]/2),hz(x,y-h[3]/2));
-  const m=hwMesh(h);m.position.set(x,y,z);hwG.add(m);if(hwG.parent!==g)g.add(hwG);draw();}
+  m.position.set(x,y,z);hwG.add(m);if(hwG.parent!==g)g.add(hwG);draw();}
 let seqF=0;
 apply3D=async()=>{const seq=++seqF,k=fin[0],i=+fin.slice(1);
   wood.color.set(0xffffff);wood.roughness=sp>=9?0.7:0.5;wood.clearcoat=0;wood.clearcoatRoughness=0.1;wood.envMapIntensity=0.12;
@@ -654,12 +725,12 @@ function setDoor(i){cur=i;if(!finOK(fin))fin='n';plim=96;buildFin();info();hash(
 // ---- steps: one section at a time; picking an option moves on to the next step
 const STEPS=[['Door style','Door'],['Wood species','Wood'],['Finish','Finish'],['Glaze','Glaze'],['Hardware','Hardware'],['Hardware finish','Hw finish'],['Review','Review']];
 let step=0,seen=new Set([0]),advT=0;
-const stepOK=n=>n===3?gzOK():n===5?hw>=0:true;
+const stepOK=n=>n===3?gzOK():n===5?hasHW():true;
 const nextOf=n=>{for(let k=n+1;k<STEPS.length;k++)if(stepOK(k))return k;return n;};
 const prevOf=n=>{for(let k=n-1;k>=0;k--)if(stepOK(k))return k;return n;};
 function finShort(){if(!O||fin==='n')return sp>=9?'Primed':'Natural';const k=fin[0],i=+fin.slice(1);return k==='s'?O.stains[i][0]:k==='p'?O.paints[i][0]:O.panels[i][2];}
 function stepVal(n){switch(n){case 0:return DOORS[cur][0];case 1:return panMode?'Panel materials':SPECIES[sp][1];case 2:return panMode&&fin[0]!=='m'?'Pick a panel':finShort();case 3:return gzOK()?GLZ[gz][0]:'Not for this door';
-  case 4:return hw>=0?HW[hw][0]:'None';case 5:return hw>=0?HWF[hwf][0]:'—';default:return '';}}
+  case 4:return hwName();case 5:return hasHW()?HWF[hwf][0]:'—';default:return '';}}
 function stepsDraw(){
   $('steps').innerHTML=STEPS.map(([t],n)=>{const ok=stepOK(n),cls=(seen.has(n)&&n!==step&&ok?'done':'')+(ok?'':' off');
     return `<button type="button" data-s="${n}" class="${cls}" ${n===step?'aria-current="step"':''} ${ok?'':'disabled'} aria-label="Step ${n+1}: ${esc(t)}${ok&&n<6?', '+esc(stepVal(n)):''}"><span class="n">${seen.has(n)&&n!==step&&ok?'✓':n+1}</span><span class="t">${esc(t)}</span><small>${n<6&&ok?esc(stepVal(n)):'&nbsp;'}</small></button>`;}).join('');
@@ -681,7 +752,7 @@ function startOver(){clearTimeout(advT);
   sp=0;fin='n';gz=0;ds=0;hw=-1;hwf=0;mount='b';hinge='l';panMode=false;pb='All';plim=96;
   MATCH=[];for(const k in QA)delete QA[k];for(const x of $('quiz').querySelectorAll('.opts button'))x.setAttribute('aria-pressed','false');$('quizGo').disabled=true;
   $('quiz').hidden=true;$('helpBtn').setAttribute('aria-expanded','false');$('cmpP').hidden=true;$('cmpBtn').setAttribute('aria-expanded','false');
-  tView='g';for(const x of $('tview').children)x.setAttribute('aria-pressed',x.dataset.v==='g');
+  hwK='all';if(LIBX.length)hwGridBuild();tView='g';for(const x of $('tview').children)x.setAttribute('aria-pressed',x.dataset.v==='g');
   $('q').value='';$('pq').value='';chips();setStyleF('');browseOpen(false);
   seen=new Set([0]);setDoor(0);go(0);}
 $('soBtn').onclick=startOver;$('bkBtn').onclick=()=>go(prevOf(step));
@@ -690,8 +761,8 @@ $('doors').onclick=e=>{const b=e.target.closest('.dc');if(b){setDoor(+b.dataset.
 $('picks').onclick=e=>{const b=e.target.closest('.dc');if(b){setDoor(+b.dataset.i);autoNext();}};
 $('sp').onclick=e=>{const b=e.target.closest('button');if(!b)return;setSpecies(b.dataset.i==='pan'?'pan':+b.dataset.i);autoNext();};
 let want=null;
-function setOX(x){const r=/^g([0-6])h([0-7])f([0-4])([bu])([lr])$/.exec(x);if(!r)return;gz=+r[1];hw=+r[2]-1;hwf=+r[3];mount=r[4];hinge=r[5];}
-function fromHash(){const m=/^#door-(\d{3})(?:-([a-z0-9-]+?))?(?:-([spm]\d+))?(?:-g([0-6])-d([0-3]))?(?:-o(g[0-6]h[0-7]f[0-4][bu][lr]))?$/.exec(location.hash);if(!m)return false;gz=+(m[4]||0);ds=0;if(m[6])setOX(m[6]);
+function setOX(x){const r=/^g([0-6])h([0-7]|[AB]\d\d|E[A-Z]\d)f([0-7])([bu])([lr])$/.exec(x);if(!r)return;gz=+r[1];hw=/^[ABE]/.test(r[2])?r[2]:+r[2]-1;hwf=+r[3];mount=r[4];hinge=r[5];}
+function fromHash(){const m=/^#door-(\d{3})(?:-([a-z0-9-]+?))?(?:-([spm]\d+))?(?:-g([0-6])-d([0-3]))?(?:-o(g[0-6]h(?:[0-7]|[AB]\d\d|E[A-Z]\d)f[0-7][bu][lr]))?$/.exec(location.hash);if(!m)return false;gz=+(m[4]||0);ds=0;if(m[6])setOX(m[6]);
   const s=SLUG.indexOf(m[2]);if(s>=0)sp=s;want=m[3]||null;
   if(want&&finOK(want))fin=want;
   setDoor(Math.min(DOORS.length-1,Math.max(0,+m[1]-1)));return true;}
@@ -699,7 +770,7 @@ addEventListener('hashchange',()=>{ready=false;fromHash();ready=true;});
 fetch('opts.json').then(r=>r.json()).then(j=>{O=j;if(want&&finOK(want))fin=want;want=null;buildFin();info();hash();apply3D();})
   .catch(()=>{$('finNote').textContent='Finish options could not load. Reload to try again.';});
 if(PART==='viewer'){
-  addEventListener('message',e=>{const m=e.data;if(!m||m.dc!=='set'||!Number.isInteger(m.d)||!Number.isInteger(m.sp)||typeof m.fin!=='string'||!/^(n|[spm]\d+)(~g[0-6]d[0-3]|~g[0-6]h[0-7]f[0-4][bu][lr])?$/.test(m.fin))return;
+  addEventListener('message',e=>{const m=e.data;if(!m||m.dc!=='set'||!Number.isInteger(m.d)||!Number.isInteger(m.sp)||typeof m.fin!=='string'||!/^(n|[spm]\d+)(~g[0-6]d[0-3]|~g[0-6]h(?:[0-7]|[AB]\d\d|E[A-Z]\d)f[0-7][bu][lr])?$/.test(m.fin))return;
     if(m.d<0||m.d>=DOORS.length||m.sp<0||m.sp>=SPECIES.length)return;
     const [f0,x0]=m.fin.split('~');gz=x0?+x0[1]:0;ds=0;hw=-1;hwf=0;mount='b';hinge='l';if(x0&&x0.length>4)setOX(x0);sp=m.sp;want=f0;fin=finOK(f0)?f0:'n';
     if(m.d!==cur)setDoor(m.d);else{buildFin();info();apply3D();if(typeof placeHW==='function')placeHW();}});
