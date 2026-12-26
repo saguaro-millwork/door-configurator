@@ -95,8 +95,9 @@ details[open] summary::after{content:'Close'}
 .cmp img{width:100%;height:100%;object-fit:contain;filter:url(#dtone)}
 .cmp b{font-size:15px}.cmp small{color:var(--mute);font-size:12px}
 .cmp button{padding:8px 10px;border-radius:6px;border:1px solid var(--ink);background:var(--card);font:600 13px 'Work Sans',system-ui,sans-serif;cursor:pointer;min-height:40px}
-@media(max-width:860px){.dpk .picks{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding-bottom:6px}.dpk .picks .dc{flex:0 0 40%;scroll-snap-align:start}.dpk .dgrid{grid-template-columns:repeat(3,minmax(0,1fr));max-height:none}}
+@media(max-width:860px){.dpk .dgrid{grid-template-columns:repeat(3,minmax(0,1fr));max-height:none}}
 .picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:520px){.dpk .picks{gap:6px}.dpk .picks .dc{padding:4px 4px 6px}.dpk .picks .dc b{font-size:12px}.dpk .picks .dc small{font-size:10.5px}.dpk .picks .fav{width:26px;height:26px;top:6px;right:6px}.dpk .picks .fav svg{width:14px;height:14px}}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;max-height:560px;overflow-y:auto;padding:2px 2px 6px;scroll-behavior:smooth}
 .dc{position:relative;display:flex;flex-direction:column;gap:2px;text-align:left;padding:6px 6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font:inherit;color:inherit;min-height:44px}
 .dc:hover{border-color:var(--acc2)}
