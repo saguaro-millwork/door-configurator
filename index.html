@@ -70,6 +70,48 @@ summary::after{content:'Change';font-weight:500;color:var(--acc2);font-size:14px
 details[open] summary::after{content:'Close'}
 .pick{padding:0 12px 12px}
 .in{width:100%;height:44px;font:16px 'Work Sans',system-ui,sans-serif;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-bottom:8px}
+.dpk h2{margin-bottom:4px}
+.dpk .lede{margin:0 0 12px;color:var(--mute);font-size:14px}
+.dpk h3{font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--acc2);margin:14px 0 8px}
+.picks .bdg,.dgrid .bdg{display:none}
+.fav{position:absolute;z-index:2;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(26,23,20,.18);background:rgba(255,255,255,.92);display:grid;place-items:center;cursor:pointer;padding:0;color:var(--ink)}
+.fav svg{width:18px;height:18px}
+.fav[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.fav:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.dtools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.dtools button{padding:9px 14px;border-radius:999px;border:1px solid var(--ink);background:var(--card);font:600 14px 'Work Sans',system-ui,sans-serif;color:var(--ink);min-height:40px;cursor:pointer}
+.dtools button.go{background:var(--ink);color:var(--bg)}
+.panel{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:14px;margin:0 0 14px}
+.panel h4{font:700 18px 'Zilla Slab',Georgia,serif;margin:0 0 4px}
+.panel .q{margin:12px 0 6px;font-weight:600;font-size:14px}
+.panel .opts{display:flex;flex-wrap:wrap;gap:6px}
+.panel .opts button{padding:9px 13px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font:500 14px 'Work Sans',system-ui,sans-serif;color:var(--ink);cursor:pointer;min-height:40px;text-align:left}
+.panel .opts button small{display:block;color:var(--mute);font-size:12px;font-weight:400}
+.panel .opts button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.panel .row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.cmp figure{margin:0;display:flex;flex-direction:column;gap:6px}
+.cmp .th{aspect-ratio:2/3;border-radius:6px;background:linear-gradient(180deg,#f3ece0,#e6dccb);overflow:hidden}
+.cmp img{width:100%;height:100%;object-fit:contain;filter:url(#dtone)}
+.cmp b{font-size:15px}.cmp small{color:var(--mute);font-size:12px}
+.cmp button{padding:8px 10px;border-radius:6px;border:1px solid var(--ink);background:var(--card);font:600 13px 'Work Sans',system-ui,sans-serif;cursor:pointer;min-height:40px}
+@media(max-width:860px){.dpk .picks{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding-bottom:6px}.dpk .picks .dc{flex:0 0 40%;scroll-snap-align:start}.dpk .dgrid{grid-template-columns:repeat(3,minmax(0,1fr));max-height:none}}
+.picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;max-height:560px;overflow-y:auto;padding:2px 2px 6px;scroll-behavior:smooth}
+.dc{position:relative;display:flex;flex-direction:column;gap:2px;text-align:left;padding:6px 6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font:inherit;color:inherit;min-height:44px}
+.dc:hover{border-color:var(--acc2)}
+.dc:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.dc[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.dc .th{display:block;aspect-ratio:2/3;border-radius:5px;background:linear-gradient(180deg,#f3ece0,#e6dccb);overflow:hidden}
+.dc .th img{display:block;width:100%;height:100%;object-fit:contain;filter:url(#dtone)}
+.dc b{font-weight:600;font-size:14px;line-height:1.2;margin-top:4px}
+.dc small{color:var(--mute);font-size:12px;line-height:1.25}
+.dc .bdg{position:absolute;z-index:1;top:10px;left:10px;font-size:9.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;background:rgba(26,23,20,.86);color:#fff;padding:3px 7px;border-radius:999px;line-height:1.2}
+.dc.coll .th{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#e6dccb}
+.dc.coll .th img{height:100%;object-fit:cover}
+#dstyles{margin:0 0 8px}
+#tview{margin:0 0 10px}
+.dpk .in{margin:0 0 10px}
 .doors{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow-y:auto;padding:2px}
 .doors button{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;min-height:46px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card)}
 .doors button b{font-weight:500;color:var(--mute);font-size:13px;margin-right:6px}
@@ -99,15 +141,36 @@ details[open] summary::after{content:'Close'}
       <h1 id="name">Agave</h1>
       <p id="sub"></p>
     </div>
-    <details id="dpick">
-      <summary>Door style</summary>
-      <div class="pick">
-        <input id="q" class="in" type="search" placeholder="Search by name or number" aria-label="Search doors">
-        <select id="f" class="in" aria-label="Filter by style"><option value="">All styles (110)</option></select>
-        <div class="doors" id="doors"></div>
-        <p id="none" hidden>No doors match.</p>
+    <section class="dpk" id="dpick" aria-labelledby="dpkT">
+      <h2 id="dpkT">Pick a door style</h2>
+      <p class="lede">Tap any door to see it on the 3D view. Profile view lights every door from the side so the edges and panels are easy to compare; switch to “In my finish” to see them in the wood and color you pick.</p>
+      <h3>Our picks · The Saguaro Collection</h3>
+      <div class="picks" id="picks"></div>
+      <div class="dtools"><button type="button" class="go" id="helpBtn" aria-expanded="false" aria-controls="quiz">Help me choose</button><button type="button" id="cmpBtn" aria-expanded="false" aria-controls="cmpP">Compare saved (0)</button></div>
+      <div class="panel" id="quiz" hidden>
+        <h4>Help me choose</h4>
+        <p class="note" style="margin:0">Three quick questions. We'll show the doors that fit best.</p>
+        <p class="q">What's the feel of your home?</p>
+        <div class="opts" data-q="vibe"><button type="button" data-v="modern">Modern<small>Clean lines, minimal</small></button><button type="button" data-v="trans">Transitional<small>A bit of both</small></button><button type="button" data-v="trad">Traditional<small>Classic, detailed</small></button><button type="button" data-v="farm">Farmhouse<small>Warm, relaxed</small></button></div>
+        <p class="q">How much detail on the door?</p>
+        <div class="opts" data-q="detail"><button type="button" data-v="0">Very little</button><button type="button" data-v="1">Some</button><button type="button" data-v="2">Lots</button></div>
+        <p class="q">Wood or paint?</p>
+        <div class="opts" data-q="look"><button type="button" data-v="wood">Natural wood</button><button type="button" data-v="paint">Painted</button><button type="button" data-v="any">Not sure yet</button></div>
+        <div class="row"><button type="button" class="line" id="quizX" style="padding:10px 16px;border-radius:999px;border:1px solid var(--ink);background:none;font:600 14px 'Work Sans',system-ui,sans-serif">Close</button><button type="button" id="quizGo" style="padding:10px 18px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font:600 14px 'Work Sans',system-ui,sans-serif" disabled>Show my matches</button></div>
       </div>
-    </details>
+      <div class="panel" id="cmpP" hidden>
+        <h4>Compare your saved doors</h4>
+        <p class="note" style="margin:0" id="cmpNote">Tap the heart on up to 3 doors to compare them here.</p>
+        <div class="cmp" id="cmp"></div>
+      </div>
+      <h3 id="browseH">Browse all 110 doors</h3>
+      <div class="chips" id="tview" role="group" aria-label="How the door pictures are shown"><button type="button" data-v="g" aria-pressed="true">Profile view</button><button type="button" data-v="f" aria-pressed="false">In my finish</button></div>
+      <div class="chips" id="dstyles" role="group" aria-label="Filter doors by style"></div>
+      <input id="q" class="in" type="search" placeholder="Search by name or number" aria-label="Search doors">
+      <div class="dgrid" id="doors"></div>
+      <p id="none" hidden>No doors match.</p>
+      <svg width="0" height="0" aria-hidden="true" style="position:absolute"><filter id="dtone" color-interpolation-filters="sRGB"><feColorMatrix id="dtoneM" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter></svg>
+    </section>
     <div>
       <h2>Wood species</h2>
       <div class="tiles" id="sp"></div>
@@ -148,6 +211,15 @@ details[open] summary::after{content:'Close'}
         <a class="dark" id="quote" href="https://www.saguaroz.com/contact" target="_top">Request a quote for this door</a>
         <a class="line" id="catalog" href="https://saguaro-millwork.github.io/door-configurator/saguaro-door-catalog.pdf" target="_blank" rel="noopener" download>Download the door catalog (PDF)</a>
       </div>
+      <div class="look" id="look">
+        <h3 style="font-size:16px;margin:18px 0 4px">Send me my look</h3>
+        <p class="note" style="margin:0 0 10px">Email yourself this door, wood, finish and hardware, or send it straight to us for a quote.</p>
+        <div class="cta" style="margin-top:0">
+          <a class="dark" id="mlSelf" href="#">Email me my look</a>
+          <a class="line" id="mlUs" href="#">Send my look to Saguaro</a>
+          <button type="button" class="line" id="cpLink" style="padding:13px 20px;border-radius:4px;font-weight:600;border:1px solid var(--ink);background:none;color:var(--ink);font:600 16px 'Work Sans',system-ui,sans-serif">Copy link</button>
+        </div>
+      </div>
       <p class="note" style="margin-top:12px">Distressing (light, moderate or heavy) is also available. Ask us about it.</p>
       <p class="emails">Or email info@saguaroz.com · 480-851-6722</p>
     </div>
@@ -157,7 +229,7 @@ details[open] summary::after{content:'Close'}
 <script>
 {
 const DOORS=[["Agave","Slab","Slab"],["Ocotillo","Cope & stick","Shaker"],["Palo Verde","Cope & stick","Shaker"],["Mesquite","Cope & stick","Raised panel"],["Ironwood","Mitered","Recessed panel"],["Cholla","Cope & stick","Flat / beaded"],["Yucca","Cope & stick","Glass"],["Teddy Bear Cholla","Mitered","Raised panel"],["Chain Fruit Cholla","Mitered","Raised panel"],["Buckhorn Cholla","Mitered","Raised panel"],["Pencil Cholla","Mitered","Raised panel"],["Staghorn Cholla","Mitered","Raised panel"],["Christmas Cholla","Mitered","Raised panel"],["Prickly Pear","Mitered","Raised panel"],["Engelmann","Mitered","Raised panel"],["Beavertail","Mitered","Raised panel"],["Santa Rita","Mitered","Raised panel"],["Pancake Pear","Mitered","Raised panel"],["Barrel","Mitered","Raised panel"],["Fishhook Barrel","Mitered","Raised panel"],["Compass Barrel","Mitered","Raised panel"],["Golden Barrel","Mitered","Raised panel"],["Hedgehog","Mitered","Raised panel"],["Strawberry Hedgehog","Mitered","Raised panel"],["Claret Cup","Mitered","Raised panel"],["Organ Pipe","Mitered","Raised panel"],["Senita","Mitered","Raised panel"],["Pincushion","Mitered","Raised panel"],["Fishhook Pincushion","Mitered","Raised panel"],["Arizona Rainbow","Mitered","Raised panel"],["Cottontop","Mitered","Raised panel"],["Century Plant","Mitered","Applied moulding"],["Parry","Mitered","Applied moulding"],["Mescal","Mitered","Applied moulding"],["Lechuguilla","Mitered","Applied moulding"],["Banana Yucca","Mitered","Applied moulding"],["Soaptree","Mitered","Applied moulding"],["Joshua","Mitered","Applied moulding"],["Red Yucca","Mitered","Applied moulding"],["Sotol","Mitered","Applied moulding"],["Desert Spoon","Mitered","Recessed panel"],["Beargrass","Mitered","Recessed panel"],["Aloe","Mitered","Recessed panel"],["Ajo Lily","Mitered","Recessed panel"],["Fan Palm","Mitered","Recessed panel"],["Velvet Mesquite","Mitered","Recessed panel"],["Honey Mesquite","Mitered","Recessed panel"],["Screwbean","Mitered","Recessed panel"],["Blue Palo Verde","Mitered","Recessed panel"],["Foothill Palo Verde","Mitered","Recessed panel"],["Desert Willow","Mitered","Recessed panel"],["Acacia","Mitered","Recessed panel"],["Catclaw","Mitered","Recessed panel"],["Whitethorn","Mitered","Recessed panel"],["Smoke Tree","Mitered","Recessed panel"],["Elephant Tree","Mitered","Recessed panel"],["Juniper","Mitered","Recessed panel"],["Pinyon","Mitered","Recessed panel"],["Arizona Cypress","Mitered","Recessed panel"],["Sycamore","Mitered","Recessed panel"],["Cottonwood","Mitered","Recessed panel"],["Hackberry","Mitered","Recessed panel"],["Creosote","Mitered","Recessed panel"],["Brittlebush","Mitered","Applied moulding"],["Jojoba","Mitered","Applied moulding"],["Desert Marigold","Mitered","Applied moulding"],["Globemallow","Mitered","Applied moulding"],["Chuparosa","Mitered","Applied moulding"],["Fairy Duster","Cope & stick","Arched"],["Desert Lavender","Cope & stick","Arched"],["Penstemon","Cope & stick","Arched"],["Lupine","Cope & stick","Raised panel"],["Bursage","Cope & stick","Arched"],["Desert Sage","Cope & stick","Arched"],["Saltbush","Cope & stick","Arched"],["Wolfberry","Cope & stick","Arched"],["Desert Senna","Cope & stick","Raised panel"],["Turpentine Bush","Cope & stick","Arched"],["Limberbush","Cope & stick","Raised panel"],["Desert Broom","Cope & stick","Flat / beaded"],["Damianita","Cope & stick","Flat / beaded"],["Paperflower","Cope & stick","Flat / beaded"],["Desert Zinnia","Cope & stick","Arched"],["Sand Verbena","Cope & stick","Flat / beaded"],["Owl's Clover","Cope & stick","Applied moulding"],["Gold Poppy","Cope & stick","Applied moulding"],["Paintbrush","Cope & stick","Applied moulding"],["Desert Chicory","Cope & stick","Applied moulding"],["Mariposa","Cope & stick","Applied moulding"],["Desert Holly","Cope & stick","Applied moulding"],["Sage Willow","Cope & stick","Applied moulding"],["Primrose","Cope & stick","Applied moulding"],["Manzanita","Cope & stick","Applied moulding"],["Cliffrose","Cope & stick","Applied moulding"],["Apache Plume","Cope & stick","Recessed panel"],["Mormon Tea","Cope & stick","Arched"],["Hopbush","Cope & stick","Arched"],["Ratany","Cope & stick","Arched"],["Bladderpod","Cope & stick","Recessed panel"],["Fiddleneck","Cope & stick","Arched"],["Coral Bean","Cope & stick","Arched"],["Silktassel","Cope & stick","Arched"],["Rabbitbrush","Cope & stick","Applied moulding"],["Lemonade Berry","Cope & stick","Applied moulding"],["Scrub Oak","Cope & stick","Applied moulding"],["Desert Thorn","Cope & stick","Applied moulding"],["Ghost Flower","Cope & stick","Arched"],["Firewheel","Cope & stick","Arched"],["Desert Dandelion","Cope & stick","Applied moulding"],["Saguaro","Cope & stick","Reeded"]];
-const EMB=window.parent!==window;
+const EMB=window.parent!==window&&/github\.io$/.test(location.hostname);// the website embed; other frames (previews) scroll normally
 const PART=EMB?new URLSearchParams(location.search).get('part'):null;
 if(EMB)document.documentElement.classList.add(PART==='viewer'?'pv':PART==='options'?'po':'emb');
 const SPECIES=[['Alder','Alder'],['Knotty_Alder','Knotty Alder'],['Cherry','Cherry'],['Hickory','Hickory'],['Maple','Maple'],['Red_Oak','Red Oak'],['White_Oak_Plain_Sawn','White Oak Plain Sawn'],['White_Oak_Rift_Cut','White Oak Rift Cut'],['Walnut','Walnut'],['Paint_Grade_Wood','Paint Grade Wood'],['Paint_Grade_HDF','Paint Grade HDF']];
@@ -165,7 +237,9 @@ const SLUG=['alder','knotty-alder','cherry','hickory','maple','red-oak','white-o
 const LUMSP={0:[0,2],1:[1,2],2:[7,5],4:[2,3],5:[3,4],6:[4,4],7:[5,4]}; // species -> [grain texture, stain color column]
 const $=id=>document.getElementById(id);
 const stage=$('stage'),msg=$('msg');
-const num=i=>String(i+1).padStart(3,'0');
+const num=i=>String(i+1).padStart(3,'0');// model / link number
+const DORD=(()=>{const o=[0,1,2,3,4,5,6,109];for(let i=7;i<109;i++)o.push(i);return o;})(),DPOS={};DORD.forEach((i,k)=>DPOS[i]=k);
+const dnum=i=>String(DPOS[i]+1).padStart(3,'0');// number the client sees
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#cccccc';
 const id32=s=>/^[0-9a-f]{32}$/.test(s)?s:'';
@@ -182,13 +256,70 @@ const ox=()=>{const g=gzOK()?gz:0;return g||hw>=0||mount!=='b'||hinge!=='l'?`g${
 const fx=()=>ox()?'~'+ox():'';
 
 // ---- door list
+const COLL=[0,1,2,3,4,5,6,109],PICKS=[[0,'Slab'],[1,'Slim Shaker'],[2,'Shaker'],[3,'Raised panel'],[4,'Mitered recessed'],[5,'Beaded'],[6,'Glass'],[109,'Reeded']];
+const SPAVG={Alder:[212,147,85],Knotty_Alder:[198,128,64],Cherry:[190,109,52],Hickory:[211,153,96],Maple:[238,201,153],Red_Oak:[223,145,80],White_Oak_Plain_Sawn:[212,161,104],White_Oak_Rift_Cut:[214,161,104],Walnut:[99,61,41]};
+let dBase='g',dStyle='',tView='g';
+const thumb=i=>`dthumbs/${dBase}/${num(i)}.webp`;
+const card=(i,lab)=>{const d=DOORS[i];return `<button type="button" class="dc" data-i="${i}" aria-pressed="false" aria-label="Door ${dnum(i)}, ${esc(d[0])}, ${esc(d[2])}">${COLL.includes(i)?'<span class="bdg">Saguaro</span>':''}<span class="fav" role="button" tabindex="0" data-fav="${i}" aria-pressed="false" aria-label="Save ${esc(d[0])}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span><span class="th"><img data-t="${i}" src="${thumb(i)}" alt="" loading="lazy" decoding="async"></span><b>${esc(d[0])}</b><small>${lab?esc(lab)+' · ':''}No. ${dnum(i)}${!lab&&COLL.includes(i)?' · Saguaro Collection':''}</small></button>`;};
+$('picks').innerHTML=PICKS.map(([i,l])=>card(i,l)).join('');
 const styles=[...new Set(DOORS.map(d=>d[2]))];
-$('f').insertAdjacentHTML('beforeend',styles.map(s=>`<option value="${esc(s)}">${esc(s)} (${DOORS.filter(d=>d[2]===s).length})</option>`).join(''));
-$('doors').innerHTML=DOORS.map((d,i)=>`<button type="button" data-i="${i}" aria-pressed="false"><span><b>${num(i)}</b>${esc(d[0])}</span><small>${esc(d[2])}</small></button>`).join('');
-function filt(){const q=$('q').value.trim().toLowerCase(),f=$('f').value;let n=0;
-  for(const b of $('doors').children){const i=+b.dataset.i,d=DOORS[i];const ok=(!f||d[2]===f)&&(!q||d[0].toLowerCase().includes(q)||num(i).includes(q));b.hidden=!ok;n+=ok;}
+const chip=(v,l,n)=>`<button type="button" data-v="${esc(v)}" aria-pressed="${v===dStyle}">${esc(l)} <small style="opacity:.7">${n}</small></button>`;
+let FAV=[],MATCH=[];try{FAV=JSON.parse(localStorage.getItem('sgm-fav')||'[]').filter(i=>i>=0&&i<DOORS.length);}catch(e){}
+function chips(){$('dstyles').innerHTML=(MATCH.length?chip('match','My matches',MATCH.length):'')+chip('','All',DOORS.length)+chip('fav','Saved',FAV.length)+styles.map(t=>chip(t,t,DOORS.filter(d=>d[2]===t).length)).join('');}
+chips();
+$('doors').innerHTML=DORD.map(i=>card(i)).join('');
+function filt(){const q=$('q').value.trim().toLowerCase();let n=0;
+  for(const b of $('doors').children){const i=+b.dataset.i,d=DOORS[i];const ok=(!dStyle||(dStyle==='coll'?COLL.includes(i):dStyle==='fav'?FAV.includes(i):dStyle==='match'?MATCH.includes(i):d[2]===dStyle))&&(!q||d[0].toLowerCase().includes(q)||dnum(i).includes(q)||d[2].toLowerCase().includes(q));b.hidden=!ok;n+=ok;}
+  for(const b of $('dstyles').children)b.setAttribute('aria-pressed',b.dataset.v===dStyle);
+  if(dStyle==='match'){const by=new Map(MATCH.map((i,k)=>[i,k]));[...$('doors').children].sort((a,b)=>(by.get(+a.dataset.i)??999)-(by.get(+b.dataset.i)??999)||DPOS[+a.dataset.i]-DPOS[+b.dataset.i]).forEach(x=>$('doors').appendChild(x));}
+  else [...$('doors').children].sort((a,b)=>DPOS[+a.dataset.i]-DPOS[+b.dataset.i]).forEach(x=>$('doors').appendChild(x));
+  $('browseH').textContent=dStyle==='match'?'Your best matches':dStyle==='fav'?'Your saved doors':'Browse all 110 doors';
   $('none').hidden=n>0;}
-$('q').oninput=filt;$('f').onchange=filt;
+function setStyleF(v){dStyle=v;filt();$('doors').scrollTop=0;}
+$('dstyles').onclick=e=>{const b=e.target.closest('button');if(b)setStyleF(b.dataset.v);};
+$('q').oninput=filt;
+function favSync(){for(const x of document.querySelectorAll('.fav'))x.setAttribute('aria-pressed',FAV.includes(+x.dataset.fav));
+  $('cmpBtn').textContent=`Compare saved (${FAV.length})`;const keep=dStyle;chips();dStyle=keep;filt();cmpDraw();try{localStorage.setItem('sgm-fav',JSON.stringify(FAV));}catch(e){}}
+function favToggle(i){const k=FAV.indexOf(i);if(k>=0)FAV.splice(k,1);else{FAV.push(i);if(FAV.length>12)FAV.shift();}favSync();}
+document.addEventListener('click',e=>{const f=e.target.closest('.fav');if(f){e.stopPropagation();e.preventDefault();favToggle(+f.dataset.fav);}},true);
+document.addEventListener('keydown',e=>{const f=e.target.closest&&e.target.closest('.fav');if(f&&(e.key==='Enter'||e.key===' ')){e.preventDefault();favToggle(+f.dataset.fav);}});
+function cmpDraw(){const L=FAV.slice(-3);$('cmpNote').textContent=L.length?(FAV.length>3?'Showing your last 3 saved doors.':'Same light, same angle, side by side.'):'Tap the heart on up to 3 doors to compare them here.';
+  $('cmp').innerHTML=L.map(i=>`<figure><div class="th"><img data-t="${i}" src="${thumb(i)}" alt="Door ${dnum(i)}, ${esc(DOORS[i][0])}"></div><b>${esc(DOORS[i][0])}</b><small>No. ${dnum(i)} · ${esc(DOORS[i][2])}</small><button type="button" data-show="${i}">Show in 3D</button></figure>`).join('');}
+$('cmp').onclick=e=>{const b=e.target.closest('[data-show]');if(b)setDoor(+b.dataset.show);};
+const tog=(btn,pan,other,otherBtn)=>{const open=pan.hidden;pan.hidden=!open;btn.setAttribute('aria-expanded',open);if(open){other.hidden=true;otherBtn.setAttribute('aria-expanded','false');}};
+$('cmpBtn').onclick=()=>{cmpDraw();tog($('cmpBtn'),$('cmpP'),$('quiz'),$('helpBtn'));};
+$('helpBtn').onclick=()=>tog($('helpBtn'),$('quiz'),$('cmpP'),$('cmpBtn'));
+$('quizX').onclick=()=>{$('quiz').hidden=true;$('helpBtn').setAttribute('aria-expanded','false');};
+const QA={};
+$('quiz').onclick=e=>{const b=e.target.closest('.opts button');if(!b)return;const g=b.parentElement;QA[g.dataset.q]=b.dataset.v;for(const x of g.children)x.setAttribute('aria-pressed',x===b);$('quizGo').disabled=!(QA.vibe&&QA.detail&&QA.look);};
+const VIBE={modern:['Slab','Reeded','Shaker','Recessed panel'],trans:['Shaker','Recessed panel','Applied moulding','Flat / beaded'],trad:['Raised panel','Applied moulding','Arched','Recessed panel'],farm:['Flat / beaded','Shaker','Glass','Arched']};
+const DET={'Slab':0,'Reeded':0.6,'Shaker':0.5,'Flat / beaded':1,'Recessed panel':1,'Glass':1,'Applied moulding':1.8,'Raised panel':1.8,'Arched':2.4};
+$('quizGo').onclick=()=>{const want=+QA.detail,sty=VIBE[QA.vibe];
+  const sc=i=>{const d=DOORS[i];const r=sty.indexOf(d[2]);if(r<0)return 1e9;return Math.abs((DET[d[2]]??1)+(d[1]==='Mitered'?0.3:0)-want)*3+r*0.6-(COLL.includes(i)?1.2:0)+DPOS[i]*0.001;};
+  {const all=DORD.filter(i=>sc(i)<1e9).sort((a,b)=>sc(a)-sc(b)),seen=new Set(),first=[],rest=[];for(const i of all){const k=DOORS[i][2];(seen.has(k)?rest:first).push(i);seen.add(k);}MATCH=[...first.slice(0,3),...all.filter(i=>!first.slice(0,3).includes(i))].slice(0,6);}
+  if(QA.look==='paint'&&sp<9){setSpecies(9);setFin('p1');}else if(QA.look==='wood'&&sp>=9){setSpecies(6);}
+  if(QA.look!=='any'){tView='f';for(const x of $('tview').children)x.setAttribute('aria-pressed',x.dataset.v==='f');}
+  chips();setStyleF('match');toneThumbs();$('quiz').hidden=true;$('helpBtn').setAttribute('aria-expanded','false');if(MATCH.length)setDoor(MATCH[0]);$('browseH').scrollIntoView({block:'start',behavior:'smooth'});};
+favSync();
+$('tview').onclick=e=>{const b=e.target.closest('button');if(!b)return;tView=b.dataset.v;for(const x of $('tview').children)x.setAttribute('aria-pressed',x===b);toneThumbs();};
+// thumbnails follow the wood and finish: oak renders scaled to the species, or the white grain render multiplied by the stain/paint colour (as the 3D view does)
+const rgb=c=>{const n=parseInt(hex(c).slice(1),16);return [n>>16&255,n>>8&255,n&255];};
+function lookLink(){return 'https://www.saguaroz.com/door-configurator'+location.hash;}
+function lookText(){const d=DOORS[cur];return `Door ${dnum(cur)} ${d[0]} (${d[2]})\n${$('showing').textContent.replace(/^Currently showing: /,'')}\n\nSee it in 3D: ${lookLink()}`;}
+function mailLinks(){const d=DOORS[cur],t=lookText();
+  $('mlSelf').href='mailto:?subject='+encodeURIComponent('My Saguaro Millwork door: '+d[0])+'&body='+encodeURIComponent('My door look from Saguaro Millwork:\n\n'+t);
+  $('mlUs').href='mailto:info@saguaroz.com?subject='+encodeURIComponent('Quote request: '+d[0]+' door')+'&body='+encodeURIComponent('Hi Saguaro Millwork,\n\nI\u2019d like a quote for this look:\n\n'+t+'\n\nName:\nPhone:\nProject (kitchen, bath, etc.):\nCity:\n');}
+document.addEventListener('click',e=>{if(e.target.closest('#mlSelf,#mlUs'))mailLinks();},true);
+$('cpLink').onclick=async()=>{try{await navigator.clipboard.writeText(lookLink());$('cpLink').textContent='Link copied';}catch(e){prompt('Copy this link:',lookLink());}setTimeout(()=>$('cpLink').textContent='Copy link',2200);};
+function toneThumbs(){let base='o',m=[1,1,1];if(tView==='g'){base='g';m=[0.86,0.845,0.81];}else{const k=fin[0],i=+fin.slice(1),S=SPECIES[sp][0];
+  const oak=SPAVG.White_Oak_Plain_Sawn;
+  if(k==='n'||!O){if(sp>=9){base='w';m=[0.95,0.95,0.94];}else{const a=SPAVG[S]||oak;m=a.map((v,j)=>v/oak[j]);}}
+  else if(k==='s'){base='w';m=rgb(O.stains[i][(LUMSP[sp]||[0,2])[1]]).map(v=>Math.min(1.25,v/255*1.08));}
+  else if(k==='p'){base='w';m=rgb(O.paints[i][2]).map(v=>v/255);}
+  else{base='w';m=rgb(O.panels[i][4]).map(v=>v/255);}
+  }
+  $('dtoneM').setAttribute('values',`${m[0].toFixed(3)} 0 0 0 0 0 ${m[1].toFixed(3)} 0 0 0 0 0 ${m[2].toFixed(3)} 0 0 0 0 0 1 0`);
+  if(base!==dBase){dBase=base;for(const im of document.querySelectorAll('img[data-t]'))im.src=thumb(+im.dataset.t);}}
 $('sp').innerHTML=SPECIES.map((s,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}"><i style="background-image:url(t/${s[0]}.jpg)"></i>${s[1]}</button>`).join('');
 
 // ---- finishes
@@ -248,11 +379,11 @@ function finBase(){const S=SPECIES[sp][1];if(!O||fin==='n')return sp>=9?`${S}, p
   if(k==='p')return `${O.paints[i][0]} (${O.paints[i][1]}) paint on ${S}`;
   const p=O.panels[i];return `${p[0]} ${p[2]}${p[3]?' ('+p[3]+')':''}, ${p[7]}`;}
 function info(){const d=DOORS[cur];
-  $('name').textContent=d[0];$('line').textContent=`Door ${num(cur)} · `+(d[1]===d[2]?d[1]:`${d[1]} · ${d[2]}`);
+  $('name').textContent=d[0];$('line').textContent=`Door ${dnum(cur)} · `+(d[1]===d[2]?d[1]:`${d[1]} · ${d[2]}`);
   $('sub').textContent='';$('showing').textContent='Currently showing: '+finName();
-  for(const x of $('doors').children)x.setAttribute('aria-pressed',+x.dataset.i===cur);
+  for(const x of document.querySelectorAll('.dc[data-i]'))x.setAttribute('aria-pressed',+x.dataset.i===cur);toneThumbs();mailLinks();
   for(const x of $('sp').children)x.setAttribute('aria-pressed',+x.dataset.i===sp);
-  $('dpick').querySelector('summary').textContent=`Door style: ${num(cur)} ${d[0]}`;
+
 }
 function hash(){if(!ready)return;if(PART==='options'){try{parent.postMessage({dc:'s',d:cur,sp,fin:fin+fx()},'*');}catch(e){}}const h=`door-${num(cur)}-${SLUG[sp]}`+(fin!=='n'?'-'+fin:'')+(ox()?'-o'+ox():'');try{if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h);}catch(e){}}
 
@@ -432,7 +563,8 @@ if(matchMedia('(prefers-reduced-motion: reduce)').matches)stopAuto();
 function setFin(f){fin=finOK(f)?f:'n';buildFin();info();hash();apply3D();}
 function setSpecies(i){sp=i;if(!finOK(fin))fin='n';buildFin();info();hash();apply3D();}
 function setDoor(i){cur=i;if(!finOK(fin))fin='n';plim=96;buildFin();info();hash();load3D(i);apply3D();}
-$('doors').onclick=e=>{const b=e.target.closest('button');if(!b)return;setDoor(+b.dataset.i);$('dpick').open=false;};
+$('doors').onclick=e=>{const b=e.target.closest('.dc');if(b)setDoor(+b.dataset.i);};
+$('picks').onclick=e=>{const b=e.target.closest('.dc');if(b)setDoor(+b.dataset.i);};
 $('sp').onclick=e=>{const b=e.target.closest('button');if(!b)return;setSpecies(+b.dataset.i);};
 let want=null;
 function setOX(x){const r=/^g([0-6])h([0-7])f([0-4])([bu])([lr])$/.exec(x);if(!r)return;gz=+r[1];hw=+r[2]-1;hwf=+r[3];mount=r[4];hinge=r[5];}
