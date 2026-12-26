@@ -89,7 +89,10 @@ details[open] summary::after{content:'Close'}
 .panel .opts button small{display:block;color:var(--mute);font-size:12px;font-weight:400}
 .panel .opts button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .panel .row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
-.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.cmp{display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:12px;margin-top:10px}
+#savBox{margin:0 0 18px}
+.cmp .rm{border:0;background:none;color:var(--mute);font-weight:500;min-height:32px;padding:4px}
+.cmp button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .cmp figure{margin:0;display:flex;flex-direction:column;gap:6px}
 .cmp .th{aspect-ratio:2/3;border-radius:6px;background:linear-gradient(180deg,#f3ece0,#e6dccb);overflow:hidden}
 .cmp img{width:100%;height:100%;object-fit:contain;filter:url(#dtone)}
@@ -253,6 +256,11 @@ h3.sub{font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:upperca
       <h2>Your door</h2>
       <p class="lede">Tap Change on any line to go back to that step.</p>
       <div class="sum" id="sum"></div>
+      <div id="savBox" hidden>
+        <h3 class="sub">Your saved doors (<span id="savN">0</span>)</h3>
+        <p class="note" style="margin:0 0 10px">Tap “Show in 3D” to try one with your wood, finish and hardware.</p>
+        <div class="cmp" id="sav"></div>
+      </div>
       <div id="hwOpts" hidden>
         <h3 class="sub">See the hardware on</h3>
         <div class="chips" id="hwm"></div>
@@ -342,12 +350,14 @@ $('dstyles').onclick=e=>{const b=e.target.closest('button');if(b)setStyleF(b.dat
 $('q').oninput=()=>{dlim=24;filt();};
 function favSync(){for(const x of document.querySelectorAll('.fav'))x.setAttribute('aria-pressed',FAV.includes(+x.dataset.fav));
   $('cmpBtn').textContent=`Compare saved (${FAV.length})`;const keep=dStyle;chips();dStyle=keep;filt();cmpDraw();try{localStorage.setItem('sgm-fav',JSON.stringify(FAV));}catch(e){}}
-function favToggle(i){const k=FAV.indexOf(i);if(k>=0)FAV.splice(k,1);else{FAV.push(i);if(FAV.length>12)FAV.shift();}favSync();}
+function favToggle(i){const k=FAV.indexOf(i);if(k>=0)FAV.splice(k,1);else{FAV.push(i);}favSync();}
 document.addEventListener('click',e=>{const f=e.target.closest('.fav');if(f){e.stopPropagation();e.preventDefault();favToggle(+f.dataset.fav);}},true);
 document.addEventListener('keydown',e=>{const f=e.target.closest&&e.target.closest('.fav');if(f&&(e.key==='Enter'||e.key===' ')){e.preventDefault();favToggle(+f.dataset.fav);}});
-function cmpDraw(){const L=FAV.slice(-3);$('cmpNote').textContent=L.length?(FAV.length>3?'Showing your last 3 saved doors.':'Same light, same angle, side by side.'):'Tap the heart on up to 3 doors to compare them here.';
-  $('cmp').innerHTML=L.map(i=>`<figure><div class="th"><img data-t="${i}" src="${thumb(i)}" alt="Door ${dnum(i)}, ${esc(DOORS[i][0])}"></div><b>${esc(DOORS[i][0])}</b><small>No. ${dnum(i)} · ${esc(DOORS[i][2])}</small><button type="button" data-show="${i}">Show in 3D</button></figure>`).join('');}
-$('cmp').onclick=e=>{const b=e.target.closest('[data-show]');if(b){setDoor(+b.dataset.show);autoNext();}};
+function cmpHTML(){return FAV.map(i=>`<figure><div class="th"><img data-t="${i}" src="${thumb(i)}" alt="Door ${dnum(i)}, ${esc(DOORS[i][0])}"></div><b>${esc(DOORS[i][0])}</b><small>No. ${dnum(i)} · ${esc(DOORS[i][2])}</small><button type="button" data-show="${i}"${i===cur?' aria-pressed="true"':''}>${i===cur?'Showing':'Show in 3D'}</button><button type="button" class="rm" data-rm="${i}" aria-label="Remove ${esc(DOORS[i][0])} from saved">Remove</button></figure>`).join('');}
+function cmpDraw(){const n=FAV.length;$('cmpNote').textContent=n?`${n} saved door${n>1?'s':''}, same light and angle, side by side.`:'Tap the heart on any door to save it here. Save as many as you like.';
+  $('cmp').innerHTML=cmpHTML();
+  if($('sav')){$('savBox').hidden=!n;$('savN').textContent=n;$('sav').innerHTML=cmpHTML();}}
+$('cmp').onclick=$('sav').onclick=e=>{const r=e.target.closest('[data-rm]');if(r){favToggle(+r.dataset.rm);return;}const b=e.target.closest('[data-show]');if(b){setDoor(+b.dataset.show);cmpDraw();}};
 const tog=(btn,pan,other,otherBtn)=>{const open=pan.hidden;pan.hidden=!open;btn.setAttribute('aria-expanded',open);if(open){other.hidden=true;otherBtn.setAttribute('aria-expanded','false');}};
 $('cmpBtn').onclick=()=>{cmpDraw();tog($('cmpBtn'),$('cmpP'),$('quiz'),$('helpBtn'));};
 $('helpBtn').onclick=()=>tog($('helpBtn'),$('quiz'),$('cmpP'),$('cmpBtn'));
@@ -446,6 +456,7 @@ function info(){const d=DOORS[cur];
   for(const x of document.querySelectorAll('.dc[data-i]'))x.setAttribute('aria-pressed',+x.dataset.i===cur);toneThumbs();mailLinks();
   for(const x of $('sp').children)x.setAttribute('aria-pressed',+x.dataset.i===sp);
   if(typeof stepsDraw==='function'&&$('steps').firstChild)stepsDraw();
+  if(typeof cmpDraw==='function')cmpDraw();
 
 }
 function hash(){if(!ready)return;if(PART==='options'){try{parent.postMessage({dc:'s',d:cur,sp,fin:fin+fx()},'*');}catch(e){}}const h=`door-${num(cur)}-${SLUG[sp]}`+(fin!=='n'?'-'+fin:'')+(ox()?'-o'+ox():'');try{if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h);}catch(e){}}
@@ -649,7 +660,7 @@ function go(n,scroll=true){clearTimeout(advT);if(!stepOK(n))n=nextOf(n);step=n;s
   stepsDraw();
   if(scroll){if(PART==='options'){try{parent.postMessage({dc:'top',y:Math.round($('steps').getBoundingClientRect().top+scrollY)},'*');}catch(e){}}
     else{const r=$('steps').getBoundingClientRect(),m=parseFloat(getComputedStyle($('steps')).scrollMarginTop)||0;if(r.top<m-2||r.top>innerHeight*0.5)$('steps').scrollIntoView({block:'start',behavior:'smooth'});}}}
-function autoNext(){clearTimeout(advT);const from=step;advT=setTimeout(()=>{if(step===from)go(nextOf(from));},550);}
+function autoNext(){/* picks stay on the step; the Next button moves on */}
 $('steps').onclick=e=>{const b=e.target.closest('button[data-s]');if(b&&!b.disabled)go(+b.dataset.s);};
 $('nxBtn').onclick=()=>go(nextOf(step));$('bkBtn').onclick=()=>go(prevOf(step));
 $('sum').onclick=e=>{const b=e.target.closest('[data-go]');if(b)go(+b.dataset.go);};
