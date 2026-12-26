@@ -126,6 +126,7 @@ details[open] summary::after{content:'Close'}
 .tiles button{border:2px solid transparent;background:none;border-radius:8px;padding:4px;font-size:13px;line-height:1.2;display:flex;flex-direction:column;gap:5px;align-items:center;text-align:center}
 .tiles i{display:block;width:100%;aspect-ratio:1;border-radius:5px;border:1px solid rgba(26,23,20,.22);background-size:cover;background-position:center}
 .tiles small{color:var(--mute);font-size:12px}
+.tiles i.panmix{background:conic-gradient(#e9e6df 0 25%,#6b5a48 0 50%,#2b2b2b 0 75%,#b9a58a 0)}
 .tiles button[aria-pressed=true]{border-color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .chips button{padding:7px 13px;border-radius:999px;font-size:14px;font-weight:500;border:1px solid var(--ink);background:var(--card);min-height:36px}
@@ -219,7 +220,7 @@ h3.sub{font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:upperca
     </div>
     <div class="step" id="st1" hidden>
       <h2>Pick a wood species</h2>
-      <p class="lede">Paint grade wood and HDF are for painted doors.</p>
+      <p class="lede" id="spLede">Paint grade wood and HDF are for painted doors.</p>
       <div class="tiles" id="sp"></div>
     </div>
     <div class="step" id="st2" hidden>
@@ -392,7 +393,8 @@ function toneThumbs(){let base='o',m=[1,1,1];if(tView==='g'){base='g';m=[0.86,0.
   }
   $('dtoneM').setAttribute('values',`${m[0].toFixed(3)} 0 0 0 0 0 ${m[1].toFixed(3)} 0 0 0 0 0 ${m[2].toFixed(3)} 0 0 0 0 0 1 0`);
   if(base!==dBase){dBase=base;for(const im of document.querySelectorAll('img[data-t]'))im.src=thumb(+im.dataset.t);}}
-$('sp').innerHTML=SPECIES.map((s,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}"><i style="background-image:url(t/${s[0]}.jpg)"></i>${s[1]}</button>`).join('');
+$('sp').innerHTML=SPECIES.map((s,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}"><i style="background-image:url(t/${s[0]}.jpg)"></i>${s[1]}</button>`).join('')+`<button type="button" data-i="pan" id="spPan" aria-pressed="false" hidden><i class="panmix"></i>Panel materials<small>TFL, laminate, acrylic</small></button>`;
+let panMode=false;
 
 // ---- finishes
 function finOK(f){if(f==='n')return true;if(!O)return false;const k=f[0],i=+f.slice(1);
@@ -407,7 +409,10 @@ function panelChip(p){
 function tile(f,on,chip,label,sub){return `<button type="button" data-f="${f}" aria-pressed="${on}" aria-label="${esc(label)}"><i style="${chip}"></i>${esc(label)}${sub?`<small>${esc(sub)}</small>`:''}</button>`;}
 function buildFin(){
   const box=$('fin'),slab=cur===0,paint=sp===9||sp===10,stain=!!LUMSP[sp];
-  $('panBox').hidden=!slab||!O;$('finMore').hidden=true;
+  if(!slab)panMode=false;else if(fin[0]==='m')panMode=true;
+  $('spPan').hidden=!slab;
+  $('spLede').textContent=slab?'Pick a wood to stain, paint grade to paint, or panel materials for a TFL, laminate or acrylic slab.':'Paint grade wood and HDF are for painted doors.';
+  $('panBox').hidden=!slab||!O||!panMode;$('finBox').hidden=panMode;$('finMore').hidden=true;
   if(!O){$('finTitle').textContent='Finish';box.innerHTML='';$('finNote').textContent='Loading finishes…';return;}
   let html='';
   $('finLede').textContent=paint?'Pick a paint color, or leave it primed.':stain?'Pick a stain, or keep it natural.':'';
@@ -454,7 +459,7 @@ function info(){const d=DOORS[cur];
   $('name').textContent=d[0];$('line').textContent=`Door ${dnum(cur)} · `+(d[1]===d[2]?d[1]:`${d[1]} · ${d[2]}`);
   $('sub').textContent='';$('showing').textContent='Currently showing: '+finName();
   for(const x of document.querySelectorAll('.dc[data-i]'))x.setAttribute('aria-pressed',+x.dataset.i===cur);toneThumbs();mailLinks();
-  for(const x of $('sp').children)x.setAttribute('aria-pressed',+x.dataset.i===sp);
+  for(const x of $('sp').children)x.setAttribute('aria-pressed',x.dataset.i==='pan'?panMode:!panMode&&+x.dataset.i===sp);
   if(typeof stepsDraw==='function'&&$('steps').firstChild)stepsDraw();
   if(typeof cmpDraw==='function')cmpDraw();
 
@@ -635,7 +640,7 @@ if(matchMedia('(prefers-reduced-motion: reduce)').matches)stopAuto();
 
 // ---- state changes
 function setFin(f){fin=finOK(f)?f:'n';buildFin();info();hash();apply3D();}
-function setSpecies(i){sp=i;if(!finOK(fin))fin='n';buildFin();info();hash();apply3D();}
+function setSpecies(i){if(i==='pan'){panMode=true;}else{panMode=false;sp=+i;if(fin[0]==='m')fin='n';}if(!finOK(fin))fin='n';buildFin();info();hash();apply3D();}
 function setDoor(i){cur=i;if(!finOK(fin))fin='n';plim=96;buildFin();info();hash();load3D(i);apply3D();}
 // ---- steps: one section at a time; picking an option moves on to the next step
 const STEPS=[['Door style','Door'],['Wood species','Wood'],['Finish','Finish'],['Glaze','Glaze'],['Hardware','Hardware'],['Hardware finish','Hw finish'],['Review','Review']];
@@ -644,7 +649,7 @@ const stepOK=n=>n===3?gzOK():n===5?hw>=0:true;
 const nextOf=n=>{for(let k=n+1;k<STEPS.length;k++)if(stepOK(k))return k;return n;};
 const prevOf=n=>{for(let k=n-1;k>=0;k--)if(stepOK(k))return k;return n;};
 function finShort(){if(!O||fin==='n')return sp>=9?'Primed':'Natural';const k=fin[0],i=+fin.slice(1);return k==='s'?O.stains[i][0]:k==='p'?O.paints[i][0]:O.panels[i][2];}
-function stepVal(n){switch(n){case 0:return DOORS[cur][0];case 1:return SPECIES[sp][1];case 2:return finShort();case 3:return gzOK()?GLZ[gz][0]:'Not for this door';
+function stepVal(n){switch(n){case 0:return DOORS[cur][0];case 1:return panMode?'Panel materials':SPECIES[sp][1];case 2:return panMode&&fin[0]!=='m'?'Pick a panel':finShort();case 3:return gzOK()?GLZ[gz][0]:'Not for this door';
   case 4:return hw>=0?HW[hw][0]:'None';case 5:return hw>=0?HWF[hwf][0]:'—';default:return '';}}
 function stepsDraw(){
   $('steps').innerHTML=STEPS.map(([t],n)=>{const ok=stepOK(n),cls=(seen.has(n)&&n!==step&&ok?'done':'')+(ok?'':' off');
@@ -666,7 +671,7 @@ $('nxBtn').onclick=()=>go(nextOf(step));$('bkBtn').onclick=()=>go(prevOf(step));
 $('sum').onclick=e=>{const b=e.target.closest('[data-go]');if(b)go(+b.dataset.go);};
 $('doors').onclick=e=>{const b=e.target.closest('.dc');if(b){setDoor(+b.dataset.i);autoNext();}};
 $('picks').onclick=e=>{const b=e.target.closest('.dc');if(b){setDoor(+b.dataset.i);autoNext();}};
-$('sp').onclick=e=>{const b=e.target.closest('button');if(!b)return;setSpecies(+b.dataset.i);autoNext();};
+$('sp').onclick=e=>{const b=e.target.closest('button');if(!b)return;setSpecies(b.dataset.i==='pan'?'pan':+b.dataset.i);autoNext();};
 let want=null;
 function setOX(x){const r=/^g([0-6])h([0-7])f([0-4])([bu])([lr])$/.exec(x);if(!r)return;gz=+r[1];hw=+r[2]-1;hwf=+r[3];mount=r[4];hinge=r[5];}
 function fromHash(){const m=/^#door-(\d{3})(?:-([a-z0-9-]+?))?(?:-([spm]\d+))?(?:-g([0-6])-d([0-3]))?(?:-o(g[0-6]h[0-7]f[0-4][bu][lr]))?$/.exec(location.hash);if(!m)return false;gz=+(m[4]||0);ds=0;if(m[6])setOX(m[6]);
