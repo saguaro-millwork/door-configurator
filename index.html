@@ -98,7 +98,7 @@ details[open] summary::after{content:'Close'}
 @media(max-width:860px){.dpk .dgrid{grid-template-columns:repeat(3,minmax(0,1fr));max-height:none}}
 .picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 @media(max-width:520px){.dpk .picks{gap:6px}.dpk .picks .dc{padding:4px 4px 6px}.dpk .picks .dc b{font-size:12px}.dpk .picks .dc small{font-size:10.5px}.dpk .picks .fav{width:26px;height:26px;top:6px;right:6px}.dpk .picks .fav svg{width:14px;height:14px}}
-.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;max-height:560px;overflow-y:auto;padding:2px 2px 6px;scroll-behavior:smooth}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;padding:2px 2px 6px}
 .dc{position:relative;display:flex;flex-direction:column;gap:2px;text-align:left;padding:6px 6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font:inherit;color:inherit;min-height:44px}
 .dc:hover{border-color:var(--acc2)}
 .dc:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
@@ -135,6 +135,41 @@ details[open] summary::after{content:'Close'}
 .cta a.dark{background:var(--ink);color:var(--bg)}
 .cta a.line{border:1px solid var(--ink);color:var(--ink)}
 .emails{font-size:13px;color:var(--mute);margin:8px 0 0}
+.steps{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;scroll-margin-top:12px}
+.steps::before{content:'';position:absolute;left:7%;right:7%;top:23px;height:2px;background:var(--line)}
+.steps button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px 4px;border:0;background:none;border-radius:8px;text-align:center;min-height:44px;cursor:pointer}
+.steps button:hover:not(:disabled) .n{border-color:var(--ink)}
+.steps .n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:600 14px 'Work Sans',system-ui,sans-serif;border:2px solid var(--line);background:var(--card);color:var(--mute)}
+.steps .t{font-size:12.5px;font-weight:600;line-height:1.15}
+.steps small{font-size:11px;color:var(--mute);line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.steps .done .n{background:var(--acc);border-color:var(--acc);color:#fff}
+.steps [aria-current=step] .n{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.steps [aria-current=step] .t{color:var(--ink)}
+.steps .off{opacity:.38;cursor:default}
+.stepnow{display:none;margin:-14px 0 0;font-size:15px;color:var(--mute)}.stepnow b{color:var(--ink)}
+@media(max-width:600px){.steps .t,.steps small{display:none}.steps::before{top:23px}.stepnow{display:block}}
+@media(max-width:860px){.steps{scroll-margin-top:calc(46vh + 8px)}}
+.step h2{font-size:24px;margin:0 0 4px}
+.lede{margin:0 0 14px;color:var(--mute);font-size:14.5px}
+.step .lede:empty{display:none}
+.snav{display:flex;justify-content:space-between;gap:10px;margin-top:-6px;padding-top:16px;border-top:1px solid var(--line)}
+.snav button{min-height:46px;padding:0 20px;border-radius:999px;font:600 15px 'Work Sans',system-ui,sans-serif}
+.snav .bk{border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.snav .nx{border:0;background:var(--ink);color:var(--bg)}
+.sum{border:1px solid var(--line);border-radius:10px;background:var(--card);margin:0 0 18px}
+.sum .row{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 14px;border-top:1px solid var(--line)}
+.sum .row:first-child{border-top:0}
+.sum span{color:var(--mute);font-size:14px}.sum b{font-weight:600;font-size:15px}
+.sum button{border:0;background:none;color:var(--acc2);font:600 14px 'Work Sans',system-ui,sans-serif;padding:8px 4px;min-height:40px}
+@media(max-width:520px){.sum .row{grid-template-columns:minmax(0,1fr) auto}.sum span{grid-column:1/-1;margin-bottom:-8px;font-size:12.5px}}
+h3.sub{font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--acc2);margin:0 0 8px}
+#hwOpts{margin:0 0 16px}
+#st6 #showing{display:none}
+.dtools{margin-top:16px!important}
+.picks{gap:10px}
+.browse{display:flex;width:100%;justify-content:space-between;align-items:center;margin:18px 0 0;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:600 15px 'Work Sans',system-ui,sans-serif;color:var(--ink);min-height:50px}
+.browse .cv{transition:transform .2s}.browse[aria-expanded=true] .cv{transform:rotate(180deg)}
+#browse{margin-top:14px}
 </style>
   <aside>
     <div>
@@ -142,9 +177,12 @@ details[open] summary::after{content:'Close'}
       <h1 id="name">Agave</h1>
       <p id="sub"></p>
     </div>
+    <nav class="steps" id="steps" aria-label="Design your door, step by step"></nav>
+    <p class="stepnow" id="stepNow" aria-live="polite"></p>
+    <div class="step" id="st0">
     <section class="dpk" id="dpick" aria-labelledby="dpkT">
       <h2 id="dpkT">Pick a door style</h2>
-      <p class="lede">Tap any door to see it on the 3D view. Profile view lights every door from the side so the edges and panels are easy to compare; switch to “In my finish” to see them in the wood and color you pick.</p>
+      <p class="lede">Tap a door to see it in 3D. Not sure? Try “Help me choose”.</p>
       <h3>Our picks · The Saguaro Collection</h3>
       <div class="picks" id="picks"></div>
       <div class="dtools"><button type="button" class="go" id="helpBtn" aria-expanded="false" aria-controls="quiz">Help me choose</button><button type="button" id="cmpBtn" aria-expanded="false" aria-controls="cmpP">Compare saved (0)</button></div>
@@ -164,38 +202,29 @@ details[open] summary::after{content:'Close'}
         <p class="note" style="margin:0" id="cmpNote">Tap the heart on up to 3 doors to compare them here.</p>
         <div class="cmp" id="cmp"></div>
       </div>
-      <h3 id="browseH">Browse all 110 doors</h3>
+      <button type="button" class="browse" id="browseBtn" aria-expanded="false" aria-controls="browse"><span id="browseH">Browse all 110 doors</span><span class="cv" aria-hidden="true">▾</span></button>
+      <div id="browse" hidden>
       <div class="chips" id="tview" role="group" aria-label="How the door pictures are shown"><button type="button" data-v="g" aria-pressed="true">Profile view</button><button type="button" data-v="f" aria-pressed="false">In my finish</button></div>
       <div class="chips" id="dstyles" role="group" aria-label="Filter doors by style"></div>
       <input id="q" class="in" type="search" placeholder="Search by name or number" aria-label="Search doors">
       <div class="dgrid" id="doors"></div>
       <p id="none" hidden>No doors match.</p>
+      <button type="button" class="more" id="dMore" hidden>Show more doors</button>
+      </div>
       <svg width="0" height="0" aria-hidden="true" style="position:absolute"><filter id="dtone" color-interpolation-filters="sRGB"><feColorMatrix id="dtoneM" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter></svg>
     </section>
-    <div>
-      <h2>Wood species</h2>
+    </div>
+    <div class="step" id="st1" hidden>
+      <h2>Pick a wood species</h2>
+      <p class="lede">Paint grade wood and HDF are for painted doors.</p>
       <div class="tiles" id="sp"></div>
     </div>
+    <div class="step" id="st2" hidden>
     <div id="finBox">
       <h2 id="finTitle">Stain</h2>
+      <p class="lede" id="finLede">Pick a stain, or keep it natural.</p>
       <div class="tiles" id="fin"></div>
       <p class="note" id="finNote"></p>
-    </div>
-    <div id="gzBox" hidden>
-      <h2>Glaze</h2>
-      <div class="chips" id="gz"></div>
-    </div>
-    <div id="hwBox">
-      <h2>Hardware</h2>
-      <p class="note" style="margin:0 0 10px">Amerock pulls and knobs. Shown where we'd install them.</p>
-      <div class="chips" id="hw"></div>
-      <div id="hwOpts" hidden>
-        <h2 style="margin-top:14px;font-size:17px">Finish</h2>
-        <div class="chips" id="hwf"></div>
-        <h2 style="margin-top:14px;font-size:17px">Placement</h2>
-        <div class="chips" id="hwm"></div>
-        <div class="chips" id="hwh"></div>
-      </div>
     </div>
     <div id="panBox" hidden>
       <h2 id="panTitle">Panel materials</h2>
@@ -205,7 +234,31 @@ details[open] summary::after{content:'Close'}
       <div class="tiles" id="pan"></div>
       <button type="button" class="more" id="finMore" hidden>Show more</button>
     </div>
-    <div>
+    </div>
+    <div class="step" id="st3" hidden>
+      <h2>Pick a glaze</h2>
+      <p class="lede">A glaze settles into the corners and profiles of the door. Optional.</p>
+      <div class="chips" id="gz"></div>
+    </div>
+    <div class="step" id="st4" hidden>
+      <h2>Pick hardware</h2>
+      <p class="lede">Amerock pulls and knobs, shown where we'd install them.</p>
+      <div class="chips" id="hw"></div>
+    </div>
+    <div class="step" id="st5" hidden>
+      <h2>Pick a hardware finish</h2>
+      <div class="chips" id="hwf"></div>
+    </div>
+    <div class="step" id="st6" hidden>
+      <h2>Your door</h2>
+      <p class="lede">Tap Change on any line to go back to that step.</p>
+      <div class="sum" id="sum"></div>
+      <div id="hwOpts" hidden>
+        <h3 class="sub">See the hardware on</h3>
+        <div class="chips" id="hwm"></div>
+        <div class="chips" id="hwh"></div>
+      </div>
+      <div>
       <p id="showing"></p>
       <p class="note">Colors on screen are approximate.</p>
       <div class="cta">
@@ -223,7 +276,9 @@ details[open] summary::after{content:'Close'}
       </div>
       <p class="note" style="margin-top:12px">Distressing (light, moderate or heavy) is also available. Ask us about it.</p>
       <p class="emails">Or email info@saguaroz.com · 480-851-6722</p>
+      </div>
     </div>
+    <div class="snav" id="snav"><button type="button" class="bk" id="bkBtn">← Back</button><button type="button" class="nx" id="nxBtn">Next</button></div>
   </aside>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -257,7 +312,7 @@ const ox=()=>{const g=gzOK()?gz:0;return g||hw>=0||mount!=='b'||hinge!=='l'?`g${
 const fx=()=>ox()?'~'+ox():'';
 
 // ---- door list
-const COLL=[0,1,2,3,4,5,6,109],PICKS=[[0,'Slab'],[1,'Slim Shaker'],[2,'Shaker'],[3,'Raised panel'],[4,'Mitered recessed'],[5,'Beaded'],[6,'Glass'],[109,'Reeded']];
+const COLL=[0,1,2,3,4,5,6,109],PICKS=[[0,'Slab'],[1,'Slim Shaker'],[2,'Shaker'],[3,'Raised panel'],[4,'Recessed'],[5,'Beaded'],[6,'Glass'],[109,'Reeded']];
 const SPAVG={Alder:[212,147,85],Knotty_Alder:[198,128,64],Cherry:[190,109,52],Hickory:[211,153,96],Maple:[238,201,153],Red_Oak:[223,145,80],White_Oak_Plain_Sawn:[212,161,104],White_Oak_Rift_Cut:[214,161,104],Walnut:[99,61,41]};
 let dBase='g',dStyle='',tView='g';
 const thumb=i=>`dthumbs/${dBase}/${num(i)}.webp`;
@@ -269,16 +324,22 @@ let FAV=[],MATCH=[];try{FAV=JSON.parse(localStorage.getItem('sgm-fav')||'[]').fi
 function chips(){$('dstyles').innerHTML=(MATCH.length?chip('match','My matches',MATCH.length):'')+chip('','All',DOORS.length)+chip('fav','Saved',FAV.length)+styles.map(t=>chip(t,t,DOORS.filter(d=>d[2]===t).length)).join('');}
 chips();
 $('doors').innerHTML=DORD.map(i=>card(i)).join('');
+let dlim=24;
 function filt(){const q=$('q').value.trim().toLowerCase();let n=0;
   for(const b of $('doors').children){const i=+b.dataset.i,d=DOORS[i];const ok=(!dStyle||(dStyle==='coll'?COLL.includes(i):dStyle==='fav'?FAV.includes(i):dStyle==='match'?MATCH.includes(i):d[2]===dStyle))&&(!q||d[0].toLowerCase().includes(q)||dnum(i).includes(q)||d[2].toLowerCase().includes(q));b.hidden=!ok;n+=ok;}
   for(const b of $('dstyles').children)b.setAttribute('aria-pressed',b.dataset.v===dStyle);
   if(dStyle==='match'){const by=new Map(MATCH.map((i,k)=>[i,k]));[...$('doors').children].sort((a,b)=>(by.get(+a.dataset.i)??999)-(by.get(+b.dataset.i)??999)||DPOS[+a.dataset.i]-DPOS[+b.dataset.i]).forEach(x=>$('doors').appendChild(x));}
   else [...$('doors').children].sort((a,b)=>DPOS[+a.dataset.i]-DPOS[+b.dataset.i]).forEach(x=>$('doors').appendChild(x));
   $('browseH').textContent=dStyle==='match'?'Your best matches':dStyle==='fav'?'Your saved doors':'Browse all 110 doors';
+  {let k=0;for(const b of $('doors').children){if(b.hidden)continue;if(++k>dlim)b.hidden=true;}}
+  $('dMore').hidden=n<=dlim;$('dMore').textContent=`Show more doors (${n-dlim} more)`;
   $('none').hidden=n>0;}
-function setStyleF(v){dStyle=v;filt();$('doors').scrollTop=0;}
+function setStyleF(v){dStyle=v;dlim=24;filt();}
+function browseOpen(on){$('browse').hidden=!on;$('browseBtn').setAttribute('aria-expanded',on);}
+$('browseBtn').onclick=()=>browseOpen($('browse').hidden);
+$('dMore').onclick=()=>{dlim+=24;filt();};
 $('dstyles').onclick=e=>{const b=e.target.closest('button');if(b)setStyleF(b.dataset.v);};
-$('q').oninput=filt;
+$('q').oninput=()=>{dlim=24;filt();};
 function favSync(){for(const x of document.querySelectorAll('.fav'))x.setAttribute('aria-pressed',FAV.includes(+x.dataset.fav));
   $('cmpBtn').textContent=`Compare saved (${FAV.length})`;const keep=dStyle;chips();dStyle=keep;filt();cmpDraw();try{localStorage.setItem('sgm-fav',JSON.stringify(FAV));}catch(e){}}
 function favToggle(i){const k=FAV.indexOf(i);if(k>=0)FAV.splice(k,1);else{FAV.push(i);if(FAV.length>12)FAV.shift();}favSync();}
@@ -286,7 +347,7 @@ document.addEventListener('click',e=>{const f=e.target.closest('.fav');if(f){e.s
 document.addEventListener('keydown',e=>{const f=e.target.closest&&e.target.closest('.fav');if(f&&(e.key==='Enter'||e.key===' ')){e.preventDefault();favToggle(+f.dataset.fav);}});
 function cmpDraw(){const L=FAV.slice(-3);$('cmpNote').textContent=L.length?(FAV.length>3?'Showing your last 3 saved doors.':'Same light, same angle, side by side.'):'Tap the heart on up to 3 doors to compare them here.';
   $('cmp').innerHTML=L.map(i=>`<figure><div class="th"><img data-t="${i}" src="${thumb(i)}" alt="Door ${dnum(i)}, ${esc(DOORS[i][0])}"></div><b>${esc(DOORS[i][0])}</b><small>No. ${dnum(i)} · ${esc(DOORS[i][2])}</small><button type="button" data-show="${i}">Show in 3D</button></figure>`).join('');}
-$('cmp').onclick=e=>{const b=e.target.closest('[data-show]');if(b)setDoor(+b.dataset.show);};
+$('cmp').onclick=e=>{const b=e.target.closest('[data-show]');if(b){setDoor(+b.dataset.show);autoNext();}};
 const tog=(btn,pan,other,otherBtn)=>{const open=pan.hidden;pan.hidden=!open;btn.setAttribute('aria-expanded',open);if(open){other.hidden=true;otherBtn.setAttribute('aria-expanded','false');}};
 $('cmpBtn').onclick=()=>{cmpDraw();tog($('cmpBtn'),$('cmpP'),$('quiz'),$('helpBtn'));};
 $('helpBtn').onclick=()=>tog($('helpBtn'),$('quiz'),$('cmpP'),$('cmpBtn'));
@@ -300,7 +361,7 @@ $('quizGo').onclick=()=>{const want=+QA.detail,sty=VIBE[QA.vibe];
   {const all=DORD.filter(i=>sc(i)<1e9).sort((a,b)=>sc(a)-sc(b)),seen=new Set(),first=[],rest=[];for(const i of all){const k=DOORS[i][2];(seen.has(k)?rest:first).push(i);seen.add(k);}MATCH=[...first.slice(0,3),...all.filter(i=>!first.slice(0,3).includes(i))].slice(0,6);}
   if(QA.look==='paint'&&sp<9){setSpecies(9);setFin('p1');}else if(QA.look==='wood'&&sp>=9){setSpecies(6);}
   if(QA.look!=='any'){tView='f';for(const x of $('tview').children)x.setAttribute('aria-pressed',x.dataset.v==='f');}
-  chips();setStyleF('match');toneThumbs();$('quiz').hidden=true;$('helpBtn').setAttribute('aria-expanded','false');if(MATCH.length)setDoor(MATCH[0]);$('browseH').scrollIntoView({block:'start',behavior:'smooth'});};
+  chips();setStyleF('match');toneThumbs();$('quiz').hidden=true;$('helpBtn').setAttribute('aria-expanded','false');if(MATCH.length)setDoor(MATCH[0]);browseOpen(true);};
 favSync();
 $('tview').onclick=e=>{const b=e.target.closest('button');if(!b)return;tView=b.dataset.v;for(const x of $('tview').children)x.setAttribute('aria-pressed',x===b);toneThumbs();};
 // thumbnails follow the wood and finish: oak renders scaled to the species, or the white grain render multiplied by the stain/paint colour (as the 3D view does)
@@ -339,6 +400,7 @@ function buildFin(){
   $('panBox').hidden=!slab||!O;$('finMore').hidden=true;
   if(!O){$('finTitle').textContent='Finish';box.innerHTML='';$('finNote').textContent='Loading finishes…';return;}
   let html='';
+  $('finLede').textContent=paint?'Pick a paint color, or leave it primed.':stain?'Pick a stain, or keep it natural.':'';
   if(paint){$('finTitle').textContent='Paint color';
     html+=tile('n',fin==='n',`background-image:url(t/${SPECIES[sp][0]}.jpg)`,'Primed','No paint');
     html+=O.paints.map((p,i)=>({p,i})).sort((a,b)=>lum(b.p[2])-lum(a.p[2])).map(({p,i})=>tile('p'+i,fin==='p'+i,`background-color:${hex(p[2])};background-image:url(${lumUrl(6)});background-blend-mode:multiply`,p[0],p[1])).join('');}
@@ -356,7 +418,6 @@ function buildFin(){
     $('finMore').hidden=list.length<=plim;}
   box.innerHTML=html;
   $('finNote').textContent=!stain&&!paint?'This species is offered in a natural finish.':'';
-  $('gzBox').hidden=!gzOK();
   const chips=(id,arr,on,key)=>{$(id).innerHTML=arr.map(([v,l])=>`<button type="button" data-${key}="${v}" aria-pressed="${v===on}">${esc(l)}</button>`).join('');};
   chips('hw',[[-1,'None'],...HW.map((h,i)=>[i,h[0]])],hw,'v');
   $('hwOpts').hidden=hw<0;
@@ -365,12 +426,12 @@ function buildFin(){
   chips('hwh',[['l','Hinged left'],['r','Hinged right']],hinge,'v');
   $('gz').innerHTML=GLZ.map((g,i)=>`<button type="button" data-g="${i}" aria-pressed="${i===gz}">${esc(g[0])}</button>`).join('');
 }
-const hwClick=f=>e=>{const b=e.target.closest('button');if(!b)return;f(b.dataset.v);buildFin();info();hash();placeHW();};
-$('hw').onclick=hwClick(v=>hw=+v);$('hwf').onclick=hwClick(v=>hwf=+v);$('hwm').onclick=hwClick(v=>mount=v);$('hwh').onclick=hwClick(v=>hinge=v);
-$('gz').onclick=e=>{const b=e.target.closest('button');if(!b)return;gz=+b.dataset.g;buildFin();info();hash();apply3D();};
+const hwClick=f=>e=>{const b=e.target.closest('button');if(!b)return;f(b.dataset.v);buildFin();info();hash();if(typeof placeHW==='function')placeHW();};
+$('hw').onclick=e=>{hwClick(v=>hw=+v)(e);if(e.target.closest('button'))autoNext();};$('hwf').onclick=e=>{hwClick(v=>hwf=+v)(e);if(e.target.closest('button'))autoNext();};$('hwm').onclick=hwClick(v=>mount=v);$('hwh').onclick=hwClick(v=>hinge=v);
+$('gz').onclick=e=>{const b=e.target.closest('button');if(!b)return;gz=+b.dataset.g;buildFin();info();hash();apply3D();autoNext();};
 
 function lum(h){const n=parseInt(String(h).slice(1),16)||0;return .299*(n>>16)+.587*((n>>8)&255)+.114*(n&255);}
-$('fin').onclick=$('pan').onclick=e=>{const b=e.target.closest('button');if(!b)return;setFin(b.dataset.f);};
+$('fin').onclick=$('pan').onclick=e=>{const b=e.target.closest('button');if(!b)return;setFin(b.dataset.f);autoNext();};
 $('pbrand').onclick=e=>{const b=e.target.closest('button');if(!b)return;pb=b.dataset.b;plim=96;buildFin();};
 $('pq').oninput=()=>{plim=96;buildFin();};
 $('finMore').onclick=()=>{plim+=96;buildFin();};
@@ -384,6 +445,7 @@ function info(){const d=DOORS[cur];
   $('sub').textContent='';$('showing').textContent='Currently showing: '+finName();
   for(const x of document.querySelectorAll('.dc[data-i]'))x.setAttribute('aria-pressed',+x.dataset.i===cur);toneThumbs();mailLinks();
   for(const x of $('sp').children)x.setAttribute('aria-pressed',+x.dataset.i===sp);
+  if(typeof stepsDraw==='function'&&$('steps').firstChild)stepsDraw();
 
 }
 function hash(){if(!ready)return;if(PART==='options'){try{parent.postMessage({dc:'s',d:cur,sp,fin:fin+fx()},'*');}catch(e){}}const h=`door-${num(cur)}-${SLUG[sp]}`+(fin!=='n'?'-'+fin:'')+(ox()?'-o'+ox():'');try{if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h);}catch(e){}}
@@ -564,9 +626,36 @@ if(matchMedia('(prefers-reduced-motion: reduce)').matches)stopAuto();
 function setFin(f){fin=finOK(f)?f:'n';buildFin();info();hash();apply3D();}
 function setSpecies(i){sp=i;if(!finOK(fin))fin='n';buildFin();info();hash();apply3D();}
 function setDoor(i){cur=i;if(!finOK(fin))fin='n';plim=96;buildFin();info();hash();load3D(i);apply3D();}
-$('doors').onclick=e=>{const b=e.target.closest('.dc');if(b)setDoor(+b.dataset.i);};
-$('picks').onclick=e=>{const b=e.target.closest('.dc');if(b)setDoor(+b.dataset.i);};
-$('sp').onclick=e=>{const b=e.target.closest('button');if(!b)return;setSpecies(+b.dataset.i);};
+// ---- steps: one section at a time; picking an option moves on to the next step
+const STEPS=[['Door style','Door'],['Wood species','Wood'],['Finish','Finish'],['Glaze','Glaze'],['Hardware','Hardware'],['Hardware finish','Hw finish'],['Review','Review']];
+let step=0,seen=new Set([0]),advT=0;
+const stepOK=n=>n===3?gzOK():n===5?hw>=0:true;
+const nextOf=n=>{for(let k=n+1;k<STEPS.length;k++)if(stepOK(k))return k;return n;};
+const prevOf=n=>{for(let k=n-1;k>=0;k--)if(stepOK(k))return k;return n;};
+function finShort(){if(!O||fin==='n')return sp>=9?'Primed':'Natural';const k=fin[0],i=+fin.slice(1);return k==='s'?O.stains[i][0]:k==='p'?O.paints[i][0]:O.panels[i][2];}
+function stepVal(n){switch(n){case 0:return DOORS[cur][0];case 1:return SPECIES[sp][1];case 2:return finShort();case 3:return gzOK()?GLZ[gz][0]:'Not for this door';
+  case 4:return hw>=0?HW[hw][0]:'None';case 5:return hw>=0?HWF[hwf][0]:'—';default:return '';}}
+function stepsDraw(){
+  $('steps').innerHTML=STEPS.map(([t],n)=>{const ok=stepOK(n),cls=(seen.has(n)&&n!==step&&ok?'done':'')+(ok?'':' off');
+    return `<button type="button" data-s="${n}" class="${cls}" ${n===step?'aria-current="step"':''} ${ok?'':'disabled'} aria-label="Step ${n+1}: ${esc(t)}${ok&&n<6?', '+esc(stepVal(n)):''}"><span class="n">${seen.has(n)&&n!==step&&ok?'✓':n+1}</span><span class="t">${esc(t)}</span><small>${n<6&&ok?esc(stepVal(n)):'&nbsp;'}</small></button>`;}).join('');
+  const shown=STEPS.map((x,n)=>n).filter(stepOK),pos=shown.indexOf(step)+1;
+  $('stepNow').innerHTML=`<b>Step ${pos} of ${shown.length}</b> · ${esc(STEPS[step][0])}`;
+  const nx=nextOf(step);$('nxBtn').hidden=step===6;$('nxBtn').textContent=nx===6?'Review my door →':`Next: ${STEPS[nx][0]} →`;
+  $('bkBtn').style.visibility=step===0?'hidden':'visible';
+  if(step===6)sumDraw();}
+function sumDraw(){$('sum').innerHTML=[0,1,2,3,4,5].filter(stepOK).map(n=>`<div class="row"><span>${esc(STEPS[n][0])}</span><b>${esc(n===0?`${DOORS[cur][0]} · No. ${dnum(cur)}`:n===2?finBase():stepVal(n))}</b><button type="button" data-go="${n}">Change</button></div>`).join('');}
+function go(n,scroll=true){clearTimeout(advT);if(!stepOK(n))n=nextOf(n);step=n;seen.add(n);
+  for(let k=0;k<STEPS.length;k++)$('st'+k).hidden=k!==n;
+  stepsDraw();
+  if(scroll){if(PART==='options'){try{parent.postMessage({dc:'top',y:Math.round($('steps').getBoundingClientRect().top+scrollY)},'*');}catch(e){}}
+    else{const r=$('steps').getBoundingClientRect(),m=parseFloat(getComputedStyle($('steps')).scrollMarginTop)||0;if(r.top<m-2||r.top>innerHeight*0.5)$('steps').scrollIntoView({block:'start',behavior:'smooth'});}}}
+function autoNext(){clearTimeout(advT);const from=step;advT=setTimeout(()=>{if(step===from)go(nextOf(from));},550);}
+$('steps').onclick=e=>{const b=e.target.closest('button[data-s]');if(b&&!b.disabled)go(+b.dataset.s);};
+$('nxBtn').onclick=()=>go(nextOf(step));$('bkBtn').onclick=()=>go(prevOf(step));
+$('sum').onclick=e=>{const b=e.target.closest('[data-go]');if(b)go(+b.dataset.go);};
+$('doors').onclick=e=>{const b=e.target.closest('.dc');if(b){setDoor(+b.dataset.i);autoNext();}};
+$('picks').onclick=e=>{const b=e.target.closest('.dc');if(b){setDoor(+b.dataset.i);autoNext();}};
+$('sp').onclick=e=>{const b=e.target.closest('button');if(!b)return;setSpecies(+b.dataset.i);autoNext();};
 let want=null;
 function setOX(x){const r=/^g([0-6])h([0-7])f([0-4])([bu])([lr])$/.exec(x);if(!r)return;gz=+r[1];hw=+r[2]-1;hwf=+r[3];mount=r[4];hinge=r[5];}
 function fromHash(){const m=/^#door-(\d{3})(?:-([a-z0-9-]+?))?(?:-([spm]\d+))?(?:-g([0-6])-d([0-3]))?(?:-o(g[0-6]h[0-7]f[0-4][bu][lr]))?$/.exec(location.hash);if(!m)return false;gz=+(m[4]||0);ds=0;if(m[6])setOX(m[6]);
@@ -580,7 +669,7 @@ if(PART==='viewer'){
   addEventListener('message',e=>{const m=e.data;if(!m||m.dc!=='set'||!Number.isInteger(m.d)||!Number.isInteger(m.sp)||typeof m.fin!=='string'||!/^(n|[spm]\d+)(~g[0-6]d[0-3]|~g[0-6]h[0-7]f[0-4][bu][lr])?$/.test(m.fin))return;
     if(m.d<0||m.d>=DOORS.length||m.sp<0||m.sp>=SPECIES.length)return;
     const [f0,x0]=m.fin.split('~');gz=x0?+x0[1]:0;ds=0;hw=-1;hwf=0;mount='b';hinge='l';if(x0&&x0.length>4)setOX(x0);sp=m.sp;want=f0;fin=finOK(f0)?f0:'n';
-    if(m.d!==cur)setDoor(m.d);else{buildFin();info();apply3D();placeHW();}});
+    if(m.d!==cur)setDoor(m.d);else{buildFin();info();apply3D();if(typeof placeHW==='function')placeHW();}});
 }
 if(EMB&&PART!=='viewer'){
   const main=document.querySelector('main');
@@ -601,8 +690,9 @@ if(EMB&&!PART){
   addEventListener('message',e=>{const d=e.data;if(!d||d.dc!=='v'||typeof d.top!=='number'||typeof d.vh!=='number')return;view={top:d.top,vh:d.vh};place();});
   addEventListener('resize',place);place();
 }
-if(!fromHash())setDoor(0);
+const fromLink=fromHash();if(!fromLink)setDoor(0);
 ready=true;hash();
+if(fromLink){for(let k=0;k<7;k++)seen.add(k);go(6,false);}else go(0,false);
 }
 </script>
 </body>
