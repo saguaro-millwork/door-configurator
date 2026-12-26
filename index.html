@@ -160,6 +160,10 @@ details[open] summary::after{content:'Close'}
 .snav button{min-height:46px;padding:0 20px;border-radius:999px;font:600 15px 'Work Sans',system-ui,sans-serif}
 .snav .bk{border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .snav .nx{border:0;background:var(--ink);color:var(--bg)}
+.snav{flex-wrap:wrap;align-items:center}
+.snav .so{border:0;background:none;color:var(--mute);padding:0 10px;text-decoration:underline;text-underline-offset:3px;font-weight:500}
+.snav .so:hover{color:var(--ink)}
+@media(max-width:520px){.snav .so{order:3;width:100%;min-height:40px}}
 .sum{border:1px solid var(--line);border-radius:10px;background:var(--card);margin:0 0 18px}
 .sum .row{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 14px;border-top:1px solid var(--line)}
 .sum .row:first-child{border-top:0}
@@ -287,7 +291,7 @@ h3.sub{font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:upperca
       <p class="emails">Or email info@saguaroz.com · 480-851-6722</p>
       </div>
     </div>
-    <div class="snav" id="snav"><button type="button" class="bk" id="bkBtn">← Back</button><button type="button" class="nx" id="nxBtn">Next</button></div>
+    <div class="snav" id="snav"><button type="button" class="bk" id="bkBtn">← Back</button><button type="button" class="so" id="soBtn">↺ Start over</button><button type="button" class="nx" id="nxBtn">Next</button></div>
   </aside>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -658,6 +662,7 @@ function stepsDraw(){
   $('stepNow').innerHTML=`<b>Step ${pos} of ${shown.length}</b> · ${esc(STEPS[step][0])}`;
   const nx=nextOf(step);$('nxBtn').hidden=step===6;$('nxBtn').textContent=nx===6?'Review my door →':`Next: ${STEPS[nx][0]} →`;
   $('bkBtn').style.visibility=step===0?'hidden':'visible';
+  $('soBtn').hidden=seen.size<2&&step===0;
   if(step===6)sumDraw();}
 function sumDraw(){$('sum').innerHTML=[0,1,2,3,4,5].filter(stepOK).map(n=>`<div class="row"><span>${esc(STEPS[n][0])}</span><b>${esc(n===0?`${DOORS[cur][0]} · No. ${dnum(cur)}`:n===2?finBase():stepVal(n))}</b><button type="button" data-go="${n}">Change</button></div>`).join('');}
 function go(n,scroll=true){clearTimeout(advT);if(!stepOK(n))n=nextOf(n);step=n;seen.add(n);
@@ -667,7 +672,15 @@ function go(n,scroll=true){clearTimeout(advT);if(!stepOK(n))n=nextOf(n);step=n;s
     else{const r=$('steps').getBoundingClientRect(),m=parseFloat(getComputedStyle($('steps')).scrollMarginTop)||0;if(r.top<m-2||r.top>innerHeight*0.5)$('steps').scrollIntoView({block:'start',behavior:'smooth'});}}}
 function autoNext(){/* picks stay on the step; the Next button moves on */}
 $('steps').onclick=e=>{const b=e.target.closest('button[data-s]');if(b&&!b.disabled)go(+b.dataset.s);};
-$('nxBtn').onclick=()=>go(nextOf(step));$('bkBtn').onclick=()=>go(prevOf(step));
+$('nxBtn').onclick=()=>go(nextOf(step));
+function startOver(){clearTimeout(advT);
+  sp=0;fin='n';gz=0;ds=0;hw=-1;hwf=0;mount='b';hinge='l';panMode=false;pb='All';plim=96;
+  MATCH=[];for(const k in QA)delete QA[k];for(const x of $('quiz').querySelectorAll('.opts button'))x.setAttribute('aria-pressed','false');$('quizGo').disabled=true;
+  $('quiz').hidden=true;$('helpBtn').setAttribute('aria-expanded','false');$('cmpP').hidden=true;$('cmpBtn').setAttribute('aria-expanded','false');
+  tView='g';for(const x of $('tview').children)x.setAttribute('aria-pressed',x.dataset.v==='g');
+  $('q').value='';$('pq').value='';chips();setStyleF('');browseOpen(false);
+  seen=new Set([0]);setDoor(0);go(0);}
+$('soBtn').onclick=startOver;$('bkBtn').onclick=()=>go(prevOf(step));
 $('sum').onclick=e=>{const b=e.target.closest('[data-go]');if(b)go(+b.dataset.go);};
 $('doors').onclick=e=>{const b=e.target.closest('.dc');if(b){setDoor(+b.dataset.i);autoNext();}};
 $('picks').onclick=e=>{const b=e.target.closest('.dc');if(b){setDoor(+b.dataset.i);autoNext();}};
