@@ -123,12 +123,20 @@ RB.editor = (host, ctx) => {
       if (it.any) box.append(el('label', { className: 'in' }, el('input', { type: 'color', id: id + '-any', value: v || plan.room.wallColor || '#F2EDE2', onchange: e => go(e.target.value) }), 'Any other color')); return box; }
   }
   // slide an appliance along its wall, or send it to another one
+  // keep the sink centered on a window
+  function sinkWin() {
+    const plan = ctx.plan(), W = RB.sinkWins(plan), sp = (plan.spec.spots || {}).sink, c = plan.spots.sink; if (!c) return [];
+    if (!W.length) return [el('p', { className: 'note', textContent: 'To center the sink on a window, first add a window under Your room.' })];
+    const note = RB.sinkNote(plan);
+    return [...W.map(w => { const on = !!(sp && sp.win && sp.wall === w); return el('label', { className: 'in' }, el('input', { type: 'checkbox', id: 'c-win-' + w, checked: on, onchange: e => { if (e.target.checked) ctx.move('sink', RB.centerSink(plan, w)); else ctx.move('sink', { ok: 1, spots: { ...plan.spec.spots, sink: { wall: w, x: c.x } }, why: '' }); } }), W.length > 1 || w !== c.wall ? `Center the sink on the window on the ${RB.WALLNAMES[w]}` : 'Center the sink on the window'); }), note && el('p', { className: 'err', textContent: note })].filter(Boolean);
+  }
   function mover(key, whole) {
     const plan = ctx.plan(), c = plan.spots[key], inI = c.wall === 'I', L = inI ? plan.island.used : plan.room[c.wall], nm = RB.moveName(key), mine = RB.isAdded(key), s = plan.spec.spots || {}, x0 = c.x - c.w / 2 - (inI ? plan.island.x : 0), go = r => ctx.move(key, r), k = 'm-', at = el('p', { className: 'note', textContent: `${inI ? 'In' : 'On'} the ${RB.WALLNAMES[c.wall]}, ${x0 < 1 ? 'at' : FT(x0) + ' from'} its left end.` });
     const sl = el('input', { type: 'range', id: k + 'x', min: Math.ceil(c.w / 2), max: Math.floor(L - c.w / 2), step: 1, value: c.x, oninput: e => { at.textContent = `Let go to place it ${FT(e.target.value - c.w / 2)} from the left end.`; }, onchange: e => go(RB.moveTo(plan, key, c.wall, +e.target.value)) }); sl.setAttribute('aria-label', `Place of the ${nm} along the wall`);
     const walls = Object.keys(plan.walls), box = el(whole ? 'section' : 'div', { className: whole ? 'cab' : 'row' }, whole ? el('div', { className: 'head' }, el('h3', { textContent: `Move the ${nm}` }), el('button', { type: 'button', className: 'x', id: 'm-close', textContent: 'Done', onclick: () => ctx.pick(null) })) : el('b', { textContent: 'Move it' }), at, inI ? '' : sl,
       el('div', { className: 'ch' }, el('button', { type: 'button', id: k + 'l', textContent: '\u2190 Left', onclick: () => go(RB.stepBy(plan, key, -1)) }), el('button', { type: 'button', id: k + 'r', textContent: 'Right \u2192', onclick: () => go(RB.stepBy(plan, key, 1)) }), s[key] && !mine && el('button', { type: 'button', id: k + 'back', textContent: 'Put it back', onclick: () => { const q = { ...s }; delete q[key]; go({ ok: 1, spots: q, why: '' }); } })));
     if (key === 'sink') walls.push('I'); if (walls.length > 1) box.append(chips(k + 'w', key === 'sink' ? 'Wall or island' : 'Wall', walls.map(w => [w, cap(RB.WALLNAMES[w])]), c.wall, w => { if (w !== c.wall) go(RB.moveTo(plan, key, w, w === 'I' ? undefined : plan.room[w] / 2)); })); if (Object.keys(plan.walls).length < 2 && ctx.group() === 'kitchen') box.append(el('p', { className: 'note', textContent: 'To use another wall, first pick an L or U under Cabinet layout in Your room.' }));
+    if (key === 'sink') box.append(...sinkWin());
     box.append(el('p', { className: 'note', textContent: key === 'range' ? 'You can also drag it in the picture. The hood moves with it.' : key === 'sink' ? 'You can also drag it in the picture. The dishwasher follows it.' : 'You can also drag it in the picture. The cabinets around it adjust.' })); return box;
   }
   // add a cabinet: which kind, how wide, which wall and about where
@@ -149,7 +157,7 @@ RB.editor = (host, ctx) => {
     const plan = ctx.plan(); let q = RB.canDo(plan, id); if (!q) return null; const c = q.c, s = plan.spec, e = (s.edits || {})[id] || {}, set = p => ctx.edit(id, p), k = 'c-', box = el('section', { className: 'cab' });
     const T = q.type && RB.TYPES[q.type], step = c.fam === 'FS' ? 6 : 3, all = T ? [...new Set([...Array.from({ length: Math.floor((T[2][1] - T[2][0]) / step) + 1 }, (_, i) => T[2][0] + i * step).filter(w => !c.slot || w <= c.slot[1] - c.slot[0] + .1), ...q.widths, c.w])].sort((a, b) => a - b) : [], off = all.filter(w => w !== c.w && !q.widths.includes(w));
     box.append(el('div', { className: 'head' }, el('h3', { textContent: c.name }), el('button', { type: 'button', className: 'x', id: 'c-close', textContent: 'Done', onclick: () => ctx.pick(null) })), el('p', { className: 'note', textContent: `${c.full}, ${inch(c.w)} wide, ${inch(c.h)} tall, ${inch(c.d)} deep` }));
-    if (c.spot && plan.spots && plan.spots[c.spot]) box.append(mover(c.spot));
+    if (c.spot && plan.spots && plan.spots[c.spot]) box.append(mover(c.spot)); else if (c.sinkCab && plan.spots && plan.spots.sink) box.append(...sinkWin());
     if (c.added && plan.spots[c.spot]) {
       const a = plan.spec.adds.find(x => x.k === c.spot), g = ctx.group(), go = p => ctx.move(c.spot, RB.changeAdded(ctx.plan(), c.spot, p)), W = RB.addWidths(a.t, plan), near = (t, w) => RB.addWidths(t, plan).reduce((x, y) => Math.abs(y - w) < Math.abs(x - w) ? y : x);
       box.append(chips(k + 'type', 'Swap it for', RB.addTypes(g, RB.addLevel(g, a.t)).map(t => [t, RB.TYPES[t][0]]), a.t, t => go({ t, w: near(t, a.w) })), chips(k + 'w', 'Width', W.map(w => [w, inch(w)]), a.w, w => go({ w })));

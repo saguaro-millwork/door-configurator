@@ -169,7 +169,8 @@ function uppers(out, x0, x1, H, S, near, el = 0, er = 0, prev = '') {           
   if (s >= .3 && !(el && er)) out.push({ ...cab('F342', 'F342', s, H.wall, 12, { y, x: slackR ? x : x0 }), filler: 1 });
 }
 function bases(out, i, S, o = {}) {                         // fill a stretch of floor with base cabinets
-  let x = i.x, w = i.w; if (w < 9) { if (w > 0) out.push({ ...cab('F3B', 'F3B', w, 34.5, 24, { x, fin: o.fin }), filler: 1 }); return; }
+  let x = i.x, w = i.w; if (w < 9) { if (w > 0 && i.spare !== 'open') out.push({ ...cab('F3B', 'F3B', w, 34.5, 24, { x, fin: o.fin }), filler: 1 }); return; }
+  const odd3 = w - f3(w); if (odd3 > .05) { const right = i.spare === 'r' || i.openR, at = right ? x + w - odd3 : x; if (i.spare !== 'open') out.push({ ...cab('F3B', 'F3B', odd3, 34.5, 24, { x: at, fin: o.fin }), filler: 1 }); if (!right) x += odd3; w = f3(w); }
   let trash = i.trash && (w === 18 || w >= 30); if (trash) w -= 18;
   const put = (fam, code, cw) => { out.push(cab(fam, code, cw, 34.5, 24, { x, fin: o.fin })); x += cw; };
   if (trash && i.trash === 'l') put('BWPD', 'BWPD18', 18);
@@ -232,7 +233,22 @@ const upTall = i => i.role === 'fridge' || i.role === 'tall', needsLeg = i => i.
 // wins: the window on each wall, { A, B, C }
 const meetsWin = (wins, wall, x, w) => { const q = wins && wins[wall]; return !!q && x < q.center + q.w / 2 + 3 && x + w > q.center - q.w / 2 - 3; };
 const clashes = (wins, wall, it) => it ? it.filter(i => (i.role === 'range' || upTall(i)) && meetsWin(wins, wall, i.x, i.w)).length : 0;
-function arrange(room, mk, spots, wins, only, extra = {}) {      // extra: cabinets the visitor added, by key
+function arrange(room, mk, spots, wins, only, extra = {}) {
+  const s = spots.sink, win = s && s.win && wins[s.wall]; if (!win) return arrangeAt(room, mk, spots, wins, only, extra);
+  const x = clamp(win.center + SINKBY, 1, room[s.wall] - 1), out = arrangeAt(room, mk, { ...spots, sink: { ...s, x } }, wins, only, extra); if (!out.lost.some(q => q.key === 'sink')) nudge(out.put[s.wall], x); return out;
+}
+/* Cabinets go in 3" steps. To put the sink exactly on the middle of a window, the stretches beside it give or take the last inches, which become fillers. */
+let SINKBY = 0;
+function nudge(it, x) {
+  const k = it ? it.findIndex(i => i.role === 'sink') : -1; if (k < 0) return; const d = x - mid(it[k]), by = Math.abs(d); if (by < .05 || by > 3) return;
+  const side = s => { for (let j = k + s; it[j]; j += s) { if (it[j].flex) return j; if (!['dw', 'add'].includes(it[j].role)) return -1; } return -1; };
+  let give = side(Math.sign(d)), take = side(-Math.sign(d)); if (give < 0) return; const g = it[give], left = g.w - by, isR = i => i && i.role === 'range', tight = isR(it[give - 1]) || isR(it[give + 1]);
+  if (left < -.05 || tight && left < 11.99) return;
+  const t = take >= 0 ? it[take] : { flex: 1, w: 0, near: '', x: 0 }; g.w = left < .05 ? 0 : left; t.w += by;
+  for (const [q, j] of [[g, give], [t, take]]) { const o = j >= 0 && it[j < k ? j - 1 : j + 1]; q.spare = j >= 0 && (j < k ? isR(o) : !isR(o)) ? 'r' : 'l'; if (o && o.role === 'end') { q.spare = 'open'; q.openR = j > k; } } // at the far end, but not against the range; a run that ends in the open just gets shorter or longer
+  let at = it[0].x; if (take < 0) it.splice(d > 0 ? k : k + 1, 0, t); for (const i of it) { i.x = at; at += i.w; } for (let j = it.length - 1; j >= 0; j--) if (it[j].flex && it[j].w < .05) it.splice(j, 1);
+}
+function arrangeAt(room, mk, spots, wins, only, extra = {}) {      // extra: cabinets the visitor added, by key
   const base = keyed(mk()), walls = Object.keys(base); for (const w of walls) base[w] = place(room[w], base[w]);
   // slide the sink under the window where the run allows it
   for (const wall of walls) { const win = wins[wall], it = base[wall]; if (!win || !it) continue; const k = it.findIndex(i => i.role === 'sink'), a = k >= 0 && it.slice(0, k).reverse().find(i => i.flex), b = k >= 0 && it.slice(k).find(i => i.flex);
@@ -430,7 +446,7 @@ RB.changeAdded = (plan, k, patch) => {
   const S = plan.spec, adds = S.adds || []; if (patch) return tryAdds(plan, k, adds.map(a => a.k === k ? { ...a, ...patch } : a), { ...S.spots }); const spots = { ...S.spots }; delete spots[k]; const rest = adds.filter(a => a.k !== k); return { ok: 1, spots, set: { adds: rest, edits: keepEdits(plan, { ...S, adds: rest, spots }) }, why: '' };
 };
 const cleanAdds = (l, g) => { const seen = new Set(); return (Array.isArray(l) ? l : []).filter(q => q && typeof q === 'object' && RB.isAdded(q.k) && !seen.has(q.k) && seen.add(q.k) && RB.addLevel(g, q.t)).slice(0, 12).map(q => ({ k: q.k, t: q.t, w: clamp(f3(+q.w) || TYPES[q.t][2][0], ...TYPES[q.t][2]) })); };
-const cleanSpots = (s, adds = []) => { const o = {}; if (s && typeof s === 'object') for (const k of Object.keys(s)) { const q = s[k]; if ((RB.MOVES[k] || adds.some(a => a.k === k)) && q && ['A', 'B', 'C'].includes(q.wall) && q.x >= 0 && q.x <= 600) o[k] = { wall: q.wall, x: +q.x }; } return o; };
+const cleanSpots = (s, adds = []) => { const o = {}; if (s && typeof s === 'object') for (const k of Object.keys(s)) { const q = s[k]; if ((RB.MOVES[k] || adds.some(a => a.k === k)) && q && ['A', 'B', 'C'].includes(q.wall) && q.x >= 0 && q.x <= 600) o[k] = { wall: q.wall, x: +q.x, ...(k === 'sink' && q.win ? { win: 1 } : {}) }; } return o; };
 
 // ---------- kitchen
 function kitchen(room, S, plan) {
@@ -481,7 +497,8 @@ function kitchen(room, S, plan) {
     const out = plan.walls[wall] = [], fin = S.accentOn === 'lower' ? 'accent' : 'main';
     const block = [];                                        // stretches where no wall cabinet goes
     const glass = wins[wall]; if (glass) block.push([glass.center - glass.w / 2 - 3, glass.center + glass.w / 2 + 3, 'win']);
-    it.forEach(i => {
+    it.forEach((i, n) => {
+      if (i.flex && i.w < 9 && [it[n - 1], it[n + 1]].some(q => q && q.role === 'end')) i.spare = 'open'; // no filler where the run ends in the open: the finished end goes there
       if (i.flex) bases(out, i, S, { fin });
       else if (i.role === 'sink') { const c = i.make(i); c.fin = fin; out.push(c, { kind: 'sink', spot: 'sink', x: i.x, w: i.w, farm: S.sink === 'farmhouse', y: 36, d: 24 }); }
       else if (i.role === 'add') { const c = i.make(i); c.fin = fin; out.push(c); }
@@ -956,6 +973,23 @@ function extras(plan, all, add) {
 
 /* The whole plan for one design, with its parts list. */
 RB.planRoom = (room, spec) => {
+  SINKBY = 0; const p = planOnce(room, spec), o = sinkOff(p); if (o === null || Math.abs(o) < .1) return p;
+  SINKBY = clamp(-o, -6, 6); const q = planOnce(room, spec), n = sinkOff(q); SINKBY = 0; return n !== null && Math.abs(n) < Math.abs(o) - .05 && q.lost <= p.lost && q.errors.length <= p.errors.length && q.unspot.length <= p.unspot.length ? q : p; // a sink base made wider or narrower stays centered too
+};
+/* How far the sink is from the middle of the window it is kept on, or null when it is not kept on one. */
+const sinkOff = RB.sinkOff = plan => { const s = plan.spec.spots && plan.spec.spots.sink, win = s && s.win && plan.room.wins && plan.room.wins[s.wall], c = win && plan.walls[s.wall] && plan.walls[s.wall].find(q => q.kind === 'sink'); return c ? c.x + c.w / 2 - win.center : null; };
+/* Walls whose window the sink can be centered on. */
+RB.sinkWins = plan => plan.room.group === 'kitchen' && plan.spots && plan.spots.sink ? Object.keys(plan.walls).filter(w => plan.room.wins && plan.room.wins[w]) : [];
+const offWhy = (plan, wall, o) => { const c = plan.room.wins[wall].center; return blocked(plan, 'sink', wall, c).replace('What is beside it has', 'What is beside the sink has'); };
+RB.centerSink = (plan, wall) => {
+  const win = plan.room.wins[wall], S = plan.spec, m = win.center, now = plan.spots.sink, r = now.wall === wall ? { ok: 1, spots: { ...S.spots } } : RB.moveTo(plan, 'sink', wall, m); if (!r.ok) return r;
+  const spots = { ...r.spots }; delete spots.sink; spots.sink = { wall, x: m, win: 1 }; const p = RB.planRoom(plan.room, { ...S, ...r.set, spots, trying: '' }), o = sinkOff(p), W = RB.WALLNAMES[wall];
+  if (p.unspot.length > plan.unspot.length || p.errors.length > plan.errors.length || o === null) return { why: `The sink cannot be centered on the window on the ${W}. ${offWhy(plan, wall)}` };
+  const gone = Object.keys(plan.spots).find(k => !p.spots[k]); if (gone) return { why: `Centering the sink there leaves no room for the ${RB.moveName(gone)}.` };
+  return { ok: 1, spots, set: r.set, x: p.spots.sink.x, why: [Math.abs(o) > .3 ? RB.sinkNote(p) : '', now.wall === wall ? '' : r.why.replace(/This is as close as it fits\.[^.]*\.?/, '').trim()].filter(Boolean).join(' ') };
+};
+RB.sinkNote = plan => { const o = sinkOff(plan); if (o === null || Math.abs(o) <= .3) return ''; const w = plan.spec.spots.sink.wall; return `The sink is ${inWords(Math.abs(o))} ${o < 0 ? 'left' : 'right'} of the middle of the window, as close as it fits. ${offWhy(plan, w)}`; };
+function planOnce(room, spec) {
   if (spec.floor) room = { ...room, floorKind: spec.floor.kind, floorColor: spec.floor.color };
   const plan = { walls: {}, errors: [], room, spec }, E = spec.ends || {}, wide = k => RB.ENDS[E[k] || 'thick'][1]; BEND = wide('b'); UEND = wide('u'); TEND = wide('t');
   ({ kitchen, bath, office, media })[room.group](room, spec, plan); if (room.group !== 'kitchen') addFree(plan, spec, room.group); edit(plan); finishedEnds(plan); finish(plan);
@@ -967,7 +1001,7 @@ RB.planRoom = (room, spec) => {
   extras(plan, all, add);
   if (plan.crown) { const ft = trimLen(plan, 'crown'); if (ft) add(plan.crown.code.replace(/^(CR.*)-[PS]$/, '$1'), Math.ceil(ft * 1.1 / 96), `Crown moulding, ${RB.CROWNS[plan.crown.code][0]} (96" lengths, estimated)`); else plan.crown = null; }
   plan.parts = [...L.values()]; plan.count = all.filter(c => c.fronts.length).length; return plan;
-};
+}
 function codeBase(c) { const p = c.split('-'); while (p.length > 1) { p.pop(); if (RB.PAGE[p.join('-')]) return p.join('-'); } return c; }
 RB.codeBase = c => RB.PAGE[c] ? c : codeBase(c); RB.fill = fill;
 RB.MODS = { GP: 'glass doors', FI: 'finished interior', ND: 'no doors', MD: 'custom depth', MH: 'custom height', FB: 'finished bottom', MW: 'custom width', ROT1: 'one roll-out', ROT2: 'two roll-outs' };
