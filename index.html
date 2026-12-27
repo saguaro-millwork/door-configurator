@@ -20,7 +20,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 
 /* phones: the view buttons sit in a strip under the 3D view, not over the door */
 #mini{display:none}
-@media(max-width:860px){#mini{display:inline-block}html.mini #stage{height:56px;min-height:0}html.mini #zoom,html.mini #hint,html.mini #msg{display:none}html.mini #stage #tools button:not(#mini){display:none}html.mini .bar{top:56px}
+@keyframes miniPulse{0%{box-shadow:0 0 0 0 rgba(194,80,42,.55)}70%{box-shadow:0 0 0 10px rgba(194,80,42,0)}100%{box-shadow:0 0 0 0 rgba(194,80,42,0)}}
+@media(max-width:860px){#mini{display:inline-block}#stage #tools #mini{background:#C2502A;border-color:#C2502A;color:#fff;font-weight:600;animation:miniPulse 1.6s ease-out 1s 3}#stage #tools #mini:active{background:#a4421f}html.mini #stage{height:56px;min-height:0}html.mini #zoom,html.mini #hint,html.mini #msg{display:none}html.mini #stage #tools button:not(#mini){display:none}html.mini .bar{top:56px}
 .pv #stage,.emb #stage{touch-action:none}#stage{height:calc(46vh + 56px);min-height:356px;padding-bottom:56px}.pv #stage{height:100vh;min-height:0}#stage #tools{left:0;right:0;bottom:0;height:56px;padding:8px;gap:8px;justify-content:center;align-items:center;background:var(--card);border-top:1px solid var(--line)}#stage #tools button{height:38px}}
 </style>
 </head>
