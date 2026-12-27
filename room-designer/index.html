@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saguaro room designer</title>
+<meta name="description" content="Design a kitchen, bath, home office or media wall with Saguaro Millwork cabinets and get a quote.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FBF4E6,#1B1815);--card:light-dark(#fff,#26221E);--ink:light-dark(#1A1714,#F5EDDD);--mute:light-dark(#5A5048,#C2B6A4);--line:light-dark(#D9C7A6,#4A4138);--acc:light-dark(#3E5A3C,#9DBE97);--on:light-dark(#fff,#14200F);--soft:light-dark(#EFE4CC,#332D27);--bad:light-dark(#9A2F1C,#F0A08E)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Work Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Zilla Slab',Georgia,serif;font-weight:700;line-height:1.08;margin:0}
+h1{font-size:clamp(26px,3vw,36px)}h2{font-size:23px}h3{font-size:19px}p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:is(button,input,select,textarea,summary):focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{cursor:pointer}button:disabled{cursor:default;opacity:.55}
+header{display:flex;gap:14px;align-items:center;padding:12px max(16px,2vw);border-bottom:1px solid var(--line)}
+header img{width:52px;height:auto;display:block;flex:none}header p{color:var(--mute);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,430px);grid-template-areas:'a b' 'c b';grid-template-rows:auto 1fr;gap:20px 24px;padding:18px max(16px,2vw) 48px;max-width:1720px;margin:0 auto}
+#left{grid-area:a}#side{grid-area:b;display:grid;gap:14px;align-content:start}#setup{display:grid;gap:18px}#detail{grid-area:c}
+@media(min-width:861px){.editing #side{position:sticky;top:14px;align-self:start}.editing #edit{max-height:calc(100vh - 100px);overflow-y:auto;overscroll-behavior:contain;padding-top:0}}
+@media(max-width:860px){main{display:flex;flex-direction:column}.editing #left{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0;margin-top:-6px}.editing #cards{display:none}}
+#stage{position:relative;height:clamp(300px,60vh,720px);border-radius:10px;overflow:hidden;background:#E4DDD0;border:1px solid var(--line)}
+#stage:has(+#cards[hidden]){height:clamp(300px,calc(100vh - 130px),820px)}
+@media(max-width:860px){#stage,#stage:has(+#cards[hidden]){height:min(66vw,52vh);min-height:260px}}
+#stage canvas{display:block;width:100%;height:100%;object-fit:cover}
+#stage canvas:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+#tag{position:absolute;left:12px;top:12px;pointer-events:none;background:#1A1714e0;color:#fff;border-radius:6px;padding:6px 11px;font-size:14px;max-width:60%}
+#views{position:absolute;right:10px;top:10px;display:grid;gap:6px}
+#views button{width:44px;height:44px;border-radius:8px;border:1px solid #D9C7A6;background:#fffc;color:#1A1714;font-size:20px;line-height:1}
+#look{position:absolute;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100% - 24px)}#look button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid #D9C7A6;background:#fffd;color:#1A1714;font-weight:600}#look [hidden]{display:none}@media(max-width:860px){#look{max-width:calc(100% - 180px)}#look button{padding:0 10px;font-size:14px}#stage{height:clamp(360px,60vh,720px)}}
+#pad{position:absolute;right:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,46px);gap:5px}#pad button{width:46px;height:46px;border-radius:8px;border:1px solid #D9C7A6;background:#fffc;color:#1A1714;font-size:20px;line-height:1;touch-action:none;user-select:none;-webkit-user-select:none}#wF{grid-column:2}#wL{grid-column:1}#views button{touch-action:none;user-select:none;-webkit-user-select:none}
+#hint,#what{position:absolute;left:50%;transform:translateX(-50%);background:#1A1714e0;color:#fff;border-radius:6px;padding:6px 12px;font-size:14px;pointer-events:none;text-align:center}#hint{bottom:66px;width:max-content;max-width:min(62%,460px)}#what{top:12px;max-width:46%}
+@media(max-width:860px){#what,#tag{display:none}#hint{bottom:auto;top:62px;font-size:13px;max-width:86%}#views{grid-auto-flow:column}.bar h2{font-size:20px}}
+#tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:10px;padding:4px}#tabs button{min-height:46px;border:0;border-radius:7px;background:none;font-weight:600}#tabs button[aria-pressed=true]{background:var(--acc);color:var(--on)}
+#edit{gap:10px}.bar{position:sticky;top:0;z-index:2;background:var(--card);padding:14px 0 8px;align-items:center}@media(max-width:860px){.bar{position:static;padding:0}}
+.bar .acts{flex-wrap:nowrap;flex:none}.x{min-height:40px;border:1px solid var(--line);border-radius:8px;background:none;font-weight:600;font-size:15px;padding:0 13px}
+.cab{border:2px solid var(--acc);border-radius:10px;padding:13px;display:grid;gap:12px;scroll-margin-top:70px}.cab .note{font-size:14px}
+details{border-top:1px solid var(--line)}.cab details{border:0}summary{cursor:pointer;font-weight:600;min-height:46px;display:flex;align-items:center;gap:8px;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:'';margin-left:auto;width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:5px}details[open]>summary::after{transform:rotate(-135deg)}
+.body{display:grid;gap:14px;padding:4px 0 16px}.row{display:grid;gap:6px}.row>b{font-size:14px;font-weight:600}
+.ch{display:flex;flex-wrap:wrap;gap:6px}.ch button{min-height:42px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:7px 11px;font-size:15px;line-height:1.25;text-align:left}.ch button[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}.ch button:disabled{opacity:.42;text-decoration:line-through}
+.ch.pic{display:grid;grid-template-columns:1fr 1fr}.ch.pic button{display:flex;align-items:center;gap:8px;padding:5px 9px 5px 5px;font-size:14px}.ch.pic svg{flex:none}
+.ch.pull button{min-height:46px}.ch.pull svg{color:currentColor;width:40px}
+.sws.st{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}.sws.st .sw i{height:72px;background-size:cover}
+
+.isl{display:flex;gap:5px}.isl select{min-width:0;flex:1 1 auto;padding:8px 6px;font-size:15px}.isl select+select{flex:0 0 74px}.isl button{flex:none;min-width:40px;min-height:46px;border:1px solid var(--line);border-radius:8px;background:none;font-size:17px;padding:0 9px}.isl button:disabled{opacity:.35}@media(max-width:430px){.isl{flex-wrap:wrap}.isl select:first-child{flex:1 1 100%}.isl select+select{flex:1 1 74px}}
+.fin{display:grid;gap:12px}.now{display:flex;align-items:center;gap:10px;font-size:15px}.now i{width:30px;height:30px;border-radius:6px;border:1px solid var(--line);flex:none}
+.sws{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:9px 7px}.sw{border:0;background:none;padding:0;display:grid;gap:4px;align-content:start;text-align:center;font-size:13px;line-height:1.2;overflow-wrap:anywhere}.sw i{display:block;height:46px;border-radius:7px;border:1px solid var(--line);background-size:cover}.sw[aria-pressed=true] i{box-shadow:0 0 0 2px var(--card),0 0 0 5px var(--acc)}.sw[aria-pressed=true] span{font-weight:600}
+.drs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.drs button{border:2px solid var(--line);border-radius:8px;background:var(--bg);padding:6px;font-size:13px;line-height:1.2;display:grid;gap:5px;justify-items:center;align-content:start}.drs button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.drs img{height:92px;width:auto;max-width:100%;object-fit:contain}
+input[type=color]{width:44px;height:44px;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+td small{display:block;color:var(--mute);font-size:14px}
+#busy{position:absolute;inset:auto 0 0;background:#1A1714e8;color:#fff;padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+#busy button{background:none;border:1px solid #fff9;color:#fff;border-radius:6px;min-height:40px;padding:0 14px}
+#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+#cards button{padding:0;border:2px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden;text-align:left}
+#cards button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+#cards img,#cards i{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--soft)}
+#cards span{display:block;padding:8px 10px;font-weight:600;font-size:15px;line-height:1.25}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:12px;align-content:start}
+.box>p,.note{color:var(--mute);font-size:15px}
+.rooms{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pick{min-height:46px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-weight:500;padding:8px 10px}
+.pick[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.sizes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{font-size:14px;font-weight:600;display:grid;gap:4px}
+label.in{display:flex;align-items:center;gap:10px;min-height:44px}label.in input{width:22px;height:22px;accent-color:var(--acc)}
+input[type=text],input[type=number],select,textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:9px 11px;font-weight:400;font-size:16px}
+textarea{resize:vertical;min-height:76px;display:block}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.head span{font-size:15px;color:var(--mute);white-space:nowrap}
+.pics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.pics div{position:relative;aspect-ratio:1}.pics img{width:100%;height:100%;object-fit:cover;border-radius:6px;display:block}
+.pics div button{position:absolute;right:-2px;top:-2px;width:32px;height:32px;border:0;background:none;padding:0}
+.pics div button::before{content:'×';display:grid;place-items:center;width:22px;height:22px;margin-left:8px;border-radius:50%;background:#1A1714;color:#fff;font-size:16px;line-height:1}
+.drop{min-height:58px;border:2px dashed var(--line);border-radius:8px;background:none;width:100%;font-weight:500;color:var(--acc)}
+.drop.over{background:var(--soft)}
+#log{display:grid;gap:8px;max-height:340px;overflow-y:auto;overscroll-behavior:contain}
+#log p{padding:9px 12px;border-radius:10px;background:var(--soft);justify-self:start;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere}
+#log p.you{background:var(--acc);color:var(--on);justify-self:end}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:40px;border:1px solid var(--line);border-radius:20px;background:none;padding:4px 13px;font-size:14px}
+#quiz{display:grid;gap:16px}fieldset{border:0;margin:0;padding:0}legend{font-weight:600;font-size:15px;padding:0;margin-bottom:7px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}.opts label{display:block;position:relative;font-weight:500;font-size:15px}.opts input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}.opts span{display:block;border:1px solid var(--line);border-radius:8px;padding:10px 12px;line-height:1.4;background:var(--bg)}.opts input:checked+span{background:var(--acc);color:var(--on);border-color:var(--acc)}.opts input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.go{min-height:54px;border:0;border-radius:8px;background:var(--acc);color:var(--on);font-weight:600;font-size:18px;width:100%}
+.send{min-height:46px;border:1px solid var(--acc);border-radius:8px;background:none;color:var(--acc);font-weight:600;padding:0 18px}
+.err{color:var(--bad);font-size:15px}
+#detail{display:grid;gap:18px;align-content:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+ul{margin:0;padding-left:20px;display:grid;gap:5px}
+dl{margin:0;display:grid;gap:8px}dl div{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center}dt{color:var(--mute);font-size:15px}dd{margin:0;display:flex;align-items:center;gap:9px}
+dd i{width:26px;height:26px;border-radius:5px;border:1px solid var(--line);flex:none}dd img{width:34px;height:52px;object-fit:cover;border-radius:3px}
+table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font-weight:600;color:var(--mute);font-size:14px}th,td{padding:8px 8px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}td:first-child,th:first-child{width:42px}td:nth-child(2){font-weight:600;min-width:96px}td:last-child,th:last-child{text-align:right;padding-right:0;width:50px}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+footer{padding:18px max(16px,2vw) 30px;border-top:1px solid var(--line);color:var(--mute);font-size:15px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+a{color:var(--acc)}
+#low{grid-area:c;display:grid;gap:18px;align-content:start}#low #detail{grid-area:auto}#quote{margin-top:12px}
+.sent{display:grid;gap:12px;outline:none}#l-text{font-size:14px;line-height:1.45}
+.inside header{display:none}@media(max-width:860px){.editing #quote{display:none}}
+</style>
+</head>
+<body>
+<header><img src="logo.png" alt="Saguaro Millwork"><div><h1>Design your room</h1><p id="intro">Enter your sizes, answer a few questions, and see three designs built from our cabinets.</p></div></header>
+<main>
+  <section id="left" aria-label="Your room">
+    <div id="stage"><div id="tag">Loading the 3D view</div>
+      <div id="what" hidden></div><div id="hint" role="status" hidden></div><div id="look"><button id="vIns" type="button">Walk inside</button><button id="vIF" type="button" hidden>View island (front)</button><button id="vIB" type="button" hidden>View island (back)</button></div><div id="pad" hidden><button id="wF" aria-label="Walk forward">↑</button><button id="wL" aria-label="Step left">←</button><button id="wB" aria-label="Walk back">↓</button><button id="wR" aria-label="Step right">→</button></div>
+      <div id="views"><button id="vIn" aria-label="Zoom in">+</button><button id="vOut" aria-label="Zoom out">−</button><button id="vL" aria-label="Turn left">‹</button><button id="vR" aria-label="Turn right">›</button></div>
+      <div id="busy" role="status" hidden><span id="busyText"></span><button id="stop">Stop</button></div></div>
+    <div id="cards" hidden></div>
+  </section>
+  <aside id="side">
+    <div id="tabs" role="group" aria-label="Steps"></div>
+    <div id="setup">
+    <section class="box"><h2>Which room?</h2><div class="rooms" id="rooms"></div>
+      <div class="sizes">
+        <label id="lShape">Cabinet layout<select id="fShape"><option value="one">One wall</option><option value="L-left">L, corner on the left</option><option value="L-right">L, corner on the right</option><option value="U">U, three walls</option></select></label>
+        <label>Main wall width<input id="fA" type="text" autocomplete="off"></label>
+        <label id="lSide">Side wall length<input id="fSide" type="text" autocomplete="off"></label>
+        <label>Ceiling height<input id="fC" type="text" autocomplete="off"></label>
+        <label id="lWin" class="in"><input id="fWin" type="checkbox">Window on the main wall</label>
+        <label id="lWinC">Left corner to window center<input id="fWinC" type="text" autocomplete="off"></label>
+      </div><p class="note" id="sizeNote">Type sizes like 12' 6" or 150. Not sure? Leave them and we estimate from your photos.</p></section>
+    <section class="box" id="bS"><div class="head"><h2>Photos of your space</h2><span id="nS"></span></div><div class="pics" id="pS"></div><button class="drop" id="aS">Add photos of your space</button><input id="iS" type="file" accept="image/*" multiple hidden></section>
+    <section class="box" id="bI"><div class="head"><h2>Inspiration photos</h2><span id="nI"></span></div><div class="pics" id="pI"></div><button class="drop" id="aI">Add rooms you love</button><input id="iI" type="file" accept="image/*" multiple hidden></section>
+    <section class="box"><h2 id="talkH">Tell us what you want</h2><div class="rooms" id="modes"></div><div id="quiz" hidden></div><div id="log" aria-live="polite"></div><div class="chips" id="chips"></div>
+      <textarea id="msg" aria-labelledby="talkH" placeholder="More drawers, warm wood, a place for the coffee maker"></textarea>
+      <div class="acts"><button class="send" id="send">Send</button></div><p class="err" id="err" role="alert" hidden></p>
+      <button class="go" id="go">Create my 3 designs</button><p class="note" id="privacy"></p></section>
+    </div>
+    <section class="box" id="edit" aria-label="Change this design" hidden></section>
+  </aside>
+  <section id="detail" aria-live="polite"></section>
+</main>
+<footer><span>Room pictures are drawn to scale from Saguaro cabinet sizes. Appliances, counters, tile, sinks and decor are shown for the look only. Not a quote.</span><span>480-851-6722 · info@saguaroz.com</span></footer>
+<script src="site.js"></script><script src="three.min.js"></script><script src="catalog.js"></script><script src="engine.js"></script><script src="scene.js"></script><script src="brain.js"></script><script src="quiz.js"></script><script src="options.js"></script><script src="lead.js"></script><script src="app.js"></script>
+</body>
+</html>

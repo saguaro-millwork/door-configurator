@@ -1,0 +1,236 @@
+/* The page: steps, photos, conversation, designs. */
+{
+const RB = globalThis.RB, SITE = globalThis.SITE, $ = id => document.getElementById(id), MAX = 10;
+const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k.filter(q => q != null)); return e; };
+const START = { kitchen: { shape: 'L-left', A: 168, side: 132, ceiling: 102 }, bath: { A: 84, ceiling: 96, floorKind: 'tile', floorColor: '#C9C2B6' }, office: { A: 150, ceiling: 96 }, media: { A: 168, ceiling: 108 } };
+const fresh = g => ({ group: g, room: { depth: 180, ...START[g] }, touched: {}, chat: [], space: '', insp: '', seen: '', designs: [], sel: 0, mode: 'chat', quiz: {} });
+let st = fresh('kitchen'), pics = { S: [], I: [] }, sample = null, lim = null, down = null, view = null, ctl = null, basic = !!globalThis.SITE, tab = 'setup', pickd = null, why = '', cur = null, ed = null;
+
+// ---------- sizes
+const inches = v => { v = String(v).trim().toLowerCase().replace(/[’′]/g, "'").replace(/[”″]|''/g, '"'); let m;
+  if ((m = v.match(/^(\d+(?:\.\d+)?)\s*(?:'|ft|feet|foot)\s*(\d+(?:\.\d+)?)?\s*(?:"|in|inches)?$/))) return +m[1] * 12 + +(m[2] || 0);
+  if ((m = v.match(/^(\d+(?:\.\d+)?)\s*(?:"|in|inches)?$/))) return +m[1] < 25 && !/"|in/.test(v) ? +m[1] * 12 : +m[1]; return NaN; };
+const feet = n => { n = Math.round(n); return `${Math.floor(n / 12)}' ${n % 12}"`; };
+const F = { fA: 'A', fSide: 'side', fC: 'ceiling' };
+function showSizes() {
+  const r = RB.cleanRoom({ ...st.room, group: st.group }), k = st.group === 'kitchen';
+  $('fA').value = feet(r.A); $('fSide').value = feet(r.B); $('fC').value = feet(r.ceiling); $('fShape').value = r.shape;
+  $('lShape').hidden = $('lWin').hidden = !k; $('lSide').hidden = !k || r.shape === 'one'; $('fWin').checked = !!r.window; $('lWinC').hidden = !r.window; if (r.window) $('fWinC').value = feet(r.window.center);
+  $('rooms').replaceChildren(...Object.entries(RB.GROUPS).map(([g, n]) => { const b = el('button', { className: 'pick', textContent: n, onclick: () => setGroup(g) }); b.setAttribute('aria-pressed', g === st.group); return b; }));
+}
+function sizeChanged(key, v) { st.room[key] = v; st.touched[key] = 1; if (key === 'shape' && v !== 'one' && !st.touched.side) st.room.side = st.room.side || 132; showSizes(); redraw(); save(); }
+for (const id in F) $(id).onchange = e => { const n = inches(e.target.value); if (n > 0) sizeChanged(F[id], n); else showSizes(); };
+$('fShape').onchange = e => sizeChanged('shape', e.target.value);
+$('fWin').onchange = e => sizeChanged('window', { ...(st.room.window || {}), on: e.target.checked });
+$('fWinC').onchange = e => { const n = inches(e.target.value); if (n > 0) sizeChanged('window', { ...st.room.window, on: true, center: n }); else showSizes(); };
+function setGroup(g) { if (g === st.group) return; if (ctl) ctl.abort(); const c = st.room.ceiling, t = st.touched.ceiling; const { mode, quiz } = st; st = fresh(g); pickd = null; why = ''; cur = null; if (ed) ed.reset(); st.mode = mode; for (const q of ['color', 'style', 'metal']) if (quiz[q]) st.quiz[q] = quiz[q]; if (t) { st.room.ceiling = c; st.touched.ceiling = 1; } showAll(); redraw(); save(); }
+
+// ---------- photos
+async function shrink(file) {
+  const b = await createImageBitmap(file, { imageOrientation: 'from-image' }), k = Math.min(1, 1400 / Math.max(b.width, b.height)), c = el('canvas', { width: Math.max(1, Math.round(b.width * k)), height: Math.max(1, Math.round(b.height * k)) });
+  c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); b.close(); return new Promise((ok, no) => c.toBlob(q => q ? ok(q) : no(new Error('image')), 'image/jpeg', .85));
+}
+async function addPics(k, files) {
+  err(''); let bad = 0, over = 0;
+  for (const f of files) { if (pics[k].length >= MAX) { over++; continue; } try { const blob = await shrink(f); if (pics[k].length < MAX) pics[k].push({ blob, url: URL.createObjectURL(blob) }); else over++; } catch { bad++; } }
+  showPics(); save();
+  if (over) err(`You can add up to ${MAX} photos here, so ${over} ${over > 1 ? 'were' : 'was'} left out.`); else if (bad) err(`${bad} file${bad > 1 ? 's' : ''} could not be opened. JPG and PNG photos work best.`);
+}
+function showPics() {
+  for (const k of ['S', 'I']) {
+    $('n' + k).textContent = `${pics[k].length} of ${MAX}`; $('a' + k).hidden = pics[k].length >= MAX;
+    $('p' + k).replaceChildren(...pics[k].map((p, i) => el('div', {}, el('img', { src: p.url, alt: `${k === 'S' ? 'Your space' : 'Inspiration'} ${i + 1}` }), (() => { const b = el('button', { onclick: () => { URL.revokeObjectURL(p.url); pics[k].splice(i, 1); showPics(); save(); } }); b.setAttribute('aria-label', `Remove photo ${i + 1}`); return b; })())));
+  }
+}
+for (const k of ['S', 'I']) { const a = $('a' + k), i = $('i' + k); a.onclick = () => i.click(); i.onchange = () => { addPics(k, [...i.files]); i.value = ''; }; const box = a.closest('.box');
+  box.addEventListener('dragover', e => { e.preventDefault(); a.classList.add('over'); }); box.addEventListener('dragleave', () => a.classList.remove('over')); box.addEventListener('drop', e => { e.preventDefault(); a.classList.remove('over'); addPics(k, [...e.dataTransfer.files].filter(f => f.type.startsWith('image/'))); }); }
+// when more photos are chosen than one request may carry, put several on each sheet
+async function pack(list, slots) {
+  if (list.length <= slots) return list.map(p => p.blob); const per = Math.ceil(list.length / slots), cols = Math.ceil(Math.sqrt(per)), rows = Math.ceil(per / cols), out = [];
+  for (let i = 0; i < list.length; i += per) { const c = el('canvas', { width: 1400, height: Math.round(1400 / cols * .75) * rows }), g = c.getContext('2d'), w = 1400 / cols, h = c.height / rows; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    for (let j = 0; j < per && list[i + j]; j++) { const b = await createImageBitmap(list[i + j].blob), k = Math.min((w - 8) / b.width, (h - 8) / b.height); g.drawImage(b, (j % cols) * w + (w - b.width * k) / 2, Math.floor(j / cols) * h + (h - b.height * k) / 2, b.width * k, b.height * k); b.close(); }
+    out.push(await new Promise(ok => c.toBlob(ok, 'image/jpeg', .88))); }
+  return out;
+}
+const picKey = () => [...pics.S, '|', ...pics.I].map(p => p.blob ? p.blob.size : p).join();
+
+// ---------- conversation
+const CHIPS = ['Warm wood', 'Bright and white', 'Dark and bold', 'Clean and modern', 'Traditional', 'Hide the clutter', 'Open shelves', 'More drawers'];
+function showChat() {
+  const quiz = asking(); showQuiz(quiz); $('log').hidden = quiz; $('intro').textContent = quiz ? 'Enter your sizes, answer a few questions, and see three designs built from our cabinets.' : 'Add photos, tell us what you like, and see three designs built from our cabinets.';
+  if (quiz || !st.est) $('sizeNote').textContent = quiz ? `Type sizes like 12' 6" or 150. Measure wall to wall.` : `Type sizes like 12' 6" or 150. Not sure? Leave them and we estimate from your photos.`;
+  else $('sizeNote').textContent = 'Sizes are estimated from your photos and messages. Correct any that are off.'; $('bS').hidden = $('bI').hidden = quiz;
+  const hello = 'Hi! Add a few photos of your space and rooms you love, then tell me what you would like to change.';
+  $('log').replaceChildren(...[{ who: 'us', text: hello }, ...st.chat].map(c => el('p', { className: c.who === 'you' ? 'you' : '', textContent: c.text }))); $('log').scrollTop = 1e6;
+  $('chips').replaceChildren(...CHIPS.map(c => el('button', { type: 'button', textContent: c, onclick: () => { const v = $('msg').value.trim(); $('msg').value = v ? `${v}, ${c.toLowerCase()}` : c; $('msg').focus(); } }))); $('chips').hidden = quiz || st.designs.length > 0;
+  $('msg').hidden = $('send').hidden = quiz; $('msg').placeholder = st.designs.length ? 'Ask for a change to this design, like darker cabinets or no island' : 'More drawers, warm wood, a place for the coffee maker';
+  $('talkH').textContent = quiz ? 'What would you like?' : st.designs.length ? `Change design ${st.sel + 1}` : 'Tell us what you want'; $('go').textContent = st.designs.length ? (quiz ? 'Update my 3 designs' : 'Create 3 new designs') : 'Create my 3 designs';
+  $('privacy').textContent = quiz ? (SITE ? 'Answers stay in this browser unless you send them to us.' : basic ? 'Answers stay in this browser.' : 'No AI is used here. Your photos are only read in the conversation.') : 'Your photos and messages go to Claude, an AI, to create the designs. They are kept in this browser and are not sent to Saguaro.';
+}
+const asking = () => basic || st.mode === 'quiz';
+function showQuiz(on) {
+  $('modes').hidden = basic; $('modes').replaceChildren(...[['chat', 'Conversation'], ['quiz', 'Set questions']].map(([m, t]) => { const b = el('button', { className: 'pick', textContent: t, onclick: () => { if (ctl || st.mode === m) return; st.mode = m; err(''); showChat(); save(); $('modes').querySelector('[aria-pressed=true]').focus(); } }); b.setAttribute('aria-pressed', st.mode === m); return b; }));
+  $('quiz').hidden = !on; if (!on || $('quiz').dataset.g === st.group + JSON.stringify(st.quiz)) return; $('quiz').dataset.g = st.group + JSON.stringify(st.quiz);
+  $('quiz').replaceChildren(...RB.questions(st.group).map(q => el('fieldset', {}, el('legend', { textContent: q.q }), el('div', { className: 'opts' }, ...q.o.map(([v, t]) => {
+    const many = st.quiz[q.id] || [], i = el('input', { type: q.multi ? 'checkbox' : 'radio', name: 'q-' + q.id, id: `q-${q.id}-${v || 'any'}`, value: v, checked: q.multi ? many.includes(v) : (st.quiz[q.id] || '') === v });
+    i.onchange = () => { if (q.multi) st.quiz[q.id] = i.checked ? [...(st.quiz[q.id] || []), v] : (st.quiz[q.id] || []).filter(x => x !== v); else st.quiz[q.id] = v; $('quiz').dataset.g = st.group + JSON.stringify(st.quiz); save(); };
+    return el('label', {}, i, el('span', { textContent: t })); })))));
+}
+const err = t => { $('err').textContent = t; $('err').hidden = !t; };
+const WHY = { rate_limited: 'Claude is busy or your usage limit was reached. Please try again in a little while.', session_expired: 'Please sign in again, then try once more.', image_rejected: 'One of the photos could not be read. Try removing the newest one.', images_unavailable: 'Photos cannot be sent from here, so please describe your room in words.', refused: 'Claude could not help with that request. Try wording it another way.', invalid_json: 'The answer came back incomplete. Please try again.' };
+const GONE = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'];
+async function ask(label, fn) {
+  if (ctl) return false; ctl = new AbortController(); err(''); $('busyText').textContent = label; $('busy').hidden = false; $('send').disabled = $('go').disabled = true;
+  try { await fn(ctl.signal); return true; }
+  catch (e) { if (e && e.code === 'cancelled') return false; if (e && GONE.includes(e.code)) { basic = true; showChat(); err('Claude was not allowed or is not available here. You can answer the set questions instead.'); } else { console.error(e && (e.code || e.message), e && e.message); err(WHY[e && e.code] || 'Something went wrong. Please try again.'); } return false; }
+  finally { ctl = null; $('busy').hidden = true; $('send').disabled = $('go').disabled = false; save(); }
+}
+let ready; // settles once we know whether Claude can be used here
+const json = async (p, o) => { await ready; if (!sample) throw { code: 'not_granted', message: 'no sample' }; return sample.json(p, { cache: false, ...o }); };
+function takeRoom(r) { if (!r || typeof r !== 'object') return; let est = 0; for (const k of ['A', 'ceiling', 'side', 'shape', 'window', 'wallColor', 'floorKind', 'floorColor']) if (r[k] != null && r[k] !== '' && !st.touched[k]) { st.room[k] = r[k]; if (k === 'A') est = 1; } if (est) st.est = 1; showSizes(); showChat(); }
+async function look(signal) {                               // read new photos once
+  await ready;
+  if (picKey() === st.seen || !(pics.S.length + pics.I.length)) return null;
+  if (!lim || !lim.images) { st.seen = picKey(); return null; }
+  const m = lim.images.maxCount, n = pics.S.length + pics.I.length, sI = pics.I.length ? (n <= m ? pics.I.length : Math.max(1, Math.min(Math.round(m * pics.I.length / n), m - (pics.S.length ? 1 : 0)))) : 0, sS = n <= m ? pics.S.length : m - sI;
+  const a = pics.S.length ? await pack(pics.S, sS) : [], b = pics.I.length ? await pack(pics.I, sI) : [];
+  const note = [a.length && `images 1 to ${a.length} show the visitor's space`, b.length && `images ${a.length + 1} to ${a.length + b.length} are inspiration`, n > m && 'some images are sheets with several photos'].filter(Boolean).join('; ');
+  const key = picKey(), r = await json(RB.prompts.look(st, pics.S.length, pics.I.length, note), { images: [...a, ...b], signal });
+  st.space = String(r.space || '').slice(0, 2000); st.insp = String(r.inspiration || '').slice(0, 1500); st.seen = key; takeRoom(r.room); return String(r.reply || '');
+}
+const say = (who, text) => { st.chat.push({ who, text: String(text).slice(0, 1500) }); showChat(); };
+$('send').onclick = async () => {
+  const t = $('msg').value.trim(); if (ctl) return; if (!t && picKey() === st.seen) { $('msg').focus(); return; }
+  const before = st.chat.length; if (t) say('you', t); $('msg').value = ''; const mine = st;
+  const ok = await ask(picKey() !== st.seen && pics.S.length + pics.I.length ? 'Looking at your photos' : 'Thinking', async signal => {
+    const first = await look(signal); if (mine !== st) return; if (first && !st.designs.length) { say('us', first); redraw(); return; } if (first && !t) { say('us', first); return; }
+    const r = await json(RB.prompts.chat(st), { signal }); if (mine !== st) return; takeRoom(r.room); const ch = r.change;
+    if (ch && ch.spec && st.designs.length) { const i = Math.max(0, Math.min(st.designs.length - 1, (Number.isInteger(+ch.design) ? +ch.design : st.sel + 1) - 1)); delete ch.spec.edits; st.sel = i; change(RB.cleanSpec({ ...st.designs[i].spec, ...ch.spec }, st.group)); }
+    say('us', r.reply || 'Done.'); await redraw(true);
+  });
+  if (!ok && mine === st && t) { st.chat.length = before; $('msg').value = t; showChat(); }
+};
+$('msg').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('send').click(); } };
+$('stop').onclick = () => ctl && ctl.abort();
+$('go').onclick = async () => {
+  if (ctl) return; if (st.designs.some(d => d.hist && d.hist.length) && !$('go').dataset.sure) { $('go').dataset.sure = 1; $('go').textContent = 'Replace the design you changed?'; setTimeout(() => { delete $('go').dataset.sure; showChat(); }, 5000); return; } delete $('go').dataset.sure; const t = $('msg').value.trim(); if (t && !asking()) { say('you', t); $('msg').value = ''; } const mine = st;
+  if (asking()) { err(''); pickd = null; st.designs = RB.quizDesigns(st.group, st.quiz).map(s => ({ spec: RB.cleanSpec(s, st.group), preset: 1 })); st.sel = 0; showChat(); save(); scroll(); await redraw(); return; }
+  await ask(picKey() !== st.seen && pics.S.length + pics.I.length ? 'Looking at your photos' : 'Creating three designs, usually under a minute', async signal => {
+    const first = await look(signal); if (mine !== st) return; if (first) $('busyText').textContent = 'Creating three designs, usually under a minute';
+    const r = await json(RB.prompts.design(st), { signal }); if (mine !== st) return; const d = (Array.isArray(r.designs) ? r.designs : []).filter(q => q && typeof q === 'object').slice(0, 3);
+    if (d.length < 3) throw { code: 'invalid_json', message: 'fewer than three designs' };
+    pickd = null; st.designs = d.map(s => ({ spec: RB.cleanSpec(s, st.group) })); st.sel = 0; if (r.reply) say('us', r.reply); showChat(); save(); scroll(); await redraw();
+  });
+};
+const scroll = () => { if (innerWidth < 861) $('stage').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
+
+// ---------- designs
+const roomNow = () => RB.cleanRoom({ ...st.room, group: st.group });
+const planOf = spec => RB.planRoom(roomNow(), spec);
+const isEx = () => !st.designs.length;
+const specNow = () => isEx() ? RB.cleanSpec(RB.PRESETS[st.group][0], st.group) : st.designs[st.sel].spec;
+let turn = 0;
+async function redraw(keep) {
+  const me = ++turn; cur = planOf(specNow()); if (pickd && pickd.startsWith('cab:') && !RB.canDo(cur, pickd.slice(4))) pickd = null; showEdit(); const ex = isEx(); if (keep) { showCards(); showDetail(ex ? null : cur); } if (!view) { showDetail(ex ? null : cur); return; }
+  if (!ex) for (let i = 0; i < st.designs.length; i++) { const d = st.designs[i], k = JSON.stringify([roomNow(), d.spec]); if (d.pic && (keep || d.key === k) || keep && i === st.sel) continue; view.keep = !!keep; view.marked = null; await view.show(planOf(d.spec)); if (me !== turn) return; const pic = await view.picture(640, 400, true, 24, 2500); if (me !== turn) return; d.pic = pic; d.key = k; showCards(); }
+  const plan = cur; for (const k of ['vIF', 'vIB']) $(k).hidden = !plan.island; view.keep = !!keep; view.marked = pickd; await view.show(plan); if (me !== turn) return;
+  if (!ex && keep) { const d = st.designs[st.sel], k = JSON.stringify([roomNow(), d.spec]); if (d.key !== k) { d.pic = view.thumb(); d.key = k; } }
+  $('tag').textContent = ex ? `Example ${RB.GROUPS[st.group].toLowerCase()}` : plan.spec.name; showCards(); showDetail(ex ? null : plan);
+}
+
+// ---------- changing a design by hand
+const editing = () => tab === 'edit';
+function showTab() {
+  $('tabs').replaceChildren(...[['setup', 'Your room'], ['edit', 'Change the design']].map(([k, t]) => { const b = el('button', { type: 'button', textContent: t, onclick: () => setTab(k) }); b.setAttribute('aria-pressed', tab === k); return b; }));
+  $('setup').hidden = editing(); $('edit').hidden = !editing(); document.body.classList.toggle('editing', editing());
+}
+function setTab(k, part) { const was = tab; tab = k; if (was !== k) { showTab(); if (k !== 'edit' && pickd) { pickd = null; if (view) view.mark(null); } if (k !== 'edit' && innerWidth > 860) scrollTo({ top: 0 }); } showEdit(part); }
+function showEdit(part) { if (!editing()) return; if (!cur) cur = planOf(specNow()); if (!ed) ed = RB.editor($('edit'), { plan: () => cur, group: () => st.group, set: q => { why = ''; change(RB.cleanSpec({ ...cur.spec, ...q }, st.group), 1); redraw(true); }, edit: changeCab, undo: () => step('hist', 'redo'), redo: () => step('redo', 'hist'), can: () => { const d = st.designs[st.sel]; return [!!(d && d.hist && d.hist.length), !!(d && d.redo && d.redo.length)]; }, sel: () => pickd, pick, msg: () => why }); ed.render(part); }
+// the first change to the example makes it the visitor's own design
+function change(spec, hand) {
+  if (isEx()) { st.designs = [{ spec: RB.cleanSpec(RB.PRESETS[st.group][0], st.group) }]; st.sel = 0; showChat(); }
+  const d = st.designs[st.sel], lost = cur ? cur.lost : 0; d.hist = [...(d.hist || []), d.spec].slice(-40); d.redo = []; d.spec = spec; if (hand) { d.preset = 0; spec.idea = ''; spec.why = []; if (!/, your version$/.test(spec.name)) spec.name = spec.name.slice(0, 34) + ', your version'; } const n = planOf(spec); if (n.lost > lost) why = `${n.lost - lost === 1 ? 'One cabinet you changed is' : 'Some cabinets you changed are'} no longer in this layout. Undo brings ${n.lost - lost === 1 ? 'it' : 'them'} back.`; save();
+}
+function changeCab(id, q) {
+  const s = cur.spec, e = { ...s.edits }, c = RB.canDo(cur, id); why = ''; if (!q) delete e[id]; else { const o = e[id] || { was: c && c.c.was }; e[id] = { ...o, ...q }; if (q.gone === 0) delete e[id].gone; for (const k of ['note', 'dy', 'move']) if (!e[id][k]) delete e[id][k]; if (Object.keys(e[id]).length < 2) delete e[id]; }
+  const spec = RB.cleanSpec({ ...s, edits: e }, st.group), n = planOf(spec); if (n.lost > cur.lost || n.errors.length > cur.errors.length) { why = 'That does not fit here, because the cabinets beside it have no room to give.'; showEdit(); return; }
+  change(spec, 1); redraw(true);
+}
+function step(from, to) { const d = st.designs[st.sel]; if (!d || !d[from] || !d[from].length) return; why = ''; d[to] = [...(d[to] || []), d.spec]; d.spec = d[from].pop(); redraw(true); save(); }
+function pick(part) { if (part && part === pickd) part = null; pickd = part; if (view) view.mark(part); if (part) { if (part.startsWith('cab:')) why = ''; setTab('edit', part); } else showEdit(); }
+
+function showCards() {
+  $('cards').hidden = !st.designs.length; $('cards').replaceChildren(...st.designs.map((d, i) => { const b = el('button', { onclick: () => { if (st.sel === i) return; st.sel = i; pickd = null; why = ''; showChat(); redraw(); save(); } }, d.pic ? el('img', { src: d.pic, alt: '' }) : el('i'), el('span', { textContent: `${i + 1}. ${d.spec.name}` })); b.setAttribute('aria-pressed', i === st.sel); return b; }));
+}
+const MOD = c => { const b = RB.codeBase(c), m = c.slice(b.length).split('-').filter(q => RB.MODS[q]).map(q => RB.MODS[q]); return m.length ? ', ' + m.join(', ') : ''; };
+function finishes(s) { const D = RB.DOORS[s.door - 1], two = s.accentOn !== 'none' && RB.finishName(s.accent) !== RB.finishName(s.finish) || ['office', 'media'].includes(st.group) && RB.finishName(s.accent) !== RB.finishName(s.finish);
+  const on = { island: 'Island', lower: 'Base cabinets', tall: 'Tall cabinets', hood: 'Range hood' }[s.accentOn]; return [['Door', `${D[0]}, ${D[1].toLowerCase()} (style ${D[4]})`], ['Cabinets', RB.finishName(s.finish), RB.finishHex(s.finish)], two && [['office', 'media'].includes(st.group) ? (on ? on + ', tops, shelves' : 'Tops, shelves') : on, RB.finishName(s.accent), RB.finishHex(s.accent)], s.pull < 0 ? ['Handles', 'None, push to open', '-'] : ['Handles', `${RB.PULLS[s.pull][0]}${s.pull2 >= 0 && s.pull2 !== s.pull ? `, with ${RB.PULLS[s.pull2][0]} on drawers` : ''}, ${s.handles}`, RB.HANDLES[s.handles]], ['Crown', s.crown === 'none' ? 'None' : `${RB.CROWNS[s.crown][0]} (${s.crown})`, '-']].filter(Boolean); }
+// the appliances as shown, which can differ from what was asked for on a short wall
+function appliances(p) { const s = p.spec, all = [...Object.values(p.walls).flat(), ...(p.island ? p.island.items : [])], dw = all.filter(c => c.kind === 'dw').length, f = RB.FRIDGES[p.fridge], has = k => all.some(c => c.kind === k), c = has('cooktop') ? 'cooktop' : has('rangetop') ? 'rangetop' : has('range') ? 'range' : '', L = [f && RB.fridgeName(f), c && `${p.cook}" ${c}`, all.some(q => (q.fronts || []).some(x => x.t === 'oven')) && (s.ovens === 'double' ? 'two wall ovens' : 'wall oven'), (p.otr || all.some(q => (q.fronts || []).some(x => ['micro', 'mdraw'].includes(x.t)))) && 'microwave', dw && `${dw > 1 ? 'two dishwashers' : 'dishwasher'}${s.dwKind === 'drawers' ? ' with two drawers' : ''}`].filter(Boolean); return L.join(', ') + (s.panels.length ? '. Cabinet panels on: ' + s.panels.map(k => ({ fridge: 'refrigerator', dw: 'dishwasher', oven: 'ovens' })[k]).join(', ') : ''); }
+const lit = s => [s.lightUnder && 'under the wall cabinets', s.lightAbove && 'above the wall cabinets', s.lightToe && 'at the toe kick'].filter(Boolean).join(', ');
+// what completes the picture but does not come from the shop
+function others(p) { const s = p.spec, g = p.room.group, near = (l, h) => { const q = l.find(x => String(x[1]).toLowerCase() === String(h).toLowerCase()); return q ? q[0] : h; }, F = RB.FLOORS[p.room.floorKind];
+  return [['kitchen', 'bath'].includes(g) && ['Countertop', s.counter.look], ['kitchen', 'bath'].includes(g) && ['Backsplash', s.splash.kind === 'none' ? 'Painted wall' : `${s.splash.kind === 'tile' ? 'Tile' : 'Slab'}, ${near(s.splash.kind === 'tile' ? RB.TILES : RB.STONES, s.splash.color)}`], p.island && s.islandTop && ['Island countertop', s.islandTop.look], g === 'kitchen' && !p.otr && ['Hood', RB.HOODS[s.hood][0]], g === 'kitchen' && ['Appliances', appliances(p)], g === 'kitchen' && lit(s) && ['LED lights', lit(s)], g === 'kitchen' && ['Sink', `${s.sink === 'farmhouse' ? 'Farmhouse' : 'Undermount'}${p.island && p.island.sink ? ', in the island' : ''}`], g === 'bath' && ['Sinks', `${p.sinks || s.sinks}, ${s.basin === 'rect' ? 'rectangle' : 'oval'} undermount`], g === 'media' && s.layout !== 'floating' && ['Feature wall', RB.SURROUND[s.surround.kind][0] + (s.surround.kind === 'paint' ? '' : ', ' + near(RB.SURROUND[s.surround.kind][1], s.surround.color))], p.fire > 0 && ['Fireplace', `${p.fire}" linear`], F && ['Floor', `${F[0]}, ${near(F[1], p.room.floorColor)}`], s.wallColor && ['Walls', near(RB.WALLS, s.wallColor)]].filter(Boolean); }
+const levelOf = p => { const f = [p.spec.finish, p.spec.accent, ...Object.values(p.walls).flat().map(c => c.own).filter(Boolean)]; return f.every(q => !q.glaze && (q.kind === 'paint' || q.kind !== 'panel' && ['Alder', 'Maple', 'Oak'].includes(q.wood))) ? 'Level: Mesa' : 'Level: to be confirmed by the shop'; };
+function sheet(plan, lead) {
+  const s = plan.spec, r = plan.room, L = [...(lead ? [] : [`Saguaro room designer: ${RB.GROUPS[r.group]}, "${s.name}"`, '', 'Name and company:', 'Phone and email:', 'Job address:', 'Date needed:', '']), `Main wall: ${feet(r.A)}. ${r.shape !== 'one' ? `Side wall: ${feet(r.B)}. ` : ''}Ceiling: ${feet(r.ceiling)}. (Please confirm on site.)`, levelOf(plan)];
+  finishes(s).forEach(([a, b]) => L.push(`${a}: ${b}`)); L.push('', 'Qty  Code  Item  (catalog page)'); plan.parts.forEach(p => L.push(`${p.qty}  ${p.code}  ${p.name}${MOD(p.code)}  (${p.page ? 'p. ' + p.page : 'by quote'})${p.note ? `\n      Note: ${p.note}` : ''}`)); L.push('', 'Also chosen, not from Saguaro:'); others(plan).forEach(([a, b]) => L.push(`${a}: ${b}`)); if (s.idea && !lead) L.push('', s.idea); return L.join('\n');
+}
+function showDetail(plan) {
+  if (RB.onDesign) RB.onDesign(plan);
+  const D = $('detail'); if (!plan) { D.replaceChildren(); return; } const s = plan.spec, d = st.designs[st.sel], said = el('span', { className: 'note' }); said.setAttribute('role', 'status');
+  const copy = el('button', { className: 'send', textContent: 'Copy cabinet list', onclick: async () => { try { await navigator.clipboard.writeText(sheet(plan)); said.textContent = SITE ? 'Copied.' : 'Copied. Paste it into an email to info@saguaroz.com.'; } catch { said.textContent = 'Copying was blocked. Select the list below instead.'; } } });
+  const pic = down && el('button', { className: 'send', textContent: 'Save picture', onclick: async () => { try { said.textContent = 'Making your picture'; const u = await view.picture(1920, 1200, false, 96, 12000); const b = atob(u.split(',')[1]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); await down.save({ filename: `${s.name.replace(/[^\w -]/g, '') || 'design'}.jpg`, data: new Blob([a], { type: 'image/jpeg' }) }); said.textContent = ''; } catch { said.textContent = 'The picture was not saved.'; } } });
+  const tweak = el('button', { className: 'send', textContent: 'Change this design', onclick: () => { setTab('edit'); if (innerWidth < 861) scrollTo({ top: $('left').offsetTop }); } });
+  D.replaceChildren(el('div', { className: 'two' },
+    el('div', { className: 'box' }, el('h2', { textContent: s.name }), s.idea && el('p', { textContent: s.idea }), d.preset ? el('p', { textContent: 'Built from your answers and room sizes. No photos were used.' }) : null, s.why.length ? el('ul', {}, ...s.why.map(w => el('li', { textContent: w }))) : null, RB.notes(plan).length ? el('ul', {}, ...RB.notes(plan).map(w => el('li', { textContent: w }))) : null, plan.errors.length ? el('p', { className: 'err', textContent: plan.errors.join('. ') + '. Try another layout.' }) : null),
+    el('div', { className: 'box' }, el('h3', { textContent: 'Finishes' }), el('dl', {}, ...finishes(s).map(([a, b, c]) => el('div', {}, el('dt', { textContent: a }), el('dd', {}, c === '-' ? null : c ? (() => { const i = el('i'); i.style.background = c; return i; })() : el('img', { src: `doors/${s.door}.webp`, alt: '' }), b)))), el('p', { textContent: others(plan).map(q => q.join(': ')).join('. ') + '. These are not Saguaro products.' }), el('p', { textContent: 'Screens do not show true color. Approve a finished sample before ordering.' }))),
+    el('div', { className: 'box' }, el('div', { className: 'head' }, el('h3', { textContent: `${plan.count} ${plan.count === 1 ? 'cabinet' : 'cabinets'} from the Saguaro catalog` })), el('div', { className: 'acts' }, copy, pic, tweak), said,
+      el('table', {}, el('thead', {}, el('tr', {}, ...['Qty', 'Code', 'What it is', 'Page'].map(t => el('th', { textContent: t })))), el('tbody', {}, ...plan.parts.map(p => el('tr', {}, el('td', { textContent: p.qty }), el('td', { textContent: p.code }), el('td', {}, p.name + MOD(p.code), p.note ? el('small', { textContent: p.note }) : null), el('td', { textContent: p.page || 'Quote' })))))
+      , el('p', { textContent: 'For planning. The shop confirms sizes, fillers and appliance openings, then sends a written quote.' })));
+}
+
+// ---------- the website version: what a lead holds, and a link that opens the same design again
+const pipe = async (S, a) => new Uint8Array(await new Response(new Blob([a]).stream().pipeThrough(new S('deflate-raw'))).arrayBuffer());
+async function linkTo() {
+  let a = new TextEncoder().encode(JSON.stringify({ g: st.group, r: st.room, s: specNow() })), k = 'j'; try { a = await pipe(CompressionStream, a); k = 'z'; } catch {}
+  let b = ''; for (const c of a) b += String.fromCharCode(c); return `${location.href.split('#')[0]}#${k}=${btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+}
+async function shared() {
+  const m = location.hash.match(/^#([jz])=([\w-]+)$/); if (!m) return null;
+  try { let a = Uint8Array.from(atob(m[2].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)); if (m[1] === 'z') a = await pipe(DecompressionStream, a); const o = JSON.parse(new TextDecoder().decode(a)); return RB.GROUPS[o.g] && o.s && typeof o.s === 'object' && o.r && typeof o.r === 'object' ? o : null; } catch { return null; }
+}
+RB.lead = async () => { const plan = cur, s = plan.spec, q = RB.questions(st.group).map(q => { const v = st.quiz[q.id], t = (q.multi ? q.o.filter(o => (v || []).includes(o[0])) : q.o.filter(o => v && o[0] === v)).map(o => o[1]); return t.length ? `${q.q} ${t.join(', ')}` : ''; }).filter(Boolean);
+  return { spec: JSON.stringify(s), room: RB.GROUPS[st.group], name: s.name, answers: q.join('\n') || 'None given', list: sheet(plan, true), others: st.designs.filter((d, i) => i !== st.sel).map(d => d.spec.name).join(', '), link: await linkTo() }; };
+
+// ---------- keep work in this browser
+const idb = fn => new Promise((ok, no) => { const o = indexedDB.open('saguaro-room', 1); o.onupgradeneeded = () => o.result.createObjectStore('s'); o.onerror = () => no(o.error); o.onsuccess = () => { const t = o.result.transaction('s', 'readwrite'), q = fn(t.objectStore('s')); t.oncomplete = () => { ok(q.result); o.result.close(); }; t.onerror = () => no(t.error); }; });
+let timer, guest = false; const save = () => { if (guest) return; clearTimeout(timer); timer = setTimeout(() => idb(s => s.put({ v: 1, st: { ...st, designs: st.designs.map(({ spec, preset, hist, redo }) => ({ spec, preset, hist, redo })) }, S: pics.S.map(p => p.blob), I: pics.I.map(p => p.blob), msg: $('msg').value }, 'now')).catch(() => {}), 300); };
+$('msg').addEventListener('input', save);
+function showAll() { showSizes(); showPics(); showChat(); showCards(); }
+const wipe = el('button', { className: 'send', textContent: 'Start over', onclick: () => { if (wipe.dataset.sure) { if (ctl) ctl.abort(); [...pics.S, ...pics.I].forEach(p => URL.revokeObjectURL(p.url)); pics = { S: [], I: [] }; st = fresh(st.group); pickd = null; why = ''; $('msg').value = ''; wipe.textContent = 'Start over'; delete wipe.dataset.sure; showAll(); redraw(); save(); } else { wipe.dataset.sure = 1; wipe.textContent = SITE ? 'Clear answers and designs?' : 'Clear photos and designs?'; setTimeout(() => { delete wipe.dataset.sure; wipe.textContent = 'Start over'; }, 4000); } } }); $('send').after(wipe);
+
+showAll();
+showTab();
+// looking around
+function setMode(m) { const w = m === 'walk'; $('vIns').textContent = w ? 'See whole room' : 'Walk inside'; $('pad').hidden = !w; hint(w ? 'Drag to look around. Click the floor to walk there. Scroll or pinch to move closer.' : 'Drag to turn. Scroll or pinch to go in. Click anything to change it.'); }
+function hint(t) { $('hint').textContent = matchMedia('(pointer:coarse)').matches ? t.replace('Click', 'Tap').replace('Scroll or pinch', 'Pinch') : t; $('hint').hidden = false; clearTimeout(hint.t); hint.t = setTimeout(() => { $('hint').hidden = true; }, 7000); }
+const holdBtn = (b, on, off, tap) => { let t = 0; const end = () => { if (t) { clearInterval(t); t = 0; if (off) off(); } }; b.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); b.focus({ preventScroll: true }); try { b.setPointerCapture(e.pointerId); } catch {} on(); clearInterval(t); t = setInterval(off ? () => {} : on, 40); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) b.addEventListener(k, end); b.addEventListener('contextmenu', e => e.preventDefault()); b.addEventListener('click', e => { if (!e.detail) tap(); }); };
+try {
+  view = new RB.View($('stage')); view.onmode = setMode; view.onpick = part => { if (part === 'floor') return false; if (RB.sectionOf(part, st.group) || part.startsWith('cab:')) pick(part); return true; };
+  view.onhover = part => { const t = part && cur ? RB.partName(cur, part) : ''; $('what').textContent = t; $('what').hidden = !t; }; $('stage').addEventListener('pointerleave', () => { $('what').hidden = true; });
+  holdBtn($('vIn'), () => view.zoom(.95), null, () => view.zoom(.8)); holdBtn($('vOut'), () => view.zoom(1.05), null, () => view.zoom(1.25)); holdBtn($('vL'), () => view.turn(-.03), null, () => view.turn(-.18)); holdBtn($('vR'), () => view.turn(.03), null, () => view.turn(.18));
+  for (const [id, k] of [['wF', 'f'], ['wB', 'b'], ['wL', 'l'], ['wR', 'r']]) holdBtn($(id), () => view.hold(k, true), () => view.hold(k, false), () => { view.hold(k, true); setTimeout(() => view.hold(k, false), 350); });
+  $('vIF').onclick = () => view.seeIsland(false); $('vIB').onclick = () => view.seeIsland(true);
+  $('vIns').onclick = () => view.mode === 'walk' ? view.reset() : view.walkIn(); setMode('room');
+} catch (e) { console.error(e); $('tag').textContent = 'This browser cannot show the 3D view. Turn on graphics acceleration or try another browser.'; for (const k of ['views', 'look', 'pad', 'hint']) $(k).hidden = true; }
+addEventListener('keydown', e => { if (e.key === 'Escape' && pickd) pick(null); if ((e.ctrlKey || e.metaKey) && editing() && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? step('redo', 'hist') : step('hist', 'redo'); } });
+ready = (async () => { const c = globalThis.claude; sample = c && c.use ? await c.use('sample').catch(() => null) : null; if (!sample) { basic = true; showChat(); return; } lim = await sample.limits().catch(() => null); })();
+(async () => {
+  const g = SITE && await shared(); if (g) { guest = true; st = { ...fresh(g.g), room: { ...START[g.g], depth: 180, ...g.r }, quiz: {}, designs: [{ spec: RB.cleanSpec(g.s, g.g) }] }; for (const k in g.r) st.touched[k] = 1; showAll(); }
+  else try { const o = await idb(s => s.get('now')); if (o && o.v === 1 && RB.GROUPS[o.st.group]) { st = { ...fresh(o.st.group), ...o.st }; st.designs = st.designs.map(d => ({ ...d, spec: RB.cleanSpec(d.spec, st.group) })); st.sel = Math.min(st.sel, Math.max(0, st.designs.length - 1)); for (const k of ['S', 'I']) pics[k] = o[k].map(blob => ({ blob, url: URL.createObjectURL(blob) })); $('msg').value = o.msg || ''; showAll(); } } catch {}
+  redraw().catch(e => { console.error(e); $('tag').textContent = 'The 3D view did not load. Please reload the page.'; });
+  if (SITE) { if (!globalThis.claude) down = { save: async ({ filename, data }) => { const a = el('a', { href: URL.createObjectURL(data), download: filename }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); } }; return; }
+  const c = globalThis.claude; if (c && c.use) c.use('downloads').then(d => { down = d; if (d && st.designs.length && cur) showDetail(cur); }).catch(() => {});
+})();
+}

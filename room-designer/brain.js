@@ -1,0 +1,25 @@
+/* Room types and the starter design for each. */
+{
+const RB = globalThis.RB;
+RB.GROUPS = { kitchen: 'Kitchen', bath: 'Bath', office: 'Home office', media: 'Media wall' };
+const P = (name, wood = 'Maple') => ({ kind: 'paint', name, wood }), S = (name, wood) => ({ kind: 'stain', name, wood }), N = wood => ({ kind: 'natural', name: 'Natural', wood });
+const stone = n => ({ look: RB.STONES[n][0], color: RB.STONES[n][1], veins: !!RB.STONES[n][2] }), wq = stone(2), soap = stone(13), sand = stone(0);
+RB.PRESETS = {
+  kitchen: [
+    { name: 'Bright shaker', idea: 'White shaker cabinets with an oak island and glass doors beside the hood.', door: 3, finish: P('White Dove'), accent: S('Light Walnut', 'Oak'), accentOn: 'island', handles: 'Champagne Bronze', counter: wq, splash: { kind: 'tile', color: '#EDE9DF' }, uppers: 'glass', base: 'mixed', hood: 'tapered', sink: 'farmhouse', pantry: true, island: true, micro: 'drawer', lightUnder: true },
+    { name: 'Natural oak', idea: 'Flat oak doors, drawers all along the base and open shelves by the hood.', door: 1, finish: N('Oak'), accent: N('Oak'), accentOn: 'none', handles: 'Matte Black', counter: sand, splash: { kind: 'slab', color: sand.color }, uppers: 'open', base: 'drawers', hood: 'box', sink: 'undermount', pantry: false, island: false, cook: 'cooktop', ovens: 'combo', range: 36, panels: ['fridge', 'dw'], fridge: 'bi36' },
+    { name: 'Deep green classic', idea: 'Dark green lower cabinets under pale uppers, with a curved hood.', door: 5, finish: P('Alabaster'), accent: P('Pewter Green'), accentOn: 'lower', handles: 'Oil-Rubbed Bronze', counter: soap, splash: { kind: 'tile', color: '#E4DED0' }, uppers: 'doors', base: 'mixed', hood: 'curved', sink: 'farmhouse', pantry: true, island: true }],
+  bath: [
+    { name: 'Soft sage', idea: 'A built-in shaker vanity with a drawer stack and brass handles.', door: 3, finish: P('Evergreen Fog'), handles: 'Champagne Bronze', counter: wq, splash: { kind: 'slab', color: '#F1EFEA' }, vanity: 'standard', sinks: 2, tower: true, linen: false },
+    { name: 'Floating oak', idea: 'A wall-hung oak vanity that leaves the floor clear, with a linen tower.', door: 1, finish: S('Honey', 'Oak'), handles: 'Matte Black', counter: wq, splash: { kind: 'tile', color: '#D8DAD2' }, vanity: 'floating', sinks: 1, linen: true },
+    { name: 'Navy furniture', idea: 'A freestanding-look vanity on legs in deep navy.', door: 4, finish: P('Hale Navy'), handles: 'Satin Nickel', counter: wq, splash: { kind: 'tile', color: '#EFECE4' }, vanity: 'furniture', sinks: 2, linen: false }],
+  office: [
+    { name: 'Library blue', idea: 'Open bookcases each side of a desk, with cabinets above.', door: 3, finish: P('Waterloo'), accent: S('Walnut', 'Alder'), handles: 'Champagne Bronze', desk: 'single', storage: 'bookcases', above: 'cabinets', files: true },
+    { name: 'Quiet oak', idea: 'Closed oak storage to hide the clutter, with two long shelves over the desk.', door: 1, finish: N('Oak'), accent: N('Oak'), handles: 'Matte Black', desk: 'single', storage: 'closed', above: 'shelves', files: true },
+    { name: 'White with walnut', idea: 'Glass-front towers, a walnut desktop and room for two when the wall allows.', door: 2, finish: P('Alabaster'), accent: S('American Walnut', 'Alder'), handles: 'Satin Nickel', desk: 'double', storage: 'mixed', above: 'shelves', files: true }],
+  media: [
+    { name: 'Walnut built-in', idea: 'Tall glass-door cabinets frame the TV, with a low drawer bench.', door: 2, finish: S('American Walnut', 'Maple'), accent: S('American Walnut', 'Maple'), handles: 'Matte Black', layout: 'towers', storage: 'mixed', tv: 75, bridge: true },
+    { name: 'Fireplace wall', idea: 'A linear fireplace under the TV, with painted cabinets and oak shelves.', door: 3, finish: P('Alabaster'), accent: S('Light Walnut', 'Oak'), handles: 'Champagne Bronze', splash: { kind: 'slab', color: '#CFC8BC' }, layout: 'fireplace', storage: 'open', tv: 65 },
+    { name: 'Floating console', idea: 'A long wall-hung console with one tall bookcase.', door: 1, finish: P('Iron Ore'), accent: N('Oak'), handles: 'Matte Black', layout: 'floating', storage: 'open', tv: 65 }]
+};
+}
