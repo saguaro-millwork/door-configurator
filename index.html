@@ -115,6 +115,8 @@ details[open] summary::after{content:'Close'}
 .dc.coll .th{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#e6dccb}
 .dc.coll .th img{height:100%;object-fit:cover}
 #dstyles{margin:0 0 8px}
+#dstyles .lvsep{align-self:center;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut,#6b6158);margin:0 2px 0 8px}
+.dc .lvt{white-space:nowrap}
 #tview{margin:0 0 10px}
 .dpk .in{margin:0 0 10px}
 .doors{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow-y:auto;padding:2px}
@@ -324,6 +326,10 @@ const stage=$('stage'),msg=$('msg');
 const num=i=>String(i+1).padStart(3,'0');// model / link number
 const DORD=(()=>{const o=[0,1,2,3,4,5,6,109];for(let i=7;i<109;i++)o.push(i);return o;})(),DPOS={};DORD.forEach((i,k)=>DPOS[i]=k);
 const dnum=i=>String(DPOS[i]+1).padStart(3,'0');// number the client sees
+// door levels, from the Saguaro Collection Catalog: each door's starting level (M Mesa, R Ridge, S Summit); MEL doors also come in melamine at Desert
+const LVN={M:'Mesa',R:'Ridge',S:'Summit'},LVS='MRMMMMRRRRRRRRRRRRRRMMMMMMMMMMMMMSSSSSSSMMMMMMMMMMMMMMMMMMMMMMMMMMSSMMMMMMMSRSMMMRRMRRSRRSRSSSMMMMMMMMMMRRMRMS',MEL=[0, 2],LORD=['Desert','Mesa','Ridge','Summit'];
+const lvOf=i=>LVN[LVS[i]]||'Mesa',lvMin=i=>MEL.includes(i)?'Desert':lvOf(i);
+const lvText=i=>COLL.includes(i)?`From ${lvOf(i)} level${MEL.includes(i)?', or Desert in melamine':''}`:`${lvOf(i)} level and up`;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#cccccc';
 const id32=s=>/^[0-9a-f]{32}$/.test(s)?s:'';
@@ -355,21 +361,21 @@ const COLL=[0,1,2,3,4,5,6,109],PICKS=[[0,'Slab'],[1,'Slim Shaker'],[2,'Shaker'],
 const SPAVG={Alder:[212,147,85],Knotty_Alder:[198,128,64],Cherry:[190,109,52],Hickory:[211,153,96],Maple:[238,201,153],Red_Oak:[223,145,80],White_Oak_Plain_Sawn:[212,161,104],White_Oak_Rift_Cut:[214,161,104],Walnut:[99,61,41]};
 let dBase='g',dStyle='',tView='g';
 const thumb=i=>`dthumbs/${dBase}/${num(i)}.webp`;
-const card=(i,lab)=>{const d=DOORS[i];return `<button type="button" class="dc" data-i="${i}" aria-pressed="false" aria-label="Door ${dnum(i)}, ${esc(d[0])}, ${esc(d[2])}">${COLL.includes(i)?'<span class="bdg">Saguaro</span>':''}<span class="fav" role="button" tabindex="0" data-fav="${i}" aria-pressed="false" aria-label="Save ${esc(d[0])}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span><span class="th"><img data-t="${i}" src="${thumb(i)}" alt="" loading="lazy" decoding="async"></span><b>${esc(d[0])}</b><small>${lab?esc(lab)+' · ':''}No. ${dnum(i)}${!lab&&COLL.includes(i)?' · Saguaro Collection':''}</small></button>`;};
+const card=(i,lab)=>{const d=DOORS[i];return `<button type="button" class="dc" data-i="${i}" aria-pressed="false" aria-label="Door ${dnum(i)}, ${esc(d[0])}, ${esc(d[2])}">${COLL.includes(i)?'<span class="bdg">Saguaro</span>':''}<span class="fav" role="button" tabindex="0" data-fav="${i}" aria-pressed="false" aria-label="Save ${esc(d[0])}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span><span class="th"><img data-t="${i}" src="${thumb(i)}" alt="" loading="lazy" decoding="async"></span><b>${esc(d[0])}</b><small>${lab?esc(lab)+' · ':''}No. ${dnum(i)}${!lab&&COLL.includes(i)?' · Saguaro Collection':''}<span class="lvt"> · ${lvOf(i)}</span></small></button>`;};
 $('picks').innerHTML=PICKS.map(([i,l])=>card(i,l)).join('');
 const styles=[...new Set(DOORS.map(d=>d[2]))];
 const chip=(v,l,n)=>`<button type="button" data-v="${esc(v)}" aria-pressed="${v===dStyle}">${esc(l)} <small style="opacity:.7">${n}</small></button>`;
 let FAV=[],MATCH=[];try{FAV=JSON.parse(localStorage.getItem('sgm-fav')||'[]').filter(i=>i>=0&&i<DOORS.length);}catch(e){}
-function chips(){$('dstyles').innerHTML=(MATCH.length?chip('match','My matches',MATCH.length):'')+chip('','All',DOORS.length)+chip('fav','Saved',FAV.length)+styles.map(t=>chip(t,t,DOORS.filter(d=>d[2]===t).length)).join('');}
+function chips(){$('dstyles').innerHTML=(MATCH.length?chip('match','My matches',MATCH.length):'')+chip('','All',DOORS.length)+chip('fav','Saved',FAV.length)+styles.map(t=>chip(t,t,DOORS.filter(d=>d[2]===t).length)).join('')+'<span class="lvsep">Level</span>'+LORD.map(l=>chip('lv:'+l,l,DOORS.filter((d,i)=>LORD.indexOf(lvMin(i))<=LORD.indexOf(l)).length)).join('');}
 chips();
 $('doors').innerHTML=DORD.map(i=>card(i)).join('');
 let dlim=24;
 function filt(){const q=$('q').value.trim().toLowerCase();let n=0;
-  for(const b of $('doors').children){const i=+b.dataset.i,d=DOORS[i];const ok=(!dStyle||(dStyle==='coll'?COLL.includes(i):dStyle==='fav'?FAV.includes(i):dStyle==='match'?MATCH.includes(i):d[2]===dStyle))&&(!q||d[0].toLowerCase().includes(q)||dnum(i).includes(q)||d[2].toLowerCase().includes(q));b.hidden=!ok;n+=ok;}
+  for(const b of $('doors').children){const i=+b.dataset.i,d=DOORS[i];const ok=(!dStyle||(dStyle==='coll'?COLL.includes(i):dStyle==='fav'?FAV.includes(i):dStyle==='match'?MATCH.includes(i):dStyle.startsWith('lv:')?LORD.indexOf(lvMin(i))<=LORD.indexOf(dStyle.slice(3)):d[2]===dStyle))&&(!q||d[0].toLowerCase().includes(q)||dnum(i).includes(q)||d[2].toLowerCase().includes(q));b.hidden=!ok;n+=ok;}
   for(const b of $('dstyles').children)b.setAttribute('aria-pressed',b.dataset.v===dStyle);
   if(dStyle==='match'){const by=new Map(MATCH.map((i,k)=>[i,k]));[...$('doors').children].sort((a,b)=>(by.get(+a.dataset.i)??999)-(by.get(+b.dataset.i)??999)||DPOS[+a.dataset.i]-DPOS[+b.dataset.i]).forEach(x=>$('doors').appendChild(x));}
   else [...$('doors').children].sort((a,b)=>DPOS[+a.dataset.i]-DPOS[+b.dataset.i]).forEach(x=>$('doors').appendChild(x));
-  $('browseH').textContent=dStyle==='match'?'Your best matches':dStyle==='fav'?'Your saved doors':'Browse all 110 doors';
+  $('browseH').textContent=dStyle==='match'?'Your best matches':dStyle==='fav'?'Your saved doors':dStyle.startsWith('lv:')?'Doors available at '+dStyle.slice(3)+' level':'Browse all 110 doors';
   {let k=0;for(const b of $('doors').children){if(b.hidden)continue;if(++k>dlim)b.hidden=true;}}
   $('dMore').hidden=n<=dlim;$('dMore').textContent=`Show more doors (${n-dlim} more)`;
   $('none').hidden=n>0;}
@@ -408,7 +414,7 @@ $('tview').onclick=e=>{const b=e.target.closest('button');if(!b)return;tView=b.d
 // thumbnails follow the wood and finish: oak renders scaled to the species, or the white grain render multiplied by the stain/paint colour (as the 3D view does)
 const rgb=c=>{const n=parseInt(hex(c).slice(1),16);return [n>>16&255,n>>8&255,n&255];};
 function lookLink(){return 'https://www.saguaroz.com/door-configurator'+location.hash;}
-function lookText(){const d=DOORS[cur];return `Door ${dnum(cur)} ${d[0]} (${d[2]})\n${$('showing').textContent.replace(/^Currently showing: /,'')}\n\nSee it in 3D: ${lookLink()}`;}
+function lookText(){const d=DOORS[cur];return `Door ${dnum(cur)} ${d[0]} (${d[2]}), ${lvText(cur)}\n${$('showing').textContent.replace(/^Currently showing: /,'')}\n\nSee it in 3D: ${lookLink()}`;}
 function mailLinks(){const d=DOORS[cur],t=lookText();
   $('mlSelf').href='mailto:?subject='+encodeURIComponent('My Saguaro Millwork door: '+d[0])+'&body='+encodeURIComponent('My door look from Saguaro Millwork:\n\n'+t);
   $('mlUs').href='mailto:info@saguaroz.com?subject='+encodeURIComponent('Quote request: '+d[0]+' door')+'&body='+encodeURIComponent('Hi Saguaro Millwork,\n\nI\u2019d like a quote for this look:\n\n'+t+'\n\nName:\nPhone:\nProject (kitchen, bath, etc.):\nCity:\n');}
@@ -499,7 +505,7 @@ function finBase(){const S=SPECIES[sp][1];if(!O||fin==='n')return sp>=9?`${S}, p
   if(k==='p')return `${O.paints[i][0]} (${O.paints[i][1]}) paint on ${S}`;
   const p=O.panels[i];return `${p[0]} ${p[2]}${p[3]?' ('+p[3]+')':''}, ${p[7]}`;}
 function info(){const d=DOORS[cur];
-  $('name').textContent=d[0];$('line').textContent=`Door ${dnum(cur)} · `+(d[1]===d[2]?d[1]:`${d[1]} · ${d[2]}`);
+  $('name').textContent=d[0];$('line').textContent=`Door ${dnum(cur)} · `+(d[1]===d[2]?d[1]:`${d[1]} · ${d[2]}`)+` · ${lvText(cur)}`;
   $('sub').textContent='';$('showing').textContent='Currently showing: '+finName();
   for(const x of document.querySelectorAll('.dc[data-i]'))x.setAttribute('aria-pressed',+x.dataset.i===cur);toneThumbs();mailLinks();
   for(const x of $('sp').children)x.setAttribute('aria-pressed',x.dataset.i==='pan'?panMode:!panMode&&+x.dataset.i===sp);
@@ -740,7 +746,7 @@ function stepsDraw(){
   $('bkBtn').style.visibility=step===0?'hidden':'visible';
   $('soBtn').hidden=seen.size<2&&step===0;
   if(step===6)sumDraw();}
-function sumDraw(){$('sum').innerHTML=[0,1,2,3,4,5].filter(stepOK).map(n=>`<div class="row"><span>${esc(STEPS[n][0])}</span><b>${esc(n===0?`${DOORS[cur][0]} · No. ${dnum(cur)}`:n===2?finBase():stepVal(n))}</b><button type="button" data-go="${n}">Change</button></div>`).join('');}
+function sumDraw(){$('sum').innerHTML=[0,1,2,3,4,5].filter(stepOK).map(n=>`<div class="row"><span>${esc(STEPS[n][0])}</span><b>${esc(n===0?`${DOORS[cur][0]} · No. ${dnum(cur)} · ${lvText(cur)}`:n===2?finBase():stepVal(n))}</b><button type="button" data-go="${n}">Change</button></div>`).join('');}
 function go(n,scroll=true){clearTimeout(advT);if(!stepOK(n))n=nextOf(n);step=n;seen.add(n);
   for(let k=0;k<STEPS.length;k++)$('st'+k).hidden=k!==n;
   stepsDraw();
