@@ -19,7 +19,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* phones: the view buttons sit in a strip under the 3D view, not over the door */
-@media(max-width:860px){#stage{height:calc(46vh + 56px);min-height:356px;padding-bottom:56px}.pv #stage{height:100vh;min-height:0}#stage #tools{left:0;right:0;bottom:0;height:56px;padding:8px;gap:8px;justify-content:center;align-items:center;background:var(--card);border-top:1px solid var(--line)}#stage #tools button{height:38px}}
+#mini{display:none}
+@media(max-width:860px){#mini{display:inline-block}html.mini #stage{height:56px;min-height:0}html.mini #zoom,html.mini #hint,html.mini #msg{display:none}html.mini #stage #tools button:not(#mini){display:none}html.mini .bar{top:56px}
+.pv #stage,.emb #stage{touch-action:none}#stage{height:calc(46vh + 56px);min-height:356px;padding-bottom:56px}.pv #stage{height:100vh;min-height:0}#stage #tools{left:0;right:0;bottom:0;height:56px;padding:8px;gap:8px;justify-content:center;align-items:center;background:var(--card);border-top:1px solid var(--line)}#stage #tools button{height:38px}}
 </style>
 </head>
 <body>
@@ -59,6 +61,7 @@ main{max-width:1280px;margin:0 auto;padding:16px 16px 48px;display:grid;grid-tem
       <button id="spin" type="button" aria-pressed="true">Auto-spin</button>
       <button id="back" type="button">Show back</button>
       <button id="reset" type="button">Reset</button>
+      <button id="mini" type="button" aria-expanded="true" aria-label="Hide the 3D door to see more options">▴ Hide</button>
     </div>
   </section>
 <style>
@@ -720,7 +723,7 @@ function frame(t){raf=0;const dt=Math.min(0.05,(t-(last||t))/1000);last=t;if(aut
   cam.position.set(Math.sin(-yaw)*Math.cos(pitch)*dist,Math.sin(pitch)*dist,Math.cos(-yaw)*Math.cos(pitch)*dist);cam.lookAt(0,0,0);
   renderer.render(scene,cam);
   if(auto||Math.abs(tYaw-yaw)>1e-4||Math.abs(tPitch-pitch)>1e-4||Math.abs(tDist-dist)>1e-3)draw();else last=0;}
-const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight-(parseFloat(getComputedStyle(stage).paddingBottom)||0);renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();draw();});
+const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight-(parseFloat(getComputedStyle(stage).paddingBottom)||0);if(w<2||h<2)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();draw();});
 ro.observe(stage);
 }
 function stopAuto(){auto=false;$('spin').setAttribute('aria-pressed','false');}
@@ -778,6 +781,9 @@ function fromHash(){const m=/^#door-(\d{3})(?:-([a-z0-9-]+?))?(?:-([spm]\d+))?(?
 addEventListener('hashchange',()=>{ready=false;fromHash();ready=true;});
 fetch('opts.json').then(r=>r.json()).then(j=>{O=j;if(want&&finOK(want))fin=want;want=null;buildFin();info();hash();apply3D();})
   .catch(()=>{$('finNote').textContent='Finish options could not load. Reload to try again.';});
+{const mb=document.getElementById('mini');mb.onclick=()=>{const on=!document.documentElement.classList.toggle('mini');mb.textContent=on?'▴ Hide':'▾ Show the door';mb.setAttribute('aria-expanded',on);mb.setAttribute('aria-label',on?'Hide the 3D door to see more options':'Show the 3D door');
+  if(PART==='viewer'){try{parent.postMessage({dc:'mini',on:!on},'*');}catch(e){}}};}
+if(matchMedia('(pointer:coarse)').matches){const h=document.getElementById('hint');if(h)h.textContent='Drag to rotate · pinch to zoom';}
 if(PART==='viewer'){
   addEventListener('message',e=>{const m=e.data;if(!m||m.dc!=='set'||!Number.isInteger(m.d)||!Number.isInteger(m.sp)||typeof m.fin!=='string'||!/^(n|[spm]\d+)(~g[0-6]d[0-3]|~g[0-6]h(?:[0-7]|[AB]\d\d|E[A-Z]\d)f[0-7][bu][lr])?$/.test(m.fin))return;
     if(m.d<0||m.d>=DOORS.length||m.sp<0||m.sp>=SPECIES.length)return;

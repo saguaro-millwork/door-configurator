@@ -355,7 +355,7 @@ function ui(){const f=FAM[fam];if(!cat)cat=catOf(fam);
     `<b>Hinges:</b> Salice Silentia+ 110°, full overlay, soft close, 3-way adjustable`,
     f.ins?`<b>Insert:</b> Rev-A-Shelf ${f.ins[W]||''}, mounted to the front so it pulls out with it`:'',
     /DB|^B$|OC|VDB|BWB|DFD|KD|VSBD|RTB|BM|BWPD|SBD|SBI|BSD|VHD|VCT|^TM3D|^FV[23D]|^WC|^TD/.test(fam)?`<b>Drawers:</b> ½" prefinished UV Birch ply dovetail boxes on Salice Progressa full-extension undermount runners with Smove soft close`:'',
-    /^(FV(2D|3D|D|O)|SBD|V2DB|VSBD)$/.test(fam)?`<b>Top drawer:</b> U-shaped, notched at the back to clear the drain and water lines`:'',`<b>Shelves:</b> ¾" UV Birch ply, adjustable`].filter(Boolean).join('<br>');}
+    /^(FV(2D|3D|D|O)|SBD|VSBD)$/.test(fam)?`<b>Top drawer:</b> U-shaped, notched at the back to clear the drain and water lines`:'',`<b>Shelves:</b> ¾" UV Birch ply, adjustable`].filter(Boolean).join('<br>');}
 $('codeIn').addEventListener('change',()=>{const r=parse($('codeIn').value);if(!r){$('codeErr').hidden=false;const t=$('codeIn').value.trim().toUpperCase();$('codeErr').textContent=MODN[t]?`${t} is an option (${MODN[t]}). Add it after a cabinet code, for example W3036-${t}.`:'That code isn\'t in the library yet. Try W3036, B18, 3DB24, SB36, T2484 or VSB30.';return;}
   $('codeErr').hidden=true;fam=r[0];W=r[1];H=r[2]||34.5;cat=catOf(fam);$('fq').value='';if(mods.includes('BLP')){const A=accOpts();if(A.length)accIns=A[0][0];}go();});
 {const o=[0,1,2,3,4,5,6,109];for(let i=7;i<109;i++)o.push(i);// the Saguaro (model 110) is catalog No. 008
@@ -972,7 +972,7 @@ async function build(){await loadHG();const f=FAM[fam];if(camFam!==fam+hand){cam
   if(f.items){buildItem(parts,box_,fr);return;}
   // sides, bottom, top, back. Sides and bottom run 1/4" past the back for scribing to the wall.
   const yb=f.legs?f.legs:toe?TOE:0,S=SCRIBE,zb=S+T,X0=T-DADO,X1=W-T+DADO,hasTop=wall||tall||!!f.top,fixedY=[];const ovn=f.ovn?[yb+f.ovn[0],yb+f.ovn[1]]:fam==='OC'?[yb+22,yb+52]:null;
-  if(fam==='PC')fixedY.push(yb+50);if(fam==='WS')fixedY.push(Hc-18);if(f.nd&&/^WC/.test(fam))fixedY.push(f.nd*6);if(/^TD/.test(fam))fixedY.push(f.nd===1?yb+12:34.5);if(fam==='WMC')fixedY.push(T+18+T/2);if(ovn)fixedY.push(ovn[0]-T/2,ovn[1]+T/2);if(fam==='TB'||fam==='TFH')fixedY.push(yb+50);if(fam==='TBL'||fam==='VT')fixedY.push(34.5);if(fam==='T3T')fixedY.push(34.5,54.25);if(fam==='WSB')fixedY.push(Hc-18);if(fam==='VSBI'||fam==='SBI')fixedY.push(yb+6+T/2);if(fam==='BM')fixedY.push(yb+12+T/2);
+  if(fam==='PC')fixedY.push(yb+50);if(fam==='WS')fixedY.push(Hc-18);if(f.nd&&/^WC/.test(fam))fixedY.push(f.nd*6);if(/^TD/.test(fam))fixedY.push(f.nd===1?yb+12:34.5);if(fam==='WMC')fixedY.push(T+18+T/2);if(ovn)fixedY.push(ovn[0]-T/2,ovn[1]+T/2);if(fam==='TB'||fam==='TFH')fixedY.push(yb+50);if(fam==='TBL'||fam==='VT')fixedY.push(34.5);if(fam==='T3T')fixedY.push(34.5,54.25);if(fam==='WSB')fixedY.push(Hc-18);if(fam==='VSBI'||fam==='SBI'||fam==='VCT')fixedY.push(yb+6+T/2);if(fam==='BM')fixedY.push(yb+12+T/2);
   const slots=[[S,S+T,-1,Hc+1],[-1,D+1,yb,yb+T]];// full dados: back, bottom
   if(hasTop)slots.push([S-0.001,Db+1,Hc-T,Hc+1]);else slots.push([Db-4,Db-0.5,Hc-T,Hc+1],[zb,zb+3.5,Hc-T,Hc+1]);// top full / blind stretcher dados
   for(const y of fixedY)slots.push([zb,Db-0.5,y-T/2,y+T/2]);// blind dados for fixed shelves
@@ -1190,7 +1190,7 @@ async function build(){await loadHG();const f=FAM[fam];if(camFam!==fam+hand){cam
         const brk=new THREE.Mesh(new THREE.BoxGeometry(12*MM,hy-(by-2*MM)+4*MM,8*MM),blk);brk.position.set(hx+sgn*1*MM,(hy+by-2*MM)/2,bz0-7*MM);
         for(const m of [pin,brk]){m.userData={name:'Progressa rear hook',cat:'hardware'};m.castShadow=true;db.add(m);}}
       dp('Drawer front (dovetailed)',bx0+ts,bx1-ts,by,by+bh,bz1-ts,bz1);
-      const bb=by+13*MM,isU=['FV2D','FV3D','FVD','FVO','SBD','V2DB','VSBD'].includes(fam)&&q.y1>=Math.max(...F.filter(r=>r.kind==='drawer').map(r=>r.y1))-1e-6;
+      const bb=by+13*MM,isU=['FV2D','FV3D','FVD','FVO','SBD','VSBD'].includes(fam)&&q.y1>=Math.max(...F.filter(r=>r.kind==='drawer').map(r=>r.y1))-1e-6;
       if(isU){// floating vanity top drawer: U-shaped, with a notch at the back centre that clears the drain and water lines
         const nw=Math.max(8,Math.min(14,(bx1-bx0)*0.42)),cx=(bx0+bx1)/2,nx0=cx-nw/2,nx1=cx+nw/2,nd=Math.min(len*0.55,len-5),nz=bz0+nd;
         dp('Drawer back',bx0+ts,nx0-ts,bb+ts,by+bh,bz0,bz0+ts);dp('Drawer back',nx1+ts,bx1-ts,bb+ts,by+bh,bz0,bz0+ts);
@@ -1243,8 +1243,8 @@ let yaw=-0.55,pitch=0.18,dist=120,tYaw=yaw,tPitch=pitch,tDist=dist,cy=17,raf=0,l
 function frameCam(w,h,d){cy=h/2;tDist=Math.max(w,h)*2.2+40;}
 const ptrs=new Map();
 stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;stage.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);});
-stage.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const [x,y]=ptrs.get(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);if(ptrs.size===1){tYaw-=(e.clientX-x)*0.008;tPitch=Math.max(-0.3,Math.min(1.2,tPitch+(e.clientY-y)*0.006));draw();}});
-const up=e=>ptrs.delete(e.pointerId);stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+stage.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const [x,y]=ptrs.get(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);if(ptrs.size===1){tYaw-=(e.clientX-x)*0.008;tPitch=Math.max(-0.3,Math.min(1.2,tPitch+(e.clientY-y)*0.006));draw();}else if(ptrs.size===2){const [p1,p2]=[...ptrs.values()],d=Math.hypot(p1[0]-p2[0],p1[1]-p2[1]);if(pinch0)tDist=Math.max(30,Math.min(400,tDist*pinch0/d));pinch0=d;draw();}});
+let pinch0=0;const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=0;};stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
 stage.addEventListener('wheel',e=>{e.preventDefault();tDist=Math.max(30,Math.min(400,tDist*(e.deltaY>0?1.1:0.9)));draw();},{passive:false});
 $('zin').onclick=()=>{tDist=Math.max(30,tDist*0.85);draw();};$('zout').onclick=()=>{tDist=Math.min(400,tDist*1.18);draw();};
 $('ctop').onclick=()=>{showTop=!showTop;$('ctop').setAttribute('aria-pressed',showTop);build();};
@@ -1291,6 +1291,7 @@ $('soBtn').onclick=()=>{fam='B';W=24;H=34.5;mods=[];accIns='';hand='R';doorI=2;$
 for(const id of ['door','sp','fin'])$(id).addEventListener('change',()=>stepsDraw());
 $('st2').addEventListener('click',()=>setTimeout(stepsDraw,80));
 goStep(0);
+if(matchMedia('(pointer:coarse)').matches)$('hint').textContent='Drag to rotate · pinch to zoom';
 window.__codeOf=c=>{const sf=fam,sw=W,sh=H,si=item,sm=mods.slice(),r=parse(c);let out=null;if(r){fam=r[0];W=r[1];H=r[2]||34.5;out=code();}fam=sf;W=sw;H=sh;item=si;mods=sm;return out;};
 window.__cab={env:()=>({THREE,root,cam,renderer,scene,updLinks,openState,HLINKS,FAMD:()=>FAM[fam].d,T,setOpen:v=>{openD=v;openState();},setLook:(a,b,c)=>{sp=a;fin=b;applyFin();hwf=c;hwFinish();},setStyle:(d,h)=>{doorI=d;hw=h;hwLib=null;const e=$('door');if(e)e.value=d;return build();}}),look:(i,yaw,pitch,dist)=>{root.updateMatrixWorld(true);const L=LINKS[i||0];if(!L)return;const v=L.m.getWorldPosition(new THREE.Vector3());window.__cab.target(v.x,v.y,v.z);window.__cab.setView(yaw,pitch,dist);},nl:()=>LINKS.length,hide:n=>{root.traverse(o=>{if(o.userData&&o.userData.name===n)o.visible=false;});draw();},find:n=>{root.updateMatrixWorld(true);const out=[];root.traverse(o=>{if(o.userData&&o.userData.name===n){const v=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());out.push([+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)]);}});return out;},target:(x,y,z)=>{CTX=x;cy=y;CTZ=z;draw();},setView:(a,b,c)=>{tYaw=yaw=a;tPitch=pitch=b;if(c)tDist=dist=c;draw();}};
 }
