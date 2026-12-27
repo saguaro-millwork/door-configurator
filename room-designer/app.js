@@ -24,12 +24,20 @@ let limit = '';
 function sizeChanged(key, v, why) { limit = why || (['left', 'right'].includes(key) && (v < RB.SIDEMIN || v > 300) ? `The ${key} wall can be ${feet(RB.SIDEMIN)} to ${feet(300)} long here, so ${feet(v < RB.SIDEMIN ? RB.SIDEMIN : 300)} is used.` : ''); st.room[key] = v; st.touched[key] = 1; if (key === 'shape' && v !== 'one' && !st.touched.side) st.room.side = st.room.side || 132; showSizes(); redraw(); save(); }
 for (const id in F) $(id).onchange = e => { const n = inches(e.target.value); if (n > 0) sizeChanged(F[id], n); else showSizes(); };
 $('fShape').onchange = e => sizeChanged('shape', e.target.value);
+// a size box empties when you go into it, with the old size shown faintly; leave it empty and the old size comes back
+const sizeBox = t => t.matches('.sizes input[type=text]');
+$('setup').addEventListener('focusin', e => { const t = e.target; if (sizeBox(t) && t.value) { t.placeholder = t.value; t.value = ''; } });
+$('setup').addEventListener('focusout', e => { const t = e.target; if (sizeBox(t) && !t.value.trim()) t.value = t.placeholder; });
+$('setup').addEventListener('keydown', e => { if (e.key === 'Enter' && sizeBox(e.target)) { e.preventDefault(); e.target.blur(); } });
 // one window on each wall: on or off, where it is, and its size
 const WIN = { w: 'Width', h: 'Height', y: 'Floor to bottom of window' };
 function showWins(r) {
-  const at = document.activeElement && document.activeElement.id;
+  const sig = st.group + Object.keys(RB.WINKEYS).map(k => +!!r.wins[k]).join('');
+  // same windows as before: only refresh the numbers, so the box someone just tapped keeps its place
+  if ($('wins').dataset.s === sig) { for (const k in r.wins) if (r.wins[k]) for (const q of ['from', ...Object.keys(WIN)]) { const i = $('fW' + k + q); if (i && i !== document.activeElement) i.value = q === 'from' ? feet(r.wins[k][q]) : `${Math.round(r.wins[k][q])}"`; } return; }
+  $('wins').dataset.s = sig; const at = document.activeElement && document.activeElement.id;
   $('wins').replaceChildren(...Object.entries(RB.WINKEYS).filter(([k]) => k !== 'A' || st.group === 'kitchen').map(([k, key]) => { const w = r.wins[k], id = 'fW' + k, field = (q, t) => el('label', {}, t, el('input', { type: 'text', id: id + q, value: q === 'from' ? feet(w[q]) : `${Math.round(w[q])}"`, autocomplete: 'off', onchange: e => { const n = inches(e.target.value.trim().replace(q === 'from' ? /$^/ : /^(\d+(?:\.\d+)?)$/, '$1"')); if (n > 0) winChanged(k, q, n); else showSizes(); } }));
-    return el('div', { className: 'win' }, el('label', { className: 'in' }, el('input', { type: 'checkbox', id, checked: !!w, onchange: e => sizeChanged(key, { ...(w || st.room[key] || {}), on: e.target.checked }) }), `Window on the ${RB.WALLNAMES[k]}`), w && el('div', { className: 'sizes' }, field('from', k === 'A' ? 'Left corner to window center' : 'Main wall to window center'), ...Object.entries(WIN).map(([q, t]) => field(q, t)))); }));
+    return el('div', { className: 'win' }, el('label', { className: 'in' }, el('input', { type: 'checkbox', id, checked: !!w, onchange: e => sizeChanged(key, { ...(roomNow().wins[k] || st.room[key] || {}), on: e.target.checked }) }), `Window on the ${RB.WALLNAMES[k]}`), w && el('div', { className: 'sizes' }, field('from', k === 'A' ? 'Left corner to window center' : 'Main wall to window center'), ...Object.entries(WIN).map(([q, t]) => field(q, t)))); }));
   if (at && $(at) && $('wins').contains($(at))) $(at).focus();
 }
 function winChanged(k, q, n) {
