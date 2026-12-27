@@ -212,7 +212,7 @@ const FAM={
  VC1:{n:'Vanity combo, offset sink',d:21,w:[30,36,42,48,54,60],dw:36,hand:1,vc:{30:[18,12],36:[24,12],42:[27,15],48:[30,18],54:[36,18],60:[36,24]},desc:'Offset-sink vanity: sink on one side, three drawers on the other, built as one cabinet. Specify drawers left or right'},
  VC2:{n:'Vanity combo, drawers both sides',d:21,w:[54,60,72],dw:60,vc:{54:[12,30,12],60:[15,30,15],72:[18,36,18]},desc:'Single-sink vanity with the sink centered between two drawer stacks, built as one cabinet'},
  VCD:{n:'Vanity combo, double sink',d:21,w:[72,78,84],dw:72,vc:{72:[27,18,27],78:[30,18,30],84:[33,18,33]},desc:'Double-sink vanity with a shared drawer stack in the center, built as one cabinet'},
- VFS:{n:'Furniture-style vanity',d:21,w:[30,36,48,60,72],dw:36,legs:8,desc:'Furniture-style vanity on 8" legs with no toe kick, so the floor shows underneath. The drawer and door layout is set on your drawings; a drawer over a door per bay is shown'},
+ VFS:{n:'Furniture-style vanity',d:21,w:[30,36,48,60,72],dw:36,legs:8,desc:'Furniture-style vanity on an applied base of 1 1/2" x 1 1/2" hardwood legs and rails with an open shelf near the floor. The box sits 8" up; the legs add 3" to the overall width. The drawer and door layout is set on your drawings; a drawer over a door per bay is shown'},
  PNL:{n:'Panels and fillers',d:24,w:[],dw:0,items:['BEP','WEP30','WEP36','WEP42','TEP96','REP96','DWP','IBP48','IBP96','PNL15','F330','F342','F3B','F396','F696','SKN','PLY'],desc:'Finished to match your doors. All panels are 3/4" thick and trimmed to fit on site'},
  WMC:{n:'Wall microwave',d:16,h:[30,36,42],w:[27,30],dw:30,dh:36,desc:'16" deep wall cabinet with an 18" open microwave bay and doors above'}};
 const RAS=false;// Rev-A-Shelf inserts: preview only until permission is confirmed (the website copy sets this false)
@@ -292,7 +292,7 @@ function ui(){const f=FAM[fam];
     `<b>Hinges:</b> Salice Silentia+ 110°, full overlay, soft close, 3-way adjustable`,
     f.ins?`<b>Insert:</b> Rev-A-Shelf ${f.ins[W]||''}, mounted to the front so it pulls out with it`:'',
     /DB|^B$|OC|VDB|BWB|DFD|KD|VSBD|RTB|BM|BWPD|SBD|SBI|BSD|VHD|VCT|^TM3D|^FV[23D]|^WC|^TD/.test(fam)?`<b>Drawers:</b> ½" prefinished UV Birch ply dovetail boxes on Salice Progressa full-extension undermount runners with Smove soft close`:'',
-    `<b>Shelves:</b> ¾" UV Birch ply, adjustable`].filter(Boolean).join('<br>');}
+    /^FV(2D|3D|D|O)$/.test(fam)?`<b>Top drawer:</b> U-shaped, notched at the back to clear the drain and water lines`:'',`<b>Shelves:</b> ¾" UV Birch ply, adjustable`].filter(Boolean).join('<br>');}
 $('codeIn').addEventListener('change',()=>{const r=parse($('codeIn').value);if(!r){$('codeErr').hidden=false;const t=$('codeIn').value.trim().toUpperCase();$('codeErr').textContent=MODN[t]?`${t} is an option (${MODN[t]}). Add it after a cabinet code, for example W3036-${t}.`:'That code isn\'t in the library yet. Try W3036, B18, 3DB24, SB36, T2484 or VSB30.';return;}
   $('codeErr').hidden=true;fam=r[0];W=r[1];H=r[2]||34.5;if(mods.includes('BLP')){const A=accOpts();if(A.length)accIns=A[0][0];}go();});
 {const o=[0,1,2,3,4,5,6,109];for(let i=7;i<109;i++)o.push(i);// the Saguaro (model 110) is catalog No. 008
@@ -912,7 +912,7 @@ async function build(){await loadHG();const f=FAM[fam];if(camFam!==fam+hand){cam
   if(f.items){buildItem(parts,box_,fr);return;}
   // sides, bottom, top, back. Sides and bottom run 1/4" past the back for scribing to the wall.
   const yb=f.legs?f.legs:toe?TOE:0,S=SCRIBE,zb=S+T,X0=T-DADO,X1=W-T+DADO,hasTop=wall||tall||!!f.top,fixedY=[];const ovn=f.ovn?[yb+f.ovn[0],yb+f.ovn[1]]:fam==='OC'?[yb+22,yb+52]:null;
-  if(fam==='PC')fixedY.push(yb+50);if(fam==='WS')fixedY.push(Hc-18);if(f.nd&&/^WC/.test(fam))fixedY.push(f.nd*6);if(/^TD/.test(fam))fixedY.push(f.nd===1?yb+12:34.5);if(fam==='WMC')fixedY.push(T+18+T/2);if(ovn)fixedY.push(ovn[0]-T/2,ovn[1]+T/2);if(fam==='TB'||fam==='TFH')fixedY.push(yb+50);if(fam==='TBL'||fam==='VT')fixedY.push(34.5);if(fam==='T3T')fixedY.push(34.5,54.25);if(fam==='WSB')fixedY.push(Hc-18);if(fam==='BM')fixedY.push(yb+12+T/2);
+  if(fam==='PC')fixedY.push(yb+50);if(fam==='WS')fixedY.push(Hc-18);if(f.nd&&/^WC/.test(fam))fixedY.push(f.nd*6);if(/^TD/.test(fam))fixedY.push(f.nd===1?yb+12:34.5);if(fam==='WMC')fixedY.push(T+18+T/2);if(ovn)fixedY.push(ovn[0]-T/2,ovn[1]+T/2);if(fam==='TB'||fam==='TFH')fixedY.push(yb+50);if(fam==='TBL'||fam==='VT')fixedY.push(34.5);if(fam==='T3T')fixedY.push(34.5,54.25);if(fam==='WSB')fixedY.push(Hc-18);if(fam==='VSBI')fixedY.push(yb+6+T/2);if(fam==='BM')fixedY.push(yb+12+T/2);
   const slots=[[S,S+T,-1,Hc+1],[-1,D+1,yb,yb+T]];// full dados: back, bottom
   if(hasTop)slots.push([S-0.001,Db+1,Hc-T,Hc+1]);else slots.push([Db-4,Db-0.5,Hc-T,Hc+1],[zb,zb+3.5,Hc-T,Hc+1]);// top full / blind stretcher dados
   for(const y of fixedY)slots.push([zb,Db-0.5,y-T/2,y+T/2]);// blind dados for fixed shelves
@@ -995,7 +995,7 @@ async function build(){await loadHG();const f=FAM[fam];if(camFam!==fam+hand){cam
     if(f.wine==='c'){const n=Math.max(1,Math.round(iw2/(ih+T)));for(let i=1;i<n;i++){const x=T+iw2*i/n;box_.add(part('Cubby divider','box',x-T/2,x+T/2,T,Hc-T,zb,Db,{thin:'x',grain:'y',tape:['+z'],tapeMat:wood}));}}
     else{const cx=W/2,cy=Hc/2,segs=[];
       if(f.wine==='x'){segs.push([[T,T],[W-T,Hc-T]],[[T,Hc-T],[W-T,T]]);}
-      else{const sp=4.5;for(let c=-Hc;c<W+Hc;c+=sp)for(const sg of [1,-1]){// lines y = sg*x + c, clipped to the inside of the box
+      else{const sp=4.5,c0=-Math.ceil((W+Hc)/sp)*sp;for(let c=c0;c<W+Hc+sp;c+=sp)for(const sg of [1,-1]){// lines y = sg*x + c, clipped to the inside of the box
           const pts=[];const add=(x,y)=>{if(x>=T-1e-6&&x<=W-T+1e-6&&y>=T-1e-6&&y<=Hc-T+1e-6)pts.push([x,y]);};
           add(T,sg*T+c);add(W-T,sg*(W-T)+c);add(sg*(T-c),T);add(sg*(Hc-T-c),Hc-T);
           if(pts.length>=2){pts.sort((a,b)=>a[0]-b[0]);const a=pts[0],b=pts[pts.length-1];if(Math.hypot(b[0]-a[0],b[1]-a[1])>2)segs.push([a,b]);}}}
@@ -1042,7 +1042,7 @@ async function build(){await loadHG();const f=FAM[fam];if(camFam!==fam+hand){cam
       const tp=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,T),wood);tp.position.set((x0+x1)/2,y,z1+0.003);tp.userData={name:'Edge tape',cat:'box'};box_.add(tp);
       for(const [a2,b2] of [[X0,T],[W-T,X1]])box_.add(part('Drawer stretcher (tongue in blind dado)','box',a2,b2,y-T/2,y+T/2,z0,Db-0.5,{thin:'y',grain:'x'}));}
     else tongued('Drawer stretcher',y-T/2,y+T/2,Db-4,Db,Db-0.5);}
-  const sc=f.legs?[[3,Db-3,-1,f.legs]]:toe;sidePanel(box_,'Left side',true,W,Hc,Db,sc,slots);sidePanel(box_,'Right side',false,W,Hc,Db,sc,slots);
+  const sc=f.legs?[[-1,Db+1,-1,f.legs]]:toe;sidePanel(box_,'Left side',true,W,Hc,Db,sc,slots);sidePanel(box_,'Right side',false,W,Hc,Db,sc,slots);
   // #9 x 1-1/2" GRK R4 screws through the sides into every panel end: 2 at 32 mm o.c. on stretchers and the toe board,
   // 3 on the bottom, top, back and fixed shelves (32 mm in from each end + one in the middle)
   const O32=32/25.4,SC=[],three=(a0,a1)=>[a0+O32,(a0+a1)/2,a1-O32],two=c=>[c-O32/2,c+O32/2];
@@ -1115,7 +1115,7 @@ async function build(){await loadHG();const f=FAM[fam];if(camFam!==fam+hand){cam
       hold.userData.drawer=1;hold.userData.travel=Math.round(-insJ.min[2]*0.95*4)/4;}
     if(q.kind==='drawer'){const MM=1/25.4;
       // Salice Progressa (13 mm / 1/2" sides): drawer height = opening - 21 mm, sides sit 15 mm above the runner, inside width = opening - 42 mm
-      let ob=Math.max(q.y0-REV,yb+T),ot=Math.min(q.y1+REV,Hc-T);for(const y of DS){if(y<=q.y0)ob=Math.max(ob,y+T/2);else if(y>=q.y1)ot=Math.min(ot,y-T/2);}if(ovn&&q.y1<ovn[0]+1&&q.y1>yb+12)ot=Math.min(ot,yb+22-T);
+      let ob=Math.max(q.y0-REV,yb+T),ot=Math.min(q.y1+REV,Hc-T);for(const y of DS){if(y<=q.y0)ob=Math.max(ob,y+T/2);else if(y>=q.y1)ot=Math.min(ot,y-T/2);}for(const y of fixedY)if(y>=q.y1-1&&y<=q.y1+T+1)ot=Math.min(ot,y-T/2);if(ovn&&q.y1<ovn[0]+1&&q.y1>yb+12)ot=Math.min(ot,yb+22-T);
       const LN=[533,457,381,305,254,229].find(l=>l*MM+0.5<=Db-SCRIBE-T)||229,len=LN*MM,ts=0.5;
       const bh=Math.max(2.5,ot-ob-0.5-6*MM),by=ob+0.5,bx0=(q.wl??T)+8*MM,bx1=(q.wr??W-T)-8*MM,bz1=zf-4*MM,bz0=bz1-len;
       const db=new THREE.Group(),dp=(n,a,b,c,d2,e,f2,m)=>db.add(part(n,'drawer',a,b,c,d2,e,f2,{grain:(b-a)>(f2-e)?'x':'z',mat:m}));
@@ -1129,8 +1129,16 @@ async function build(){await loadHG();const f=FAM[fam];if(camFam!==fam+hand){cam
         const brk=new THREE.Mesh(new THREE.BoxGeometry(12*MM,hy-(by-2*MM)+4*MM,8*MM),blk);brk.position.set(hx+sgn*1*MM,(hy+by-2*MM)/2,bz0-7*MM);
         for(const m of [pin,brk]){m.userData={name:'Progressa rear hook',cat:'hardware'};m.castShadow=true;db.add(m);}}
       dp('Drawer front (dovetailed)',bx0+ts,bx1-ts,by,by+bh,bz1-ts,bz1);
-      const bb=by+13*MM;dp('Drawer back',bx0+ts,bx1-ts,bb+ts,by+bh,bz0,bz0+ts);
-      dp('Drawer bottom (½" ply, dadoed into sides)',bx0+0.25,bx1-0.25,bb,bb+ts,bz0,bz1-0.25);
+      const bb=by+13*MM,isU=['FV2D','FV3D','FVD','FVO'].includes(fam)&&q.y1>=Math.max(...F.filter(r=>r.kind==='drawer').map(r=>r.y1))-1e-6;
+      if(isU){// floating vanity top drawer: U-shaped, with a notch at the back centre that clears the drain and water lines
+        const nw=Math.max(8,Math.min(14,(bx1-bx0)*0.42)),cx=(bx0+bx1)/2,nx0=cx-nw/2,nx1=cx+nw/2,nd=Math.min(len*0.55,len-5),nz=bz0+nd;
+        dp('Drawer back',bx0+ts,nx0-ts,bb+ts,by+bh,bz0,bz0+ts);dp('Drawer back',nx1+ts,bx1-ts,bb+ts,by+bh,bz0,bz0+ts);
+        dp('Notch side (clears the plumbing)',nx0-ts,nx0,bb+ts,by+bh,bz0,nz+ts);dp('Notch side (clears the plumbing)',nx1,nx1+ts,bb+ts,by+bh,bz0,nz+ts);
+        dp('Notch back (clears the plumbing)',nx0,nx1,bb+ts,by+bh,nz,nz+ts);
+        dp('Drawer bottom (½" ply, dadoed into sides)',bx0+0.25,bx1-0.25,bb,bb+ts,nz,bz1-0.25);
+        dp('Drawer bottom (½" ply, dadoed into sides)',bx0+0.25,nx0,bb,bb+ts,bz0,nz);dp('Drawer bottom (½" ply, dadoed into sides)',nx1,bx1-0.25,bb,bb+ts,bz0,nz);}
+      else{dp('Drawer back',bx0+ts,bx1-ts,bb+ts,by+bh,bz0,bz0+ts);
+      dp('Drawer bottom (½" ply, dadoed into sides)',bx0+0.25,bx1-0.25,bb,bb+ts,bz0,bz1-0.25);}
       // runners: cabinet member stays put, drawer member travels with the drawer, middle member travels half
       const stay=new THREE.Group(),mid=new THREE.Group(),mv=new THREE.Group();
       for(const sd of [1,-1]){const z1=zf-4*MM,z0=z1-len;const R=runner(len,z0);
@@ -1141,6 +1149,12 @@ async function build(){await loadHG();const f=FAM[fam];if(camFam!==fam+hand){cam
       stay.position.set(0,0,0);inner.add(stay);mid.userData.mid=1;inner.add(mid);hold.userData.midG=mid;}
     fr.add(hold);}
   if(showTop&&!wall&&!tall){const ct=new THREE.Group();root.add(ct);counter(ct,W,Hc,Db,fam,F.length?(fr.children[0]?.children.find(c=>c.userData&&c.userData.th)?.userData.th||0.75):0.75);}
+  if(f.legs){// furniture-style vanity: applied base of 1 1/2" x 1 1/2" hardwood legs, floor to top, with rails and an open shelf near the floor
+    const L=1.5,zF=Db+0.75,lg=(nm,x0,x1,y0,y1,z0,z1,th,gr)=>{const m=part(nm,'box',x0,x1,y0,y1,z0,z1,{thin:th,grain:gr||(th==='y'?'x':'y'),mat:wood});m.userData.cat='front';box_.add(m);};
+    for(const [x0,x1] of [[-L,0],[W,W+L]])for(const [z0,z1] of [[0,L],[zF-L,zF]])lg('Leg (1 1/2" x 1 1/2" hardwood)',x0,x1,0,Hc,z0,z1,'x');
+    const ry=3;for(const [z0,z1] of [[0,L],[zF-L,zF]])lg('Base rail (1 1/2" x 1 1/2" hardwood)',0,W,ry,ry+L,z0,z1,'z','x');
+    for(const [x0,x1] of [[-L,0],[W,W+L]])lg('Base rail (1 1/2" x 1 1/2" hardwood)',x0,x1,ry,ry+L,L,zF-L,'x','z');
+    lg('Open shelf (on the base rails)',0,W,ry+L,ry+L+0.75,L,zF-L,'y');}
   // modification codes that change the model
   if(mods.includes('ROT1')||mods.includes('ROT2')){const dq=F.filter(q=>q.kind==='door');if(dq.length){const lo=yb+T,hi=Math.min(Math.max(...dq.map(q=>q.y1)),lo+30),ys=mods.includes('ROT2')?[lo+0.5,lo+(hi-lo)/2]:[lo+0.5],dep=Db-zb-1.5;
     for(const y of ys){const g=new THREE.Group(),x0=T+0.5,x1=W-T-0.5,z0=Db-1-dep,z1=Db-1,o={thin:'x',grain:'z'};
