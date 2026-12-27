@@ -399,11 +399,30 @@ class View {
       for (const [a, b, c2, d] of [[x, w.y, w.w, 1.8], [x, w.y + w.h - 1.8, w.w, 1.8], [x, w.y, 1.8, w.h], [x + w.w - 1.8, w.y, 1.8, w.h], ...(w.w > 26 ? [[-1, w.y, 2, w.h]] : [])]) this.box(g, a, b, -4, c2, d, 1.6, 'trim'); }
   }
   // counter slab with real sink openings; holes: [x, z, w, d, round]
-  slab(g, x, z, w, d, holes = [], h = 1.5) {
-    const b = .14, S = new T3.Shape([[b, b], [w - b, b], [w - b, d - b], [b, d - b]].map(q => new T3.Vector2(...q))); for (const [a, e, ww, dd, o] of holes) { const q = new T3.Path(), cx = a + ww / 2 - x, cy = e + dd / 2 - z; if (o) q.absellipse(cx, cy, ww / 2 + b, dd / 2 + b, 0, 2 * PI, true); else { const X0 = cx - ww / 2 - b, X1 = cx + ww / 2 + b, Y0 = cy - dd / 2 - b, Y1 = cy + dd / 2 + b; q.setFromPoints([[X0, Y0], [X0, Y1], [X1, Y1], [X1, Y0]].map(k => new T3.Vector2(...k))); } S.holes.push(q); }
-    const ge = new T3.ExtrudeGeometry(S, { depth: h - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 28 }), n = ge.attributes.normal, p = ge.attributes.position, u = ge.attributes.uv; ge.rotateX(PI / 2); ge.translate(x, 36 - b, z);
-    for (let i = 0; i < p.count; i++) Math.abs(n.getY(i)) > .5 ? u.setXY(i, p.getX(i) / 60, p.getZ(i) / 60) : Math.abs(n.getX(i)) > .5 ? u.setXY(i, p.getZ(i) / 60, p.getY(i) / 60) : u.setXY(i, p.getX(i) / 60, p.getY(i) / 60);
-    const m = new T3.Mesh(ge, this.slabM); m.userData.part = this.slabM === this.M.counter2 ? 'itop' : 'counter'; g.add(m); return m;
+  // a rectangle of stone. ends: which sides show, as [back, right, front, left], see slabOf
+  slab(g, x, z, w, d, holes = [], ends = ['', '', 'e', '']) { return this.slabOf(g, [[x, z], [x + w, z], [x + w, z + d], [x, z + d]], ends, holes); }
+  /* A piece of stone 1 1/2" thick. pts: its outline. kinds: for each side, from that point to the next: 'e' shows and gets the chosen
+     edge profile, 's' meets another piece, '' is plain. uv: which way the veins run, from a place on the floor plan. */
+  slabOf(g, pts, kinds, holes = [], uv = (x, z) => [x, z]) {
+    const b = .05, h = 1.5, n0 = pts.length, E = RB.edgeShape(this.plan.spec.edge, h), deep = Math.max(E.w, b); if (pts.reduce((t, p, i) => { const q = pts[(i + 1) % n0]; return t + p[0] * q[1] - q[0] * p[1]; }, 0) < 0) { pts = [...pts].reverse(); kinds = pts.map((q, i) => kinds[(2 * n0 - 2 - i) % n0]); } // the cut edge of a sink opening faces the right way only for this direction
+    const inn = i => { const p = pts[i], q = pts[(i + 1) % n0], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [-(q[1] - p[1]) / l, (q[0] - p[0]) / l]; }, N = pts.map((q, i) => inn(i));
+    // where corner i goes when the sides that show move in by o
+    const at = (i, o, plain) => { const a = (i + n0 - 1) % n0, u = N[a], v = N[i], ou = kinds[a] === 'e' ? o : kinds[a] ? 0 : plain, ov = kinds[i] === 'e' ? o : kinds[i] ? 0 : plain, det = u[0] * v[1] - u[1] * v[0], p = pts[i]; return Math.abs(det) < 1e-6 ? [p[0] + u[0] * Math.max(ou, ov), p[1] + u[1] * Math.max(ou, ov)] : [p[0] + (ou * v[1] - ov * u[1]) / det, p[1] + (ov * u[0] - ou * v[0]) / det]; };
+    const S = new T3.Shape(pts.map((p, i) => new T3.Vector2(...at(i, deep, b))));
+    for (const [a, e, ww, dd, o] of holes) { const q = new T3.Path(), cx = a + ww / 2, cy = e + dd / 2; if (o) q.absellipse(cx, cy, ww / 2 + b, dd / 2 + b, 0, 2 * PI, true); else { const X0 = cx - ww / 2 - b, X1 = cx + ww / 2 + b, Y0 = cy - dd / 2 - b, Y1 = cy + dd / 2 + b; q.setFromPoints([[X0, Y0], [X0, Y1], [X1, Y1], [X1, Y0]].map(k => new T3.Vector2(...k))); } S.holes.push(q); }
+    const ge = new T3.ExtrudeGeometry(S, { depth: h - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 28 }), n = ge.attributes.normal, p = ge.attributes.position, u = ge.attributes.uv; ge.rotateX(PI / 2); ge.translate(0, 36 - b, 0);
+    for (let i = 0; i < p.count; i++) { const [a, c] = uv(p.getX(i), p.getZ(i)); Math.abs(n.getY(i)) > .5 ? u.setXY(i, a / 60, c / 60) : Math.abs(n.getX(i)) > .5 ? u.setXY(i, p.getZ(i) / 60, p.getY(i) / 60) : u.setXY(i, p.getX(i) / 60, p.getY(i) / 60); }
+    const part = this.slabM === this.M.counter2 ? 'itop' : 'counter', m = new T3.Mesh(ge, this.slabM); m.userData.part = part; g.add(m);
+    // the edge profile along the sides that show, mitered at the corners; the veins run on over the edge
+    const P = [[0, -h], ...[...E.pts].reverse()], sm = smoothProf(P), V = [], Q = [], U = []; let len = 0; const down = P.map((q, k) => k ? len += Math.hypot(q[0] - P[k - 1][0], q[1] - P[k - 1][1]) : 0), run = down.map(q => len - q);
+    kinds.forEach((k, i) => { if (k !== 'e') return; const j = (i + 1) % n0, o = [-N[i][0], -N[i][1]]; for (let q = 0; q + 1 < P.length; q++) { const c = (e, r) => { const w = at(e, deep - P[r][0], b); return [w[0], 36 + P[r][1], w[1]]; }, A = c(j, q), B = c(i, q), C = c(i, q + 1), D = c(j, q + 1);
+      for (const [v, r, e] of [[A, q, 0], [B, q, 0], [C, q + 1, 1], [A, q, 0], [C, q + 1, 1], [D, q + 1, 1]]) { V.push(...v); const f = sm[q][e]; Q.push(o[0] * f[0], f[1], o[1] * f[0]); const in0 = P[r][0] - run[r]; const t = uv(v[0] - o[0] * in0, v[2] - o[1] * in0); U.push(t[0] / 60, t[1] / 60); } } });
+    if (V.length) { const e = new T3.BufferGeometry(); e.setAttribute('position', new T3.Float32BufferAttribute(V, 3)); e.setAttribute('normal', new T3.Float32BufferAttribute(Q, 3)); e.setAttribute('uv', new T3.Float32BufferAttribute(U, 2)); const f = new T3.Mesh(e, this.slabM); f.userData.part = part; g.add(f); } return m;
+  }
+  // the joints between pieces, as thin lines
+  seams(g, name) {
+    const t = this.plan.spec.joints && RB.stone(this.plan); if (!t) return; this.cur = name === 'I' && this.M.counter2 ? 'itop' : 'counter'; const K = rgb((name === 'I' && this.plan.spec.islandTop || this.plan.spec.counter).color), l = K[0] * .3 + K[1] * .6 + K[2] * .1, m = this.tone('#' + K.map(q => Math.round(l > 70 ? q * .5 : q + 45).toString(16).padStart(2, '0')).join(''));
+    for (const j of t.joints) if (j.wall === name && j.from) { const [a, b] = [j.from, j.to], L = Math.hypot(b[0] - a[0], b[1] - a[1]), o = this.box(g, 0, 36, 0, L, .015, .11, m, { nocast: 1 }); o.position.set((a[0] + b[0]) / 2, 36.008, (a[1] + b[1]) / 2); o.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]); if (j.kind === 'straight' && a[0] === b[0]) this.box(g, a[0] - .055, 34.5, b[1] - .1, .11, 1.45, .12, m, { nocast: 1 }); }
   }
   front(g, f, z, mat) {
     if (f.t === 'open') return;
@@ -468,7 +487,10 @@ class View {
     if (c.fam === 'DTP' || c.fam === 'MAN') { this.box(q, 0, 0, 0, w, h, d + (c.fam === 'MAN' ? this.thick : 0), m, { long: 1, r: .14 }); return; }
     if (c.fam === 'WF') { const n = c.shelfN || 2; for (let i = 0; i < n; i++) { const y = 2 + i * Math.min(14, (h - 10) / Math.max(1, n - 1)); this.box(q, 0, y, 0, w, 2, 10, m, { long: 1, r: .12 }); this.decor(q, 0, y + 2, w, i + Math.round(c.x)); if (this.plan.spec.lightUnder) this.glowUnder(q, 1, w - 1, y, 8, 13); } return; }
     if (c.filler) { this.box(q, .02, c.y ? 0 : c.toe, 0, w - .04, h - (c.y ? 0 : c.toe), d + .78, m); return; }
-    if (c.panel) { this.box(q, 0, 0, 0, w, h, d, m); return; }
+    if (c.panel) { if (c.end !== 'door') { this.box(q, 0, 0, 0, w, h, d, m); return; }
+      // a door-style panel on the side that shows
+      const s = c.side, e = new T3.Group(), toe = c.y || h < 30 ? 0 : 4, P = h > 60 ? [[toe, 50 - toe], [50, h - 50]] : [[toe, h - toe]]; this.box(q, s > 0 ? 0 : .75, 0, 0, w - .75, h, d, m); e.position.set(.75, 0, s > 0 ? d : 0); e.rotation.y = s * PI / 2; q.add(e);
+      const st = this.style; if (st === 7) this.style = 3; for (const [y, k] of P) this.front(e, { t: 'door', x: .06, y: y + .06, w: d - .12, h: k - .12, noh: 1 }, 0, m); this.style = st; if (toe) this.box(e, 0, 0, 0, d, toe, .7, m); return; }
     if (c.fam === 'H') return this.hood(q, c, m);
     if (c.corner) return this.corner(q, c, m);
     const toe = c.fam === 'KD' ? 0 : c.toe, lo = c.legs || toe, op = c.fronts.find(f => f.t === 'open'), see = op || c.fronts.some(f => f.t === 'glass');
@@ -489,10 +511,12 @@ class View {
       this.front(g, { t: 'door', x: X(24.9, 11), y: 4.1, w: 11, h: 30, hinge: R ? 'l' : 'r', noh: 1 }, 24, m);
       const s = new T3.Group(); s.position.set(X(24, 0), 0, R ? 24.9 : 35.9); s.rotation.y = R ? -Math.PI / 2 : Math.PI / 2; g.add(s); this.front(s, { t: 'door', x: 0, y: 4.1, w: 11, h: 30, hinge: R ? 'l' : 'r' }, 0, m); return;   // the two doors fold at the inside corner, so the handle is on the outer edge
     }
-    const sh = new T3.Shape(); [[0, 0], [24, 0], [24, 12], [12, 24], [0, 24]].forEach(([x, z], i) => sh[i ? 'lineTo' : 'moveTo'](R ? 24 - x : x, z)); const ge = new T3.ExtrudeGeometry(sh, { depth: c.h, bevelEnabled: false }), uv = ge.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 30, uv.getY(i) / 30); ge.rotateX(Math.PI / 2); ge.translate(0, c.h, 0);
-    const mm = m.clone(); mm.side = T3.DoubleSide; this.mats.push(mm); g.add(new T3.Mesh(ge, mm));
+    const sh = new T3.Shape(); [[0, 0], [24, 0], [24, 12], [12, 24], [0, 24]].forEach(([x, z], i) => sh[i ? 'lineTo' : 'moveTo'](R ? 24 - x : x, z)); const mm = m.clone(); mm.side = T3.DoubleSide; this.mats.push(mm);
+    const solid = (y, h) => { const ge = new T3.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }), uv = ge.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 30, uv.getY(i) / 30); ge.rotateX(Math.PI / 2); ge.translate(0, y + h, 0); const o = new T3.Mesh(ge, mm); o.userData.part = this.cur; g.add(o); };
+    const see = c.mods.includes('GP') ? c.h > 45 ? c.h - 18 : 0 : c.h; if (see) solid(0, see); if (see < c.h) { // behind glass: an open box with shelves
+      const h = c.h - see, k = h > 38 ? 3 : h > 28 ? 2 : h > 16 ? 1 : 0; solid(see, .75); solid(c.h - .75, .75); for (let i = 1; i <= k; i++) solid(see + h * i / (k + 1), .6); this.box(g, 0, see, 0, 24, h, .3, m); this.box(g, X(0, .3), see, 0, .3, h, 24, m); this.box(g, X(23.25, .75), see, 0, .75, h, 12, m); this.box(g, X(0, 12), see, 23.25, 12, h, .75, m); }
     const s = new T3.Group(), L = Math.hypot(12, 12); s.position.set(R ? 0 + 0 : 12, 0, R ? 12 : 24); s.rotation.y = R ? -Math.PI / 4 : Math.PI / 4; g.add(s);
-    const st = c.h > 45; this.front(s, { t: 'door', x: .9, y: .1, w: L - 1.8, h: (st ? c.h - 18 : c.h) - .2, hinge: R ? 'r' : 'l', up: 1 }, 0, m); if (st) this.front(s, { t: 'door', x: .9, y: c.h - 17.9, w: L - 1.8, h: 17.7, hinge: R ? 'r' : 'l', up: 1 }, 0, m);
+    const st = c.h > 45, gl = c.mods.includes('GP') ? 'glass' : 'door'; this.front(s, { t: st ? 'door' : gl, x: .9, y: .1, w: L - 1.8, h: (st ? c.h - 18 : c.h) - .2, hinge: R ? 'r' : 'l', up: 1 }, 0, m); if (st) this.front(s, { t: gl, x: .9, y: c.h - 17.9, w: L - 1.8, h: 17.7, hinge: R ? 'r' : 'l', up: 1 }, 0, m);
   }
   sink(g, c) { const [hx, hz, hw, hd] = this.hole(c); if (c.farm) { this.box(g, c.x + .6, 25.6, 24.2, c.w - 1.2, 10.5, 2.8, 'white', { r: .55 }); this.bowl(g, hx + hw / 2, hz, hw, 24.2 - hz, 9, 'white', 35.8); } else this.bowl(g, hx + hw / 2, hz, hw, hd, 9, 'steel'); this.faucet(g, c.x + c.w / 2, 36, 2.4); }
   hood(g, c, m) {
@@ -517,7 +541,7 @@ class View {
   // remember where solid things are, in room coordinates
   block(name, c) { const w = c.w, d = (c.z || 0) + (c.d || 0); if (!w || !d || !['cab', 'range', 'fridge', 'dw', 'chimney', 'hoodx', 'otr'].includes(c.kind)) return; const { A, B } = this.plan.room, x = c.kind === 'chimney' ? c.x - w / 2 : c.x, y = c.y || 0, h = c.h || 36, y1 = y + h; this.solids.push(name === 'B' ? [0, y, B - x - w, d + 1, y1, B - x] : name === 'C' ? [A - d - 1, y, x, A, y1, x + w] : [x, y, 0, x + w, y1, d + 1]); }
   wells(items) { for (const s of items) if (s.kind === 'sink' || s.kind === 'basin') { const a = s.kind === 'sink' ? s.x + 1 : s.x - 8, b = s.kind === 'sink' ? s.x + s.w - 1 : s.x + 8; for (const c of items) if (c.kind === 'cab' && c.y + c.h < 36 && c.x < b && c.x + c.w > a) { c.well = 1; if (s.farm) c.farm = 1; } } }
-  hole(c) { return c.kind === 'basin' ? c.shape === 'rect' ? [c.x - 9, 5.4, 18, 12.2, 0] : [c.x - 8.2, 6, 16.4, 11.6, 1] : c.farm ? [c.x + 1.8, 5, c.w - 3.6, 23, 0] : [c.x + 2.8, 4.8, c.w - 5.6, 16.4, 0]; }
+  hole(c) { return RB.sinkHole(c); }
   wall(g, items, name) {
     const p = this.plan, room = p.room, group = room.group; this.wells(items);
     for (const c of items) {
@@ -537,11 +561,11 @@ class View {
     }
     if (p.back && this.kind !== 'paint') { this.cur = 'surround'; this.clad(g, p.back.x, p.back.y, p.back.w, p.back.y1 - p.back.y, 0, []); }
     if (group === 'kitchen') { this.tops(g, items, name); this.lights(g, name); }
-    if (group === 'bath') { this.cur = 'splash'; const t = p.top; this.slab(g, t.x - .4, 0, t.w + .8, 22, items.filter(c => c.kind === 'basin').map(c => this.hole(c))); if (p.spec.splash.kind !== 'none') { const y = p.spec.splash.kind === 'slab' ? 4 : 0; if (y) this.box(g, t.x, 36, 0, t.w, y, .75, 'counter', { s: 60 }); else this.box(g, 0, 36, 0, room.A, 48, .3, this.splashMat(room.A, 48), { uv0: 1, nocast: 1 }); } }
+    if (group === 'bath') { this.cur = 'splash'; const t = p.top; this.slab(g, t.x - .4, 0, t.w + .8, 22, items.filter(c => c.kind === 'basin').map(c => this.hole(c)), ['', t.x + t.w < room.A - 1 ? 'e' : '', 'e', t.x > 1 ? 'e' : '']); this.seams(g, name); if (p.spec.splash.kind !== 'none') { const y = p.spec.splash.kind === 'slab' ? 4 : 0; if (y) this.box(g, t.x, 36, 0, t.w, y, .75, 'counter', { s: 60 }); else this.box(g, 0, 36, 0, room.A, 48, .3, this.splashMat(room.A, 48), { uv0: 1, nocast: 1 }); } }
     if (p.crown) this.crown(g, items, name);
   }
   crown(g, items, name) {                                    // the chosen profile, mitered around each run of cabinets
-    const K = this.plan.crown, P0 = RB.CROWNS[K.code][3], prof = [...P0, [-1.5, P0[P0.length - 1][1]]]; this.cur = 'crown'; this.follow(g, name, 'crown', prof, K.y);
+    const K = this.plan.crown, P0 = RB.CROWNS[K.code][3], prof = [...P0, [-1.5, P0[P0.length - 1][1]]]; this.cur = 'crown'; this.follow(g, name, 'crown', prof, K.y); if (K.rise) this.follow(g, name, 'crown', [[0, 0], [0, K.rise]], K.base);
   }
   follow(g, name, what, prof, y) { for (const P of RB.trim(this.plan, name, what)) for (let i = 0; i + 1 < P.length;) { const m = this.finOf(P[i][4]); let j = i + 1; while (j + 1 < P.length && this.finOf(P[j][4]) === m) j++; this.sweep(g, P.slice(i, j + 1), prof, y, m); i = j; } }
   sweep(g, path, prof, y, m) {
@@ -641,23 +665,31 @@ class View {
     const p = this.plan, s = p.spec, R = q => RB.runs(p, q).filter(r => r[0] === name), C = p.room.ceiling, wc = s.wallColor || p.room.wallColor; this.cur = '';
     if (s.rail !== 'none') { const h = { LTR15: 1.5, LTR20: 2, LTR25: 2.5 }[s.rail]; this.cur = 'crown'; this.follow(g, name, 'rail', [[-.8, 0], [-.8, -h], [0, -h], [0, 0]], 54); this.cur = ''; }
     if (s.lightUnder) for (const [, a, b, d, y] of R('under')) { this.cur = ''; this.glowUnder(g, a + .8, b - .8, y, d - 3, y - 36.2); this.glow(g, a, 36.07, 1, b - a, 24, 'spot', s.counter.color, .62, 1); }
-    if (s.lightAbove) for (const [, a, b, d, y] of R('above')) { const y0 = y + (p.crown ? p.crown.h : 0), gap = C - y0; if (gap < 4) continue; const m = this.glow(g, a, y0, .12, b - a, Math.min(gap, 40), 'down', wc, 1.1); m.rotation.z = PI; if (gap < 42) { const q = this.glow(g, a, C - .15, 0, b - a, d + 26, 'floor', '#FBFAF6', 1.1 * Math.max(.3, 1 - gap / 50), 1); q.rotation.set(PI / 2, 0, 0); q.scale.y = -1; q.material.side = T3.DoubleSide; } }
+    if (s.lightAbove) for (const [, a, b, d, y] of R('above')) { const y0 = y + (p.crown ? p.crown.h + p.crown.rise : 0), gap = C - y0; if (gap < 4) continue; const m = this.glow(g, a, y0, .12, b - a, Math.min(gap, 40), 'down', wc, 1.1); m.rotation.z = PI; if (gap < 42) { const q = this.glow(g, a, C - .15, 0, b - a, d + 26, 'floor', '#FBFAF6', 1.1 * Math.max(.3, 1 - gap / 50), 1); q.rotation.set(PI / 2, 0, 0); q.scale.y = -1; q.material.side = T3.DoubleSide; } }
     if (s.lightToe) for (const [, a, b, d] of R('toe')) this.toeGlow(g, a, b, d);
   }
   toeGlow(g, a, b, d) { this.cur = 'floor'; this.strip(g, a + .5, 3.7, d - 2.6, b - a - 1); this.glow(g, a, 0, d - 2.9, b - a, 4, 'down', '#8A7A68', .7); this.glow(g, a, .09, d - 2.9, b - a, 20, 'floor', this.plan.room.floorColor, 1.5, 1); this.cur = ''; }
   tops(g, items, name) { this.cur = 'splash';
-    const p = this.plan, room = p.room, L = room[name]; const low = items.filter(c => (c.kind === 'cab' && !c.y && c.h < 36 && c.fam !== 'RTB') || c.kind === 'dw').map(c => [c.x, c.x + c.w]).sort((a, b) => a[0] - b[0]), runs = [];
-    for (const r of low) { const q = runs[runs.length - 1]; if (q && r[0] - q[1] < .3) q[1] = Math.max(q[1], r[1]); else runs.push([...r]); }
-    for (const [a, b] of runs) { const F = items.find(c => c.kind === 'sink' && c.farm && c.x >= a - 1 && c.x < b), hs = items.filter(c => c.kind === 'sink' && !c.farm && c.x >= a - 1 && c.x < b).map(c => this.hole(c)); if (!F) this.slab(g, a, 0, b - a, 25.4, hs); else { const [hx, hz, hw] = this.hole(F); if (hx - a > .5) this.slab(g, a, 0, hx - a, 25.4); if (b - hx - hw > .5) this.slab(g, hx + hw, 0, b - hx - hw, 25.4); this.slab(g, hx, 0, hw, hz); } }
+    const p = this.plan, room = p.room, L = room[name], D = 25.4, { runs } = RB.topRuns(p, name), legs = RB.topLegs(p), miter = p.spec.corner === 'miter';
+    const farms = (its, a, b) => its.filter(c => c.kind === 'sink' && c.farm && c.x >= a - 1 && c.x < b).map(c => this.hole(c)).sort((q, r) => q[0] - r[0]), sinks = (its, a, b) => its.filter(c => c.kind === 'sink' && !c.farm && c.x >= a - 1 && c.x < b).map(c => this.hole(c));
+    // the front edge from a to b as [x, z, kind of the side to the next point], stepping back behind an apron sink
+    const front = (its, a, b) => { const o = [[a, D, 'e']]; for (const [x, z, w] of farms(its, a, b)) { if (x - a > .5) o.push([x, D, ''], [x, z, '']); else o[0] = [a, z, '']; if (b - x - w > .5) o.push([x + w, z, ''], [x + w, D, 'e']); else { o.push([b, z, '']); return o; } } o.push([b, D, '']); return o; };
+    // does the end of a run at x show?
+    const open = (wall, x, s) => { const q = room[wall]; return x > .5 && x < q - .5 && !(p.walls[wall] || []).some(c => ['cab', 'fridge', 'range'].includes(c.kind) && (c.y || 0) < 30 && !(c.kind === 'cab' && c.h < 36 && !c.panel) && (s > 0 ? c.x > x - 1 && c.x < x + 1 : c.x + c.w > x - 1 && c.x + c.w < x + 1)) || (wall === 'B' && s < 0 && x > .5) || (wall === 'C' && s > 0 && x < q - .5) ? 'e' : ''; };
+    const draw = (l, hs, uv) => this.slabOf(g, l.map(q => [q[0], q[1]]), l.map(q => q[2]), hs, uv);
+    for (const [a, b] of runs) {
+      if (name === 'B' && legs.l && legs.l[0] && legs.l[0][0] === a || name === 'C' && legs.r && legs.r[0] && legs.r[0][0] === a) continue; // drawn with the main wall
+      const lf = name === 'A' && a < .3 && legs.l, rt = name === 'A' && b > L - .3 && legs.r, f = front(items, lf ? D : a, rt ? L - D : b); f[f.length - 1][2] = rt ? 's' : open(name, b, 1);
+      const main = lf ? miter ? [[0, 0, 's']] : [[0, 0, ''], [0, D, 's']] : [[a, 0, open(name, a, -1)]], back = rt ? miter ? [[L, 0, '']] : [[L, D, ''], [L, 0, '']] : [[b, 0, '']]; draw([...main, ...f, ...back], sinks(items, a, b));
+      // each side wall's top is its own piece, with its veins turned to follow it: at a miter they meet the main wall's veins
+      if (lf) { const q = lf[0] || [room.B - 36], its = p.walls.B || [], y = room.B - q[0], e = q.length > 1 ? front(its, q[0], room.B - D) : [[q[0], D, 'e'], [room.B - D, D, '']], z0 = miter ? 0 : D;
+        const l = e.slice(0, -1).reverse().map(([x, z], i, A) => { const k = i + 1 < A.length ? A[i + 1][2] : ''; return [z, room.B - x, k]; }); l[l.length - 1][2] = open('B', q[0], -1); draw([[0, z0, 's'], [D, D, e[e.length - 2][2]], ...l, [0, y, '']], q.length > 1 ? sinks(its, ...q).map(([x, z, w, d, o]) => [z, room.B - x - w, d, w, o]) : [], (x, z) => [z, x]); }
+      if (rt) { const q = rt[0] || [0, 36], its = p.walls.C || [], y = q[1], e = rt[0] ? front(its, D, y) : [[D, D, 'e'], [y, D, '']], z0 = miter ? 0 : D, l = e.slice(1).map(([x, z, k]) => [L - z, x, k]); l[l.length - 1][2] = open('C', y, 1);
+        draw([[L, z0, 's'], [L - D, D, e[0][2]], ...l, [L, y, '']], rt[0] ? sinks(its, ...q).map(([x, z, w, d, o]) => [L - z - d, x, d, w, o]) : [], (x, z) => [L - z, L - x]); }
+    }
+    this.seams(g, name);
     this.cur = ''; this.clutter(g, items, runs, name); this.cur = 'splash';
-    for (const c of items) if (c.fam === 'LS') this.box(g, c.corner === 'l' ? c.x : c.x + 10.6, 34.5, 25.4, 25.4, 1.5, 10.6, 'counter', { s: 60 }).userData.part = 'counter';
-    if (p.spec.splash.kind === 'none') return; const solid = items.filter(c => c.kind === 'fridge' || (c.kind === 'cab' && !c.y && c.h > 60)).map(c => [c.x, c.x + c.w]), skip = items.length && room.shape !== 'one' && name !== 'A';
-    const lo = low.length ? [low[0][0], Math.max(...low.map(q => q[1]))] : [0, L]; const spans = []; let at = name === 'B' ? lo[0] : 0; const to = name === 'C' ? lo[1] : L; // tile on every stretch between tall cabinets
-    for (const [a, b] of [...solid.sort((q, r) => q[0] - r[0]), [to, to]]) { if (Math.min(a, to) - at >= 3) spans.push([at, Math.min(a, to)]); at = Math.max(at, b); } if (!spans.length) return;
-    const hd = items.find(c => c.fam === 'H'), hasUp = items.some(c => c.kind === 'cab' && c.y >= 50 && c.fam !== 'H' && c.fam !== 'WR' && c.fam !== 'FS'), top = p.H.top, C = room.ceiling, sheet = p.spec.splash.kind === 'slab', shelves = p.spec.uppers === 'shelves', hi = sheet ? shelves ? (C - top <= 14 ? C : top + (p.crown ? p.crown.h : 0)) : top : shelves ? 84 : hasUp ? 54 : 66, win = room.wins[name];
-    const seg = (a, b, y0, y1) => { if (b - a > .5 && y1 - y0 > .5) this.box(g, a, y0, .02, b - a, y1 - y0, .32, this.splashMat(b - a, y1 - y0), p.spec.splash.kind === 'slab' ? { s: 60, nocast: 1 } : { uv0: 1, nocast: 1 }); };
-    for (const [a0, b0] of spans) if (win) { const x0 = win.center - win.w / 2 - 3, x1 = win.center + win.w / 2 + 3; seg(a0, Math.min(b0, x0), 36, hi); seg(Math.max(a0, x1), b0, 36, hi); seg(Math.max(a0, x0), Math.min(b0, x1), 36, Math.min(hi, win.y - 3)); if (sheet) seg(Math.max(a0, x0), Math.min(b0, x1), win.y + win.h + 3.2, hi); } else seg(a0, b0, 36, hi);
-    if (hd && hi < 66) seg(hd.x, hd.x + hd.w, 54, 66); if (p.spec.uppers === 'open' && hd && hi < 66) { const f = items.filter(c => c.fam === 'FS'); f.length && seg(Math.min(...f.map(c => c.x)), Math.max(...f.map(c => c.x + c.w)), 54, 84); }
+    for (const [a, b, y0, y1] of RB.splashOn(p, name)) this.box(g, a, y0, .02, b - a, y1 - y0, .32, this.splashMat(b - a, y1 - y0), p.spec.splash.kind === 'slab' ? { s: 60, nocast: 1 } : { uv0: 1, nocast: 1 });
   }
   island(root, I) {
     const s = this.plan.spec, g = new T3.Group(), fin = I.fin, m = this.M[fin], w = I.used, D = I.d, Z1 = I.z + D, wf = I.ends === 'waterfall', top = this.M.counter2 || this.M.counter, out = wf || I.ends === 'shelves' ? 1.5 : 2.5; g.position.set(I.x + w, 0, I.z + 24); g.rotation.y = Math.PI; root.add(g);
@@ -672,15 +704,18 @@ class View {
     for (const k of [-1, 1]) {
       const e = new T3.Group(); e.position.set(k < 0 ? I.x + I.end : I.x + w - I.end, 0, k < 0 ? I.z : Z1); e.rotation.y = k * PI / 2; root.add(e); const L = D + 1.55, x0 = k < 0 ? -.8 : -.75;
       if (I.ends === 'shelves') { this.cabinet(e, { fam: 'BOE', w: D, h: 34.5, d: 12, x: 0, y: 0, toe: 0, fin, fronts: [{ t: 'open', x: 0, y: 0, w: D, h: 34.5, n: 2 }] }); this.cur = 'island'; this.style = own(); }
-      else if (wf) { this.cur = 'itop'; const q = this.box(root, k < 0 ? I.x - 1.5 : I.x + w, 0, I.z - 1.5, 1.5, 34.6, D + 1.5 + (I.table ? 1 : I.overhang), top, { s: 60, r: .1 }); q.userData.part = 'itop'; this.cur = 'island'; }
+      else if (wf) { this.cur = 'itop'; const L = k < 0, X = L ? I.x - 1.52 : I.x + w, q = this.box(root, X, 0, I.z - 1.5, 1.52, 35.98, D + 1.5 + I.overhang, top, { s: 60 }), u = q.geometry.attributes.uv, a = q.geometry.attributes.position, xe = L ? I.x - 1.5 : I.x + w + 1.5; // mitered to the top: its veins carry on down
+        for (let i = 0; i < u.count; i++) { const y = a.getY(i) + q.position.y, xx = a.getX(i) + q.position.x, zz = a.getZ(i) + q.position.z; u.setXY(i, (xe + (L ? y - 36 : 36 - y)) / 60, (zz + Math.abs(xx - xe)) / 60); } q.userData.part = 'itop'; this.cur = 'island'; }
       else { const door = I.ends === 'door'; this.box(e, x0, 0, 0, L, 34.5, door ? .9 : 1.5, m); if (door) { const n = Math.round(D / 24) || 1; for (let i = 0; i < n; i++) this.front(e, { t: 'door', x: i * D / n + .3, y: 4, w: D / n - .6, h: 30, noh: 1 }, .85, m); this.box(e, x0, 0, .9, L, 4, .6, m); } }
     }
     if (I.legs !== 'none') { const t = this.M.leg || (this.M.leg = m.clone()); this.mats.push(t); const X0 = I.x - out + 3.2, X1 = I.x + w + out - 3.2, zl = Z1 + I.overhang - 3.2, ap = { long: 1, r: .1 }; for (const x of [X0, X1]) this.leg(root, x, zl, I.legs, m, t);
       this.box(root, X0 + 1.7, 31, zl - .4, X1 - X0 - 3.4, 3.5, 1, m, ap); for (const x of [X0 - .6, X1 - .4]) this.box(root, x, 31, Z1 + .7, 1, 3.5, zl - Z1 - 2.4, m); }
     if (s.lightToe) for (const [r, d] of [['I', g], ['J', b]]) for (const [, a, e, dd] of RB.runs(this.plan, 'toe').filter(q => q[0] === r)) this.toeGlow(d, a, e, dd);
     this.cur = 'island'; this.slabM = top;
-    { const X = I.x - out, Z = I.z - 1.5, W = w + 2 * out, H = D + 1.5 + I.overhang, sk = I.items.find(c => c.kind === 'sink'), zz0 = I.z + 24; if (sk && sk.farm) { const [hx, hz, hw] = this.hole(sk), a = I.x + w - hx - hw, zz = zz0 - hz; this.slab(root, X, Z, a - X, H); this.slab(root, a + hw, Z, X + W - a - hw, H); this.slab(root, a, zz, hw, Z + H - zz); }
-      else this.slab(root, X, Z, W, H, sk ? [(([hx, hz, hw, hd]) => [I.x + w - hx - hw, zz0 - hz - hd, hw, hd, 0])(this.hole(sk))] : []); } this.slabM = this.M.counter; this.cur = 'stools';
+    { const X = I.x - out, Z = I.z - 1.5, W = w + 2 * out, H = D + 1.5 + I.overhang, sk = I.items.find(c => c.kind === 'sink'), zz0 = I.z + 24; const end = wf ? 's' : 'e', hl = sk && this.hole(sk);
+      if (sk && sk.farm) { const [hx, hz, hw] = hl, a = I.x + w - hx - hw, zz = zz0 - hz; this.slabOf(root, [[X, Z], [a, Z], [a, zz], [a + hw, zz], [a + hw, Z], [X + W, Z], [X + W, Z + H], [X, Z + H]], ['e', '', '', '', 'e', end, 'e', end]); }
+      else this.slab(root, X, Z, W, H, sk ? [[I.x + w - hl[0] - hl[2], zz0 - hl[1] - hl[3], hl[2], hl[3], 0]] : [], ['e', end, 'e', end]);
+      this.seams(root, 'I'); const br = RB.stone(this.plan); if (br && br.brackets) { this.cur = 'island'; const { n, over } = br.brackets, bl = Math.min(over - 3, over * .8); for (let i = 0; i < n; i++) this.box(root, I.x + (n < 2 ? w / 2 : 6 + (w - 12) * i / (n - 1)) - 1.25, 34.1, Z1 + .75, 2.5, .38, bl, 'dark'); } } this.slabM = this.M.counter; this.cur = 'stools';
     const k = I.stools, sx = I.table ? 5 : 0, lo = I.table ? 2.4 : 0, stool = (x, z, ry) => { const q = new T3.Group(); q.position.set(x, 0, z); q.rotation.y = ry; root.add(q); this.lathe(q, 0, 23.6 - lo, 0, [[.01, 0], [6.6, .1], [7.6, .9], [7.4, 2.1], [5, 2.7], [.01, 2.5]], this.tone('#C9B79B'), 40); for (const [a, c] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) this.cyl(q, a * 5, 12 - lo / 2, c * 5, .55, 24 - lo, 'y', 'dark'); this.box(q, -5, 8, -5.3, 10, .7, .7, 'dark'); this.box(q, -5, 8, 4.7, 10, .7, .7, 'dark'); };
     for (let i = 0; i < k; i++) stool(I.x + sx + (w - 2 * sx) * (i + .5) / k, Z1 + I.overhang + 5, 0); if (I.sides) for (const x of [I.x - out - 5, I.x + w + out + 5]) stool(x, Z1 + I.overhang / 2 - 1, PI / 2);
     this.cur = 'pendants'; const C = this.plan.room.ceiling, np = w > 100 ? 3 : w < 48 ? 1 : 2; for (let i = 0; i < np; i++) { const x = I.x + w * (np === 1 ? .5 : np === 2 ? (i ? .74 : .26) : .18 + .32 * i), zz = I.z + (I.table ? (D + I.overhang) / 2 : D * .6); this.cyl(root, x, (C + 76) / 2, zz, .18, C - 76, 'y', 'metal'); this.lathe(root, x, 69, zz, [[6.2, 0], [5.9, 2], [4.4, 5], [2, 7], [.6, 8.2], [.3, 9]], 'metal', 44); const u = new T3.Mesh(new T3.SphereGeometry(1.7, 20, 14), this.M.warm); u.position.set(x, 71.4, zz); u.userData.plain = 1; root.add(u); }
