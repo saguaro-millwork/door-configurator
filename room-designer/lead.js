@@ -9,7 +9,7 @@ out.setAttribute('role', 'status'); box.setAttribute('aria-label', 'Get a quote'
 const low = el('div', { id: 'low' }), D = $('detail'); D.replaceWith(low); low.append(D, box);
 const jump = el('button', { type: 'button', className: 'go', id: 'quote', textContent: 'Get a quote for this design', hidden: true, onclick: () => { box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); btn.focus({ preventScroll: true }); } }); $('cards').after(jump);
 let busy = false, sent = '';
-RB.onDesign = plan => { box.hidden = jump.hidden = !plan; if (!plan) return; say.textContent = `We put "${plan.spec.name}" into the contact form on this page, with its cabinet list. You add your name, email and any photos, then send the form.`;
+RB.onDesign = plan => { box.hidden = jump.hidden = !plan; if (!plan) return; say.textContent = `We put "${plan.spec.name}" into the contact form on this page, with its cabinet list. You add your name and email, then send the form.`;
   if (sent && sent !== JSON.stringify(plan.spec) && !busy) { sent = ''; out.hidden = true; btn.textContent = 'Update the design in the form'; } };
 // resolves true once the page around this one says the design is in its form
 const hand = t => new Promise(ok => { if (!inside) return ok(false); const id = String(Math.random()), end = v => { clearTimeout(w); removeEventListener('message', got); ok(v); }, got = e => { if (e.source === window.parent && e.data && e.data.type === 'saguaro-form' && e.data.id === id) end(e.data.ok === true); }, w = setTimeout(() => end(false), 2500); addEventListener('message', got); window.parent.postMessage({ type: 'saguaro-design', id, text: t }, '*'); });
