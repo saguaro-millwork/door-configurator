@@ -901,7 +901,7 @@ function pair(a, plan) {
 function secondRow(plan) {
   const H = plan.H || {}, S = plan.spec, E = S.edits || {}, top = Object.keys(E).filter(id => id[1] === 'h'), one = H.hi === 18 && S.upOne; let used = 0; if (!H.hi) { plan.lost += top.length; return; }
   const mods = t => ({ WG: ['GP', 'FI'], WO: ['ND', 'FI'] })[t] || [], first = S.upGlass ? 'WG' : 'W', next = (l, w) => l.find(q => q >= w - .01) || l[l.length - 1];
-  const build = (t, w, d, x, fin) => { const deep = d > 18, low = H.hi < 30, c = low ? next(deep ? [33, 36, 39] : [12, 24, 30, 33, 36], w) : next(range(9, 42), w), q = cab('W', 'W' + c + H.hi + (low && deep ? '-24' : ''), w, H.hi, d, { x, y: H.top, fin, mods: [...mods(t), ...(Math.abs(c - w) < .1 ? [] : ['MW']), ...(d === 12 || low && deep ? [] : ['MD'])] }); if (d !== 12 && !(low && (deep || d === 18))) q.quote = 1; q.hi = 1; q.name = 'Wall cabinet, second row'; return q; };
+  const build = (t, w, d, x, fin) => { const deep = d > 18, low = H.hi < 30, c = low ? next(deep ? [33, 36, 39] : range(12, 36), w) : next(range(9, 42), w), q = cab('W', 'W' + c + H.hi + (low && deep ? '-24' : ''), w, H.hi, d, { x, y: H.top, fin, mods: [...mods(t), ...(Math.abs(c - w) < .1 ? [] : ['MW']), ...(d === 12 || low && deep ? [] : ['MD'])] }); if (d !== 12 && !(low && (deep || d === 18))) q.quote = 1; q.hi = 1; q.name = 'Wall cabinet, second row'; return q; };
   for (const [k, a] of Object.entries(plan.walls)) {
     const add = []; let n = 0;
     for (const c of [...a].sort((p, q) => p.x - q.x)) {
