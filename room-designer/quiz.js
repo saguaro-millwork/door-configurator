@@ -69,10 +69,12 @@ RB.quizDesigns = (g, a) => {
     for (const [k] of RB.questions(g).find(q => q.id === 'must').o) s[k] = must.includes(k);
     if (g === 'kitchen') { const lights = Array.isArray(a.light) ? a.light : []; for (const [k] of RB.questions(g).find(q => q.id === 'light').o) s[k] = lights.includes(k); s.range = +s.range; Object.assign(s, APPS[s.apps]); delete s.apps; if (s.micro === 'otr') { if (one('range') && s.range > 30) s.micro = 'drawer'; else s.range = 30; } if (s.cook === 'cooktop' && s.range === 48) s.cook = 'rangetop'; if (s.ovenTower && !s.ovens) s.ovens = s.micro ? 'single' : 'combo'; if (s.islandSink) s.island = true; else delete s.islandSink; s.hood = { modern: 'box', trad: 'curved', farm: 'tapered', shaker: 'tapered' }[style] || ['tapered', 'box', 'curved'][i]; s.accentOn = i === 1 ? 'none' : s.island ? 'island' : i === 2 ? 'lower' : 'none'; if (i === 1 && s.base === 'drawers') s.splash = { kind: 'slab', color: counter.color }; }
     if (g === 'bath') { if (s.tower) { if (!one('sinks')) s.sinks = 2; if (!one('vanity')) s.vanity = 'standard'; } s.accentOn = i === 2 && s.linen ? 'tall' : 'none'; s.splash.kind = i === 0 ? 'slab' : 'tile'; }
+    // with nothing picked, the first media wall is the one the page opens with
+    if (g === 'media' && i === 0 && ['', 'towers'].includes(one('layout')) && !one('surround')) { const d = RB.PRESETS.media[0]; s.bridge = true; s.over = d.over; s.crown = d.crown; s.sideL = d.sideL; s.sideR = d.sideR; if (!one('tv')) s.tv = d.tv; if (!one('color')) Object.assign(s, { finish: d.finish, accent: d.accent }); if (!one('style')) s.door = d.door; if (!one('metal')) s.handles = d.handles; }
     if (g === 'media') { s.surround = { kind: s.surround }; if (one('surround') && !one('layout')) s.layout = 'fireplace'; if (s.bridge && !one('layout')) s.layout = 'towers'; s.splash = { kind: 'slab', color: tile }; }
     if (g === 'office' || g === 'media') s.accentOn = 'none';
-    s.name = `${finish.kind === 'natural' ? 'Natural ' + finish.wood.toLowerCase() : finish.name} ${RB.DOORS[door - 1][1].toLowerCase()}`;
-    s.idea = LEAD[i][0].replace(', with two finishes', RB.finishName(finish) !== RB.finishName(accent) && s.accentOn !== 'none' ? ', with two finishes' : '');
+    s.name = `${s.finish.kind === 'natural' ? 'Natural ' + s.finish.wood.toLowerCase() : s.finish.name} ${RB.DOORS[s.door - 1][1].toLowerCase()}`;
+    s.idea = LEAD[i][0].replace(', with two finishes', RB.finishName(s.finish) !== RB.finishName(s.accent) && s.accentOn !== 'none' ? ', with two finishes' : '');
     s.why = RB.questions(g).flatMap(q => q.multi ? (l => l.length ? [`${q.q} ${l.join(', ')}`] : [])((Array.isArray(a[q.id]) ? a[q.id] : []).map(m => lab(g, q.id, m)).filter(Boolean)) : one(q.id) ? [`${q.q} ${lab(g, q.id, a[q.id])}`] : []).slice(0, 11);
     return s;
   });

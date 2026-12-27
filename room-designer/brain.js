@@ -18,7 +18,7 @@ RB.PRESETS = {
     { name: 'Quiet oak', idea: 'Closed oak storage to hide the clutter, with two long shelves over the desk.', door: 1, finish: N('Oak'), accent: N('Oak'), handles: 'Matte Black', desk: 'single', storage: 'closed', above: 'shelves', files: true },
     { name: 'White with walnut', idea: 'Glass-front towers, a walnut desktop and room for two when the wall allows.', door: 2, finish: P('Alabaster'), accent: S('American Walnut', 'Alder'), handles: 'Satin Nickel', desk: 'double', storage: 'mixed', above: 'shelves', files: true }],
   media: [
-    { name: 'Walnut built-in', idea: 'Tall glass-door cabinets frame the TV, with a low drawer bench.', door: 2, finish: S('American Walnut', 'Maple'), accent: S('American Walnut', 'Maple'), handles: 'Matte Black', layout: 'towers', storage: 'mixed', tv: 75, bridge: true },
+    { name: 'Walnut built-in', idea: 'Tall glass-door cabinets frame the TV, with open cabinets above it and low drawers below.', door: 2, finish: S('American Walnut', 'Maple'), accent: S('American Walnut', 'Maple'), handles: 'Matte Black', layout: 'towers', storage: 'mixed', tv: 75, bridge: true, over: 'open', crown: 'FST4-B', sideL: 48, sideR: 48 },
     { name: 'Fireplace wall', idea: 'A linear fireplace under the TV, with painted cabinets and oak shelves.', door: 3, finish: P('Alabaster'), accent: S('Light Walnut', 'Oak'), handles: 'Champagne Bronze', splash: { kind: 'slab', color: '#CFC8BC' }, layout: 'fireplace', storage: 'open', tv: 65 },
     { name: 'Floating console', idea: 'A long wall-hung console with one tall bookcase.', door: 1, finish: P('Iron Ore'), accent: N('Oak'), handles: 'Matte Black', layout: 'floating', storage: 'open', tv: 65 }]
 };

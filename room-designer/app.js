@@ -2,7 +2,7 @@
 {
 const RB = globalThis.RB, SITE = globalThis.SITE, $ = id => document.getElementById(id), MAX = 10;
 const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k.filter(q => q != null)); return e; };
-const START = { kitchen: { shape: 'L-left', A: 168, side: 132, ceiling: 102 }, bath: { A: 84, ceiling: 96, floorKind: 'tile', floorColor: '#C9C2B6' }, office: { A: 150, ceiling: 96 }, media: { A: 168, ceiling: 108 } };
+const START = { kitchen: { shape: 'L-left', A: 168, side: 132, ceiling: 102 }, bath: { A: 84, ceiling: 96, floorKind: 'tile', floorColor: '#C9C2B6' }, office: { A: 150, ceiling: 96 }, media: { A: 186, ceiling: 96 } };
 const fresh = g => ({ group: g, room: { depth: 180, ...START[g] }, touched: {}, chat: [], space: '', insp: '', seen: '', designs: [], sel: 0, mode: 'chat', quiz: {} });
 let st = fresh('kitchen'), pics = { S: [], I: [] }, sample = null, lim = null, down = null, view = null, ctl = null, basic = !!globalThis.SITE, tab = 'setup', pickd = null, why = '', cur = null, ed = null;
 
