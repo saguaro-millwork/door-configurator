@@ -633,6 +633,7 @@ RB.hex = hex;
 RB.SIDEMIN = 72;                                             // shortest side wall with cabinets on it
 /* One window on each wall. from: inches along the wall to the middle of the window, starting at the left end of the main wall,
    or on a side wall at its corner with the main wall. center: the same place, counted the way that wall's cabinets are.
+   mid: keep it centered on the wall, whatever the sizes.
    RB.winLimits gives [least, most] for each size, so the form can say why a number was changed. */
 RB.WINKEYS = { A: 'window', B: 'windowLeft', C: 'windowRight' };
 const winSpan = (o, k) => { const cabs = k === 'A' || o.group === 'kitchen' && [k === 'B' ? 'L-left' : 'L-right', 'U'].includes(o.shape); return { cabs, len: k === 'A' ? o.A : cabs ? o[k] : clamp(o.depth, 168, 280) }; };
@@ -642,8 +643,8 @@ RB.winLimits = (o, k, q = {}) => {
 };
 const cleanWin = (o, k, q) => {
   if (!q || !q.on || k === 'A' && o.group !== 'kitchen') return null;
-  const l = RB.winLimits(o, k, q), w = num(q.w, 42, ...l.w), h = num(q.h, 38, ...l.h), from = num(q.from ?? q.center, l.cabs && k !== 'A' ? Math.min(l.len * .62, l.len - 30) : l.len / 2, ...l.from);
-  return { on: 1, wall: k, from, center: k === 'B' ? l.len - from : from, w, h, y: num(q.y, 44, ...l.y) };
+  const l = RB.winLimits(o, k, q), w = num(q.w, 42, ...l.w), h = num(q.h, 38, ...l.h), from = q.mid ? l.len / 2 : num(q.from ?? q.center, l.cabs && k !== 'A' ? Math.min(l.len * .62, l.len - 30) : l.len / 2, ...l.from);
+  return { on: 1, mid: q.mid ? 1 : 0, wall: k, from, center: k === 'B' ? l.len - from : from, w, h, y: num(q.y, 44, ...l.y) };
 };
 RB.cleanRoom = r => {
   r = r || {}; const group = pick(r.group, ['kitchen', 'bath', 'office', 'media'], 'kitchen');
