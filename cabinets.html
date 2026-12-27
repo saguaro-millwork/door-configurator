@@ -45,6 +45,37 @@ aside{display:flex;flex-direction:column;gap:20px}
 #spec b{font-weight:600}
 label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
 @media(max-width:900px){#stage{height:calc(46vh + 88px);min-height:388px;padding-bottom:88px}#stage #tools{left:0;right:0;bottom:0;height:88px;padding:8px;gap:6px;background:var(--card);border-top:1px solid var(--line);flex-wrap:wrap;align-content:center;justify-content:center}#stage #tools button{height:34px;padding:0 12px;font-size:13px}}
+
+#hd .cl{margin-top:10px;font-weight:500;color:var(--mute)}
+.step h2{font-size:24px;margin:0 0 4px}
+.lede{margin:0 0 14px;color:var(--mute);font-size:14.5px}
+h3.sub{font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--acc);margin:18px 0 8px}
+.cats button{border-color:var(--line)}
+.steps{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+.steps::before{content:'';position:absolute;left:12%;right:12%;top:23px;height:2px;background:var(--line)}
+.steps button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px 4px;border:0;background:none;border-radius:8px;text-align:center;min-height:44px;cursor:pointer}
+.steps button:hover .n{border-color:var(--ink)}
+.steps .n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:14px;border:2px solid var(--line);background:var(--card);color:var(--mute)}
+.steps .t{font-size:12.5px;font-weight:600;line-height:1.15}
+.steps small{font-size:11px;color:var(--mute);line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.steps .done .n{background:var(--acc);border-color:var(--acc);color:#fff}
+.steps [aria-current=step] .n{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.stepnow{display:none;margin:0;font-size:15px;color:var(--mute)}.stepnow b{color:var(--ink)}
+.bar{position:sticky;top:0;z-index:4;background:var(--bg);display:flex;flex-direction:column;gap:8px;padding:10px 4px 12px;margin:-10px -4px 0;border-bottom:1px solid var(--line)}
+.snav{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.snav button{min-height:42px;padding:0 18px;border-radius:999px;font-weight:600;font-size:15px}
+.snav .bk{border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.snav .nx{border:0;background:var(--ink);color:var(--bg)}
+.snav .so{border:0;background:none;color:var(--mute);padding:0 10px;text-decoration:underline;text-underline-offset:3px;font-weight:500}
+.sum{border:1px solid var(--line);border-radius:10px;background:var(--card);margin:0 0 6px}
+.sum .row{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 14px;border-top:1px solid var(--line)}
+.sum .row:first-child{border-top:0}
+.sum span{color:var(--mute);font-size:14px}.sum b{font-weight:600;font-size:15px}
+.sum button{border:0;background:none;color:var(--acc);font-weight:600;font-size:14px;padding:8px 4px;min-height:40px;cursor:pointer}
+@media(max-width:600px){.steps .t,.steps small{display:none}.stepnow{display:block}}
+@media(max-width:900px){.bar{position:static;margin-top:0}}
+.snav2{display:flex;justify-content:flex-end;margin-top:18px}.snav2 button{min-height:42px;padding:0 18px;border-radius:999px;font-weight:600;font-size:15px;border:0;background:var(--ink);color:var(--bg)}
+@media(max-width:520px){.snav{gap:6px}.snav button{padding:0 14px}.snav .so{padding:0 4px}.snav .nl{display:none}.steps .n{width:30px;height:30px;font-size:13px}.steps::before{top:21px}.bar{gap:6px;padding-top:8px;padding-bottom:10px}.sum .row{grid-template-columns:minmax(0,1fr) auto}.sum span{grid-column:1/-1;margin-bottom:-8px;font-size:12.5px}h1{font-size:32px}}
 </style>
 </head>
 <body>
@@ -62,23 +93,34 @@ label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
     </div>
   </section>
   <aside>
-    <div>
+    <div id="hd">
       <p class="kick">Saguaro Millwork cabinet library</p>
       <h1 id="code">B24</h1>
-      <p class="note" id="desc"></p>
-    </div>
-    <div>
-      <label for="codeIn">Cabinet code</label>
+      <label for="codeIn" class="cl">Know the code? Type it here</label>
       <input id="codeIn" class="in" placeholder="Type a code, like W3036, B18 or 3DB24" autocomplete="off" spellcheck="false">
       <p class="note" id="codeErr" hidden></p>
     </div>
-    <div><h2>Cabinet type</h2><div class="chips" id="fam"></div></div>
-    <div><h2>Width</h2><div class="chips" id="wid"></div></div>
-    <div id="hBox"><h2>Height</h2><div class="chips" id="hei"></div></div>
-    <div id="accBox" hidden><h2>Rev-A-Shelf insert</h2><div class="chips" id="acc"></div><p class="note" id="accNote"></p></div>
-    <div id="handBox" hidden><h2>Blind side</h2><div class="chips" id="hand"></div><p class="note">The side of the corner the blind panel covers. The door hinges on that side.</p></div>
-    <div>
+    <div class="bar" id="bar">
+      <nav class="steps" id="steps" aria-label="Build your cabinet, step by step"></nav>
+      <p class="stepnow" id="stepNow" aria-live="polite"></p>
+      <div class="snav"><button type="button" class="bk" id="bkBtn">← Back</button><button type="button" class="so" id="soBtn">↺ Start over</button><button type="button" class="nx" id="nxBtn">Next</button></div>
+    </div>
+    <div class="step" id="st0">
+      <h2>Pick a cabinet</h2>
+      <p class="lede">Pick a category, then a cabinet. Or search by name or code.</p>
+      <div class="chips cats" id="cat" role="group" aria-label="Cabinet categories"></div>
+      <input id="fq" class="in" type="search" placeholder="Search cabinets, like hamper or VSBD" aria-label="Search cabinets" style="margin-top:10px">
+      <div class="chips" id="fam" style="margin-top:12px"></div>
+      <p class="note" id="none" hidden>No cabinets match. Try another word or a code.</p>
+      <p class="note" id="desc"></p>
+      <div class="sz"><h3 class="sub">Width</h3><div class="chips" id="wid"></div></div>
+      <div class="sz" id="hBox"><h3 class="sub">Height</h3><div class="chips" id="hei"></div></div>
+      <div class="sz" id="accBox" hidden><h3 class="sub">Rev-A-Shelf insert</h3><div class="chips" id="acc"></div><p class="note" id="accNote"></p></div>
+      <div class="sz" id="handBox" hidden><h3 class="sub">Blind side</h3><div class="chips" id="hand"></div><p class="note">The side of the corner the blind panel covers. The door hinges on that side.</p></div>
+    </div>
+    <div class="step" id="st1" hidden>
       <h2>Doors and finish</h2>
+      <p class="lede">Pick a door style, then the wood and finish.</p>
       <label for="door">Door style</label>
       <select id="door" class="in"></select>
       <div class="row" style="margin-top:10px">
@@ -86,14 +128,20 @@ label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
         <div><label for="fin">Finish</label><select id="fin" class="in"></select></div>
       </div>
     </div>
-    <div>
+    <div class="step" id="st2" hidden>
       <h2>Hardware</h2>
-      <p class="note" style="margin:0 0 10px">Tap a pull, knob or edge pull to see it on every door and drawer, shown where we'd install it.</p>
+      <p class="lede">Tap a pull, knob or edge pull to see it on every door and drawer, shown where we'd install it.</p>
       <div class="chips" id="hwk" role="group" aria-label="Filter hardware"></div>
       <div id="lib"><div id="libGrid"></div></div>
-      <div id="hwfBox" hidden><h2 style="margin-top:14px;font-size:17px">Finish</h2><div class="chips" id="hwf"></div></div>
+      <div id="hwfBox" hidden><h3 class="sub" style="margin-top:14px">Finish</h3><div class="chips" id="hwf"></div></div>
     </div>
-    <div><h2>How it's built</h2><p id="spec"></p></div>
+    <div class="step" id="st3" hidden>
+      <h2>Your cabinet</h2>
+      <p class="lede">Tap Change on any line to go back to that step.</p>
+      <div class="sum" id="sum"></div>
+      <h3 class="sub">How it's built</h3><p id="spec"></p>
+    </div>
+    <div class="snav2"><button type="button" id="nxBtn2">Next</button></div>
   </aside>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -268,8 +316,23 @@ function parse0(s){let m;
 function heightOf(){const f=FAM[fam];if(f.h)return H;return f.d===21?34.5:34.5;}
 // ---- UI
 function chips(id,arr,on,cb){$(id).innerHTML=arr.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${String(v)===String(on)}">${l}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(b)cb(b.dataset.v);};}
-function ui(){const f=FAM[fam];
-  chips('fam',ORDER.filter(k=>RAS||!FAM[k].ras||k==='BTD').map(k=>[k,FAM[k].n]),fam,v=>{fam=v;const g=FAM[fam];mods=[];if(g.items&&!g.items.includes(item))item=g.items[0];W=g.w.includes(W)?W:g.dw;H=g.h?(g.h.includes(H)?H:g.dh):34.5;go();});
+const CATS=[['wall','Wall',['W','WR','W2D','WS','WMC','WL','WBL','WOS','WOE','WSP','WC1D','WC2D','WC3D']],
+  ['base','Base',['B','B2D','BFH2D','BFHD','BM','CB','RTB','BOE','BSP','BUP','BKB','BSD','BWP','BWPD','BPO','BWB','BTD']],
+  ['drw','Drawer bases',['1DB','2DB','3DB','4DB','5DB','6DB']],
+  ['sink','Sink bases',['SB','SB2F','SBD','SBI','FSB']],
+  ['crn','Corners',['WBC','WDC','WSB','WSD','WER','WSE','WAE','AGC','BBC','BBFH','BLS','DLS','DSB','3DC','BAE']],
+  ['tall','Tall and pantry',['PC','TD1','TD2','TD3','THD','TFH','TB','TBL','T3T','OC','OC3D','DOC','TM','TM3D']],
+  ['van','Vanity',['VB','VBFH','VDB','VSB','VSB1D','VSB2F','V2DB','VSBD','VSBI','VC1','VC2','VCD','VFS','VH','VHD','VCT','VT','VPO','VOD']],
+  ['fv','Floating vanity',['FVB','FVSB','FV2D','FV3D','FVD','FVO']],
+  ['spec','Specialty',['AG','AGL','WWC','WWX','WWL','DB','DFD','D3DB','KD','HT','HB','HC']]];
+const famOK=k=>FAM[k]&&(RAS||!FAM[k].ras||k==='BTD');
+const catOf=k=>(CATS.find(c=>c[2].includes(k))||CATS[CATS.length-1])[0];
+let cat=null;
+function ui(){const f=FAM[fam];if(!cat)cat=catOf(fam);
+  {const q=($('fq').value||'').trim().toLowerCase(),inCat=k=>q?(k.toLowerCase().includes(q)||FAM[k].n.toLowerCase().includes(q)):(CATS.find(c=>c[0]===cat)||CATS[0])[2].includes(k)||(cat==='spec'&&!CATS.some(c=>c[2].includes(k)));
+   const list=ORDER.filter(k=>famOK(k)&&inCat(k));$('none').hidden=list.length>0;
+   chips('cat',CATS.map(c=>[c[0],c[1]]),q?'':cat,v=>{cat=v;$('fq').value='';ui();});}
+  chips('fam',ORDER.filter(k=>famOK(k)&&(()=>{const q=($('fq').value||'').trim().toLowerCase();return q?(k.toLowerCase().includes(q)||FAM[k].n.toLowerCase().includes(q)):catOf(k)===cat;})()).map(k=>[k,FAM[k].n]),fam,v=>{fam=v;const g=FAM[fam];mods=[];if(g.items&&!g.items.includes(item))item=g.items[0];W=g.w.includes(W)?W:g.dw;H=g.h?(g.h.includes(H)?H:g.dh):34.5;go();});
   $('wid').previousElementSibling.textContent=f.items?'Item':'Width';
   if(f.items){const it=ITEMS[item];chips('wid',f.items.map(c=>[c,c]),item,v=>{item=v;go();});$('hBox').hidden=true;$('handBox').hidden=true;$('accBox').hidden=true;
     $('code').textContent=item;$('codeIn').value=item;
@@ -292,9 +355,9 @@ function ui(){const f=FAM[fam];
     `<b>Hinges:</b> Salice Silentia+ 110°, full overlay, soft close, 3-way adjustable`,
     f.ins?`<b>Insert:</b> Rev-A-Shelf ${f.ins[W]||''}, mounted to the front so it pulls out with it`:'',
     /DB|^B$|OC|VDB|BWB|DFD|KD|VSBD|RTB|BM|BWPD|SBD|SBI|BSD|VHD|VCT|^TM3D|^FV[23D]|^WC|^TD/.test(fam)?`<b>Drawers:</b> ½" prefinished UV Birch ply dovetail boxes on Salice Progressa full-extension undermount runners with Smove soft close`:'',
-    /^FV(2D|3D|D|O)$/.test(fam)?`<b>Top drawer:</b> U-shaped, notched at the back to clear the drain and water lines`:'',`<b>Shelves:</b> ¾" UV Birch ply, adjustable`].filter(Boolean).join('<br>');}
+    /^(FV(2D|3D|D|O)|SBD|V2DB|VSBD)$/.test(fam)?`<b>Top drawer:</b> U-shaped, notched at the back to clear the drain and water lines`:'',`<b>Shelves:</b> ¾" UV Birch ply, adjustable`].filter(Boolean).join('<br>');}
 $('codeIn').addEventListener('change',()=>{const r=parse($('codeIn').value);if(!r){$('codeErr').hidden=false;const t=$('codeIn').value.trim().toUpperCase();$('codeErr').textContent=MODN[t]?`${t} is an option (${MODN[t]}). Add it after a cabinet code, for example W3036-${t}.`:'That code isn\'t in the library yet. Try W3036, B18, 3DB24, SB36, T2484 or VSB30.';return;}
-  $('codeErr').hidden=true;fam=r[0];W=r[1];H=r[2]||34.5;if(mods.includes('BLP')){const A=accOpts();if(A.length)accIns=A[0][0];}go();});
+  $('codeErr').hidden=true;fam=r[0];W=r[1];H=r[2]||34.5;cat=catOf(fam);$('fq').value='';if(mods.includes('BLP')){const A=accOpts();if(A.length)accIns=A[0][0];}go();});
 {const o=[0,1,2,3,4,5,6,109];for(let i=7;i<109;i++)o.push(i);// the Saguaro (model 110) is catalog No. 008
 $('door').innerHTML=o.map((i,k)=>`<option value="${i}">${String(k+1).padStart(3,'0')} ${DOORS[i][0]} (${DOORS[i][2]})</option>`).join('');}$('door').value=doorI;
 $('door').onchange=()=>{doorI=+$('door').value;build();};
@@ -1198,6 +1261,36 @@ function go(){ui();build();try{history.replaceState(null,'','#'+code());}catch(e
 {const r=parse(location.hash.slice(1));if(r){fam=r[0];W=r[1];H=r[2]||34.5;}}
 fetch('opts.json').then(r=>r.json()).then(j=>{O=j;finUI();applyFin();}).catch(()=>{});
 finUI();applyFin();go();
+// ---- steps: one section at a time
+const STEPS=['Cabinet','Doors and finish','Hardware','Review'];let step=0;const seen=new Set([0]);
+const selT=id=>{const e=$(id);return e&&e.selectedOptions[0]?e.selectedOptions[0].textContent:'';};
+const hwName=()=>{const h=curHW();return h?String(h[0]):'None';};
+function stepVal(n){const f=FAM[fam];return n===0?code()+' · '+f.n:n===1?(DOORS[doorI]||[''])[0]+' · '+selT('sp'):n===2?hwName():'';}
+function stepsDraw(){
+  $('steps').innerHTML=STEPS.map((t,n)=>{const d=seen.has(n)&&n!==step;return `<button type="button" data-s="${n}" class="${d?'done':''}" ${n===step?'aria-current="step"':''} aria-label="Step ${n+1}: ${t}"><span class="n">${d?'✓':n+1}</span><span class="t">${t}</span><small>${n<3?stepVal(n).replace(/</g,'&lt;'):'&nbsp;'}</small></button>`;}).join('');
+  $('stepNow').innerHTML=`<b>Step ${step+1} of ${STEPS.length}</b> · ${STEPS[step]}`;
+  $('nxBtn').hidden=step===3;$('nxBtn').innerHTML=step===2?'Review<span class="nl"> my cabinet</span> →':`Next<span class="nl">: ${STEPS[step+1]||''}</span> →`;
+  $('bkBtn').style.visibility=step===0?'hidden':'visible';$('soBtn').hidden=seen.size<2&&step===0;
+  $('nxBtn2').hidden=$('nxBtn').hidden;$('nxBtn2').innerHTML=$('nxBtn').innerHTML.replace(' class="nl"','');
+  if(step===3)sumDraw();}
+function sumDraw(){const f=FAM[fam],e=s=>String(s).replace(/</g,'&lt;');
+  const rows=[['Cabinet',`${code()} · ${f.n}`,0],['Size',`${f.corner==='ang'||f.corner==='pie'?W+'" each wall':W+'" wide'} × ${f.h?H:34.5}" high × ${f.d}" deep`,0]];
+  if(f.blind||f.hand)rows.push(['Blind side',hand==='L'?'Left':'Right',0]);
+  if(!$('accBox').hidden)rows.push(['Insert',accIns?selChip('acc'):'None',0]);
+  rows.push(['Door',selT('door'),1],['Wood and finish',selT('sp')+' · '+selT('fin'),1],['Hardware',hwName()+(curHW()&&!$('hwfBox').hidden?' · '+selChip('hwf'):''),2]);
+  $('sum').innerHTML=rows.map(([a,b,n])=>`<div class="row"><span>${a}</span><b>${e(b)}</b><button type="button" data-go="${n}">Change</button></div>`).join('');}
+const selChip=id=>{const b=$(id).querySelector('[aria-pressed=true]');return b?b.textContent:'';};
+function goStep(n){step=Math.max(0,Math.min(3,n));seen.add(step);for(let k=0;k<4;k++)$('st'+k).hidden=k!==step;stepsDraw();
+  const st=parseFloat(getComputedStyle($('bar')).top)||0,t=Math.max(0,$('hd').getBoundingClientRect().bottom+scrollY+8-st);if(scrollY>t+2)scrollTo({top:t,behavior:'smooth'});}
+$('steps').onclick=e=>{const b=e.target.closest('button[data-s]');if(b)goStep(+b.dataset.s);};
+$('nxBtn').onclick=$('nxBtn2').onclick=()=>goStep(step+1);$('bkBtn').onclick=()=>goStep(step-1);
+$('sum').onclick=e=>{const b=e.target.closest('button[data-go]');if(b)goStep(+b.dataset.go);};
+$('fq').addEventListener('input',()=>ui());
+$('soBtn').onclick=()=>{fam='B';W=24;H=34.5;mods=[];accIns='';hand='R';doorI=2;$('door').value=doorI;sp=0;$('sp').value=0;fin='n';finUI();applyFin();hw=-1;hwLib=null;hwf=1;hwFinish();cat=null;$('fq').value='';seen.clear();seen.add(0);go();goStep(0);scrollTo({top:0,behavior:'smooth'});};
+{const _go=go;go=function(){_go();stepsDraw();};}
+for(const id of ['door','sp','fin'])$(id).addEventListener('change',()=>stepsDraw());
+$('st2').addEventListener('click',()=>setTimeout(stepsDraw,80));
+goStep(0);
 window.__codeOf=c=>{const sf=fam,sw=W,sh=H,si=item,sm=mods.slice(),r=parse(c);let out=null;if(r){fam=r[0];W=r[1];H=r[2]||34.5;out=code();}fam=sf;W=sw;H=sh;item=si;mods=sm;return out;};
 window.__cab={env:()=>({THREE,root,cam,renderer,scene,updLinks,openState,HLINKS,FAMD:()=>FAM[fam].d,T,setOpen:v=>{openD=v;openState();},setLook:(a,b,c)=>{sp=a;fin=b;applyFin();hwf=c;hwFinish();},setStyle:(d,h)=>{doorI=d;hw=h;hwLib=null;const e=$('door');if(e)e.value=d;return build();}}),look:(i,yaw,pitch,dist)=>{root.updateMatrixWorld(true);const L=LINKS[i||0];if(!L)return;const v=L.m.getWorldPosition(new THREE.Vector3());window.__cab.target(v.x,v.y,v.z);window.__cab.setView(yaw,pitch,dist);},nl:()=>LINKS.length,hide:n=>{root.traverse(o=>{if(o.userData&&o.userData.name===n)o.visible=false;});draw();},find:n=>{root.updateMatrixWorld(true);const out=[];root.traverse(o=>{if(o.userData&&o.userData.name===n){const v=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());out.push([+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)]);}});return out;},target:(x,y,z)=>{CTX=x;cy=y;CTZ=z;draw();},setView:(a,b,c)=>{tYaw=yaw=a;tPitch=pitch=b;if(c)tDist=dist=c;draw();}};
 }
