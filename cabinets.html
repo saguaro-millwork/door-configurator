@@ -179,7 +179,7 @@ const FAM={
  BM:{n:'Base microwave',d:24,w:[24,27,30],dw:30,desc:'Base microwave cabinet: open microwave space over one drawer. Send the microwave spec sheet; we size the opening to it'},
  BWP:{n:'Waste pullout',d:24,w:[15,18,21],dw:18,rack:'waste',desc:'Waste pullout base: one full-height front mounted to the pullout with a horizontal handle on the top rail. Bins sized to the cabinet'},
  BWPD:{n:'Waste pullout with drawer',d:24,w:[15,18,21,24],dw:18,rack:'waste',desc:'One 6" drawer over a waste pullout, with a horizontal handle on the top rail'},
- FSB:{n:'Farmhouse sink base',d:24,w:[30,33,36,39],dw:36,desc:'Farmhouse sink base: two doors under an open apron space. Send the sink spec sheet; we size the opening to it'},
+ FSB:{n:'Farmhouse sink base',d:24,w:[30,33,36,39],dw:36,desc:'Farmhouse sink base: two doors under the apron, framed by a U-shaped trim in place of a front stretcher. Send the sink spec sheet; we size the opening to it'},
  CB:{n:'Cooktop base',d:24,w:[30,33,36,39],dw:36,desc:'Cooktop base: fixed false front, two doors, one adjustable shelf. Send the cooktop spec sheet'},
  SBD:{n:'Sink base with drawer',d:24,w:[30,33,36,39],dw:36,desc:'Sink base with a working top drawer notched around the plumbing. Send the sink and drain locations'},
  SBI:{n:'Sink base, drawer at bottom',d:24,w:[27,30,33,36],dw:33,desc:'Sink base: two doors over one 6" drawer, which keeps the drawer clear of the sink'},
@@ -212,11 +212,10 @@ const FAM={
  VC1:{n:'Vanity combo, offset sink',d:21,w:[30,36,42,48,54,60],dw:36,hand:1,vc:{30:[18,12],36:[24,12],42:[27,15],48:[30,18],54:[36,18],60:[36,24]},desc:'Offset-sink vanity: sink on one side, three drawers on the other, built as one cabinet. Specify drawers left or right'},
  VC2:{n:'Vanity combo, drawers both sides',d:21,w:[54,60,72],dw:60,vc:{54:[12,30,12],60:[15,30,15],72:[18,36,18]},desc:'Single-sink vanity with the sink centered between two drawer stacks, built as one cabinet'},
  VCD:{n:'Vanity combo, double sink',d:21,w:[72,78,84],dw:72,vc:{72:[27,18,27],78:[30,18,30],84:[33,18,33]},desc:'Double-sink vanity with a shared drawer stack in the center, built as one cabinet'},
- VFS:{n:'Furniture-style vanity',d:21,w:[30,36,48,60,72],dw:36,legs:8,desc:'Furniture-style vanity on an applied base of 1 1/2" x 1 1/2" hardwood legs and rails with an open shelf near the floor. The box sits 8" up between the legs, all within the overall width. The drawer and door layout is set on your drawings; a drawer over a door per bay is shown'},
- PNL:{n:'Panels and fillers',d:24,w:[],dw:0,items:['BEP','WEP30','WEP36','WEP42','TEP96','REP96','DWP','IBP48','IBP96','PNL15','F330','F342','F3B','F396','F696','SKN','PLY'],desc:'Finished to match your doors. All panels are 3/4" thick and trimmed to fit on site'},
+ VFS:{n:'Furniture-style vanity',d:21,w:[30,36,48,60,72],dw:36,legs:8,desc:'Furniture-style vanity on an applied base of 1 1/2" x 1 1/2" hardwood legs and rails, all finished to match the doors, with an open shelf resting on the rails and a door-style panel on each side. The box sits 8" up between the legs, all within the overall width. The drawer and door layout is set on your drawings; a drawer over a door per bay is shown'},
  WMC:{n:'Wall microwave',d:16,h:[30,36,42],w:[27,30],dw:30,dh:36,desc:'16" deep wall cabinet with an 18" open microwave bay and doors above'}};
 const RAS=false;// Rev-A-Shelf inserts: preview only until permission is confirmed (the website copy sets this false)
-const ORDER=['W','WR','WBC','WDC','WMC','WS','WC1D','WC2D','WC3D','WL','WBL','WOS','WOE','WSP','AG','AGL','WWC','WWX','WWL','W2D','WSB','WSD','WER','WSE','WAE','AGC','B','B2D','BFH2D','BFHD','2DB','3DB','4DB','5DB','6DB','1DB','SB','SB2F','SBD','SBI','FSB','CB','RTB','BM','BWP','BWPD','BSD','BSP','BUP','BKB','BOE','BPO','BWB','BTD','BBC','BBFH','BLS','DLS','DSB','3DC','BAE','PC','TD1','TD2','TD3','THD','TFH','TB','TBL','T3T','OC','OC3D','DOC','TM','TM3D','VB','VBFH','VDB','VSB','VSB1D','VSB2F','V2DB','VC1','VC2','VCD','VFS','VSBD','VSBI','VH','VHD','VCT','VT','FVB','FVSB','FV2D','FV3D','FVD','FVO','VPO','VOD','DB','DFD','D3DB','KD','HT','HB','HC','PNL'].filter(k=>RAS||!FAM[k].ras);
+const ORDER=['W','WR','WBC','WDC','WMC','WS','WC1D','WC2D','WC3D','WL','WBL','WOS','WOE','WSP','AG','AGL','WWC','WWX','WWL','W2D','WSB','WSD','WER','WSE','WAE','AGC','B','B2D','BFH2D','BFHD','2DB','3DB','4DB','5DB','6DB','1DB','SB','SB2F','SBD','SBI','FSB','CB','RTB','BM','BWP','BWPD','BSD','BSP','BUP','BKB','BOE','BPO','BWB','BTD','BBC','BBFH','BLS','DLS','DSB','3DC','BAE','PC','TD1','TD2','TD3','THD','TFH','TB','TBL','T3T','OC','OC3D','DOC','TM','TM3D','VB','VBFH','VDB','VSB','VSB1D','VSB2F','V2DB','VC1','VC2','VCD','VFS','VSBD','VSBI','VH','VHD','VCT','VT','FVB','FVSB','FV2D','FV3D','FVD','FVO','VPO','VOD','DB','DFD','D3DB','KD','HT','HB','HC'].filter(k=>RAS||!FAM[k].ras);
 let PARTS=[];let accIns='',hand='R',_hwInit=0,showTop=false,fam='B',W=24,H=34.5,doorI=2,sp=0,fin='n',dfSlab=false,showFronts=true,openD=false,O=null;
 const p2=n=>String(n).padStart(2,'0');
 // codes as printed in the Saguaro cabinet catalog (W930, B24FH, BB36, LS36, T2484, WM3036, W3612-24); the older builder codes still parse
@@ -620,12 +619,7 @@ function buildCorner(f,parts,box_,inner,fr,Hc){const S=W,th0=0.75,tp=o=>Object.a
     frameCamC(S,Hc);}
   fr.visible=showFronts;openState();if(xray)applyXray();msg.hidden=true;draw();}
 // ---- panels, trim, mouldings and loose parts: one piece per code, built to its listed size
-const ITEMS={
- BEP:{g:'PNL',n:'Base end panel, toe notch',t:'end',w:24,h:34.5,notch:1},WEP30:{g:'PNL',n:'Wall end panel',t:'end',w:12,h:30},WEP36:{g:'PNL',n:'Wall end panel',t:'end',w:12,h:36},WEP42:{g:'PNL',n:'Wall end panel',t:'end',w:12,h:42},
- TEP96:{g:'PNL',n:'Tall end panel',t:'end',w:24,h:96},REP96:{g:'PNL',n:'Refrigerator side panel',t:'end',w:27,h:96},DWP:{g:'PNL',n:'Dishwasher end panel',t:'end',w:24,h:34.5,notch:1},
- IBP48:{g:'PNL',n:'Island back panel',t:'face',w:48,h:34.5},IBP96:{g:'PNL',n:'Island back panel',t:'face',w:96,h:34.5},PNL15:{g:'PNL',n:'Thick end panel, 1 1/2" (waterfall and furniture ends)',t:'end',w:24,h:34.5,th:1.5,note:'Made to size; shown 24" × 34 1/2"'},
- F330:{g:'PNL',n:'Wall filler',t:'face',w:3,h:30},F342:{g:'PNL',n:'Wall filler',t:'face',w:3,h:42},F3B:{g:'PNL',n:'Base filler',t:'face',w:3,h:34.5},F396:{g:'PNL',n:'Tall filler',t:'face',w:3,h:96},F696:{g:'PNL',n:'Tall filler',t:'face',w:6,h:96},
- SKN:{g:'PNL',n:'Finished skin for refacing, 1/4"',t:'face',w:24,h:30,th:0.25,note:'Sold by the square foot; a 24" × 30" piece shown'},PLY:{g:'PNL',n:'Finished 3/4" sheet stock',t:'face',w:48,h:96,note:'Sold by the 4 × 8 sheet'}};
+const ITEMS={};
 const MODN={ROT1:'One roll-out tray',ROT2:'Two roll-out trays',CD:'Cutlery divider',PD:'Peg or plate divider',TD:'Vertical tray dividers',SP:'Spice pullout',PP:'Pantry pullout',BLP:'Blind corner pullout',
  FI:'Finished interior to match doors',GD:'Glass-ready door frame',LED:'Channel for LED lighting inside the cabinet',HDL:'Handle boring to your handle template',TU:'Touch-latch, no handles',
  MW:'Custom width',MH:'Custom height',MD:'Custom depth',FL:'Finished left side',FR:'Finished right side',FB:'Finished bottom',PE:'Applied door-style panel on the side',NT:'No toe kick',NC:'Notch for plumbing, duct or outlet',
@@ -923,8 +917,9 @@ async function build(){await loadHG();const f=FAM[fam];if(camFam!==fam+hand){cam
   const tongued=(nm,y0,y1,z0,z1,blindZ)=>{box_.add(part(nm,'box',T,W-T,y0,y1,z0,z1,{thin:'y',grain:'x',tape:['+z'],tapeMat:wood}));
     for(const [a,b2] of [[X0,T],[W-T,X1]])box_.add(part(nm+' (tongue in blind dado)','box',a,b2,y0,y1,z0,blindZ??z1,{thin:'y',grain:'x'}));};
   if(hasTop)box_.add(part('Top (in full dados)','box',X0,X1,Hc-T,Hc,S,Db,{thin:'y',grain:'x',tape:['+z'],tapeMat:wood}));
-  else{const sink=['SB','VSB','SB2F','VSB2F','VSB1D','VSBD'].includes(fam);
-    if(sink){// sink bases: back 2" of the front stretcher is cut away between 45-degree cuts so the bowl clears
+  else{const sink=['SB','VSB','SB2F','VSB2F','VSB1D','VSBD','SBD','FVSB'].includes(fam);
+    if(fam==='FSB'){/* farmhouse sink: no front stretcher; the U-shaped trim frames the apron */}
+    else if(sink){// sink bases: back 2" of the front stretcher is cut away between 45-degree cuts so the bowl clears
       const d=1.5,x0=T,x1=W-T,z0=Db-4,z1=Db;box_.add(prismY('Front stretcher (cut for sink)',[[x0,z1],[x1,z1],[x1,z0],[x1-d,z0],[x1-d-2,z0+2],[x0+d+2,z0+2],[x0+d,z0],[x0,z0]],Hc-T,Hc));
       const tp=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,T),wood);tp.position.set((x0+x1)/2,Hc-T/2,z1+0.003);tp.userData={name:'Edge tape',cat:'box'};box_.add(tp);
       for(const [a2,b2] of [[X0,T],[W-T,X1]])box_.add(part('Front stretcher (tongue in blind dado)','box',a2,b2,Hc-T,Hc,z0,Db-0.5,{thin:'y',grain:'x'}));}
@@ -1131,7 +1126,7 @@ async function build(){await loadHG();const f=FAM[fam];if(camFam!==fam+hand){cam
         const brk=new THREE.Mesh(new THREE.BoxGeometry(12*MM,hy-(by-2*MM)+4*MM,8*MM),blk);brk.position.set(hx+sgn*1*MM,(hy+by-2*MM)/2,bz0-7*MM);
         for(const m of [pin,brk]){m.userData={name:'Progressa rear hook',cat:'hardware'};m.castShadow=true;db.add(m);}}
       dp('Drawer front (dovetailed)',bx0+ts,bx1-ts,by,by+bh,bz1-ts,bz1);
-      const bb=by+13*MM,isU=['FV2D','FV3D','FVD','FVO'].includes(fam)&&q.y1>=Math.max(...F.filter(r=>r.kind==='drawer').map(r=>r.y1))-1e-6;
+      const bb=by+13*MM,isU=['FV2D','FV3D','FVD','FVO','SBD','V2DB','VSBD'].includes(fam)&&q.y1>=Math.max(...F.filter(r=>r.kind==='drawer').map(r=>r.y1))-1e-6;
       if(isU){// floating vanity top drawer: U-shaped, with a notch at the back centre that clears the drain and water lines
         const nw=Math.max(8,Math.min(14,(bx1-bx0)*0.42)),cx=(bx0+bx1)/2,nx0=cx-nw/2,nx1=cx+nw/2,nd=Math.min(len*0.55,len-5),nz=bz0+nd;
         dp('Drawer back',bx0+ts,nx0-ts,bb+ts,by+bh,bz0,bz0+ts);dp('Drawer back',nx1+ts,bx1-ts,bb+ts,by+bh,bz0,bz0+ts);
@@ -1152,11 +1147,15 @@ async function build(){await loadHG();const f=FAM[fam];if(camFam!==fam+hand){cam
     fr.add(hold);}
   if(showTop&&!wall&&!tall){const ct=new THREE.Group();root.add(ct);counter(ct,W,Hc,Db,fam,F.length?(fr.children[0]?.children.find(c=>c.userData&&c.userData.th)?.userData.th||0.75):0.75);}
   if(f.legs){// furniture-style vanity: applied base of 1 1/2" x 1 1/2" hardwood legs, floor to top, with rails and an open shelf near the floor
-    const L=1.5,zF=Db+0.75,lg=(nm,x0,x1,y0,y1,z0,z1,th,gr)=>{const m=part(nm,'box',x0,x1,y0,y1,z0,z1,{thin:th,grain:gr||(th==='y'?'x':'y'),mat:wood});m.userData.cat='front';box_.add(m);};
+    const L=1.5,zF=Db+0.75,lg=(nm,x0,x1,y0,y1,z0,z1,th,gr)=>{const m=part(nm,'box',x0,x1,y0,y1,z0,z1,{thin:th,grain:gr||(th==='y'?'x':'y'),mat:wood,tapeMat:wood,tape:['+x','-x','+y','-y','+z','-z']});m.userData.cat='front';box_.add(m);};
     for(const [x0,x1] of [[-L,0],[W,W+L]])for(const [z0,z1] of [[0,L],[zF-L,zF]])lg('Leg (1 1/2" x 1 1/2" hardwood)',x0,x1,0,Hc,z0,z1,'x');
     const ry=3;for(const [z0,z1] of [[0,L],[zF-L,zF]])lg('Base rail (1 1/2" x 1 1/2" hardwood)',0,W,ry,ry+L,z0,z1,'z','x');
     for(const [x0,x1] of [[-L,0],[W,W+L]])lg('Base rail (1 1/2" x 1 1/2" hardwood)',x0,x1,ry,ry+L,L,zF-L,'x','z');
-    lg('Open shelf (on the base rails)',0,W,ry+L,ry+L+0.75,L,zF-L,'y');}
+    const sh=prismY('Open shelf (rests on the base rails, notched around the legs)',[[0,zF],[W,zF],[W,zF-L],[W+L,zF-L],[W+L,L],[W,L],[W,0],[0,0],[0,L],[-L,L],[-L,zF-L],[0,zF-L]],ry+L,ry+L+0.75);sh.material=wood;sh.userData.cat='front';box_.add(sh);
+    for(const left of [true,false]){const pw=zF-2*L,ph=Hc-yb,pd=door(parts,pw,ph,doorI===0,true,zF/2,yb+ph/2),t2=pd.userData.th||0.75;pd.rotation.y=left?-Math.PI/2:Math.PI/2;pd.position.set(left?-t2:W+t2,yb+ph/2,zF/2);pd.traverse(m=>{if(m.isMesh)m.userData={name:'Faux door side panel (matches your doors)',cat:'front'};});fr.add(pd);}}
+  if(fam==='FSB'){// farmhouse sink: U-shaped trim in the door finish frames the apron in place of a front stretcher
+    const tz=Db+0.75,tr=(nm,x0,x1,y0,y1)=>{const m=part(nm,'box',x0,x1,y0,y1,Db,tz,{thin:'z',grain:x1-x0>y1-y0?'x':'y',mat:wood,tapeMat:wood,tape:['+x','-x','+y','-y']});m.userData.cat='front';fr.add(m);};
+    tr('Apron trim, bottom rail',0,W,Hc-9,Hc-7.5);tr('Apron trim, left stile',0,1.5,Hc-7.5,Hc);tr('Apron trim, right stile',W-1.5,W,Hc-7.5,Hc);}
   // modification codes that change the model
   if(mods.includes('ROT1')||mods.includes('ROT2')){const dq=F.filter(q=>q.kind==='door');if(dq.length){const lo=yb+T,hi=Math.min(Math.max(...dq.map(q=>q.y1)),lo+30),ys=mods.includes('ROT2')?[lo+0.5,lo+(hi-lo)/2]:[lo+0.5],dep=Db-zb-1.5;
     for(const y of ys){const g=new THREE.Group(),x0=T+0.5,x1=W-T-0.5,z0=Db-1-dep,z1=Db-1,o={thin:'x',grain:'z'};
