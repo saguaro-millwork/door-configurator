@@ -54,6 +54,9 @@ RB.CODES = {
    (W3618-24, W3618-18). Plain-language list: catalog/catalog-changes.md in the project files. */
 RB.NEW = [12, 15, 18, 24].flatMap(h => ['', '-18'].flatMap(d => [12, 15, 18, 21, 24, 27, 30, 33, 36].filter(w => d || w < 30).map(w => 'W' + w + h + d)));
 RB.CODES[16] += ' ' + RB.NEW.join(' ');
+// single lift-up doors (page 18) also come 18" deep; the bi-fold ones do not
+RB.NEWL = [15, 18, 21, 24].flatMap(h => [24, 30, 36].map(w => 'WL' + w + h + '-18'));
+RB.CODES[18] += ' ' + RB.NEWL.join(' ');
 RB.PAGE = {};
 for (const p in RB.CODES) for (const c of RB.CODES[p].split(" ")) RB.PAGE[c] = +p;
 // name, look, catalog description

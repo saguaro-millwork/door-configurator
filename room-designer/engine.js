@@ -1043,8 +1043,8 @@ RB.centerSink = (plan, wall) => {
   return { ok: 1, spots, set: r.set, x: p.spots.sink.x, why: [Math.abs(o) > .3 ? RB.sinkNote(p) : '', now.wall === wall ? '' : r.why.replace(/This is as close as it fits\.[^.]*\.?/, '').trim()].filter(Boolean).join(' ') };
 };
 RB.sinkNote = plan => { const o = sinkOff(plan); if (o === null || Math.abs(o) <= .3) return ''; const w = plan.spec.spots.sink.wall; return `The sink is ${inWords(Math.abs(o))} ${o < 0 ? 'left' : 'right'} of the middle of the window, as close as it fits. ${offWhy(plan, w)}`; };
-// short wall cabinets come 18" deep as a standard size with a code of their own (RB.NEW), so the list shows that instead of a custom depth
-const std18 = c => c.d === 18 && RB.PAGE[c.code + '-18'] ? [c.code + '-18', ...c.mods.filter(m => m !== 'MD')].join('-') : c.full;
+// short wall cabinets and lift-ups come 18" deep as a standard size with a code of their own (RB.NEW, RB.NEWL), open ones do not (they are 3/4" deeper), so the list shows that instead of a custom depth
+const std18 = c => c.d === 18 && !c.flush && RB.PAGE[c.code + '-18'] ? [c.code + '-18', ...c.mods.filter(m => m !== 'MD')].join('-') : c.full;
 function planOnce(room, spec) {
   if (spec.floor) room = { ...room, floorKind: spec.floor.kind, floorColor: spec.floor.color };
   const plan = { walls: {}, errors: [], room, spec }, E = spec.ends || {}, wide = k => RB.ENDS[E[k] || 'thick'][1]; BEND = wide('b'); UEND = wide('u'); TEND = wide('t');
