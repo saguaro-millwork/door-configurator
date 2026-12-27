@@ -11,14 +11,16 @@ const inches = v => { v = String(v).trim().toLowerCase().replace(/[’′]/g, "'
   if ((m = v.match(/^(\d+(?:\.\d+)?)\s*(?:'|ft|feet|foot)\s*(\d+(?:\.\d+)?)?\s*(?:"|in|inches)?$/))) return +m[1] * 12 + +(m[2] || 0);
   if ((m = v.match(/^(\d+(?:\.\d+)?)\s*(?:"|in|inches)?$/))) return +m[1] < 25 && !/"|in/.test(v) ? +m[1] * 12 : +m[1]; return NaN; };
 const feet = n => { n = Math.round(n); return `${Math.floor(n / 12)}' ${n % 12}"`; };
-const F = { fA: 'A', fSide: 'side', fC: 'ceiling' };
+const F = { fA: 'A', fLeft: 'left', fRight: 'right', fC: 'ceiling' };
 function showSizes() {
+  $('sizeLimit').textContent = limit; $('sizeLimit').hidden = !limit;
   const r = RB.cleanRoom({ ...st.room, group: st.group }), k = st.group === 'kitchen';
-  $('fA').value = feet(r.A); $('fSide').value = feet(r.B); $('fC').value = feet(r.ceiling); $('fShape').value = r.shape;
-  $('lShape').hidden = $('lWin').hidden = !k; $('lSide').hidden = !k || r.shape === 'one'; $('fWin').checked = !!r.window; $('lWinC').hidden = !r.window; if (r.window) $('fWinC').value = feet(r.window.center);
+  $('fA').value = feet(r.A); $('fLeft').value = feet(r.B); $('fRight').value = feet(r.C); $('fC').value = feet(r.ceiling); $('fShape').value = r.shape;
+  $('lShape').hidden = $('lWin').hidden = !k; $('lLeft').hidden = !k || !['L-left', 'U'].includes(r.shape); $('lRight').hidden = !k || !['L-right', 'U'].includes(r.shape); $('fWin').checked = !!r.window; $('lWinC').hidden = !r.window; if (r.window) $('fWinC').value = feet(r.window.center);
   $('rooms').replaceChildren(...Object.entries(RB.GROUPS).map(([g, n]) => { const b = el('button', { className: 'pick', textContent: n, onclick: () => setGroup(g) }); b.setAttribute('aria-pressed', g === st.group); return b; }));
 }
-function sizeChanged(key, v) { st.room[key] = v; st.touched[key] = 1; if (key === 'shape' && v !== 'one' && !st.touched.side) st.room.side = st.room.side || 132; showSizes(); redraw(); save(); }
+let limit = '';
+function sizeChanged(key, v) { limit = ['left', 'right'].includes(key) && (v < RB.SIDEMIN || v > 300) ? `The ${key} wall can be ${feet(RB.SIDEMIN)} to ${feet(300)} long here, so ${feet(v < RB.SIDEMIN ? RB.SIDEMIN : 300)} is used.` : ''; st.room[key] = v; st.touched[key] = 1; if (key === 'shape' && v !== 'one' && !st.touched.side) st.room.side = st.room.side || 132; showSizes(); redraw(); save(); }
 for (const id in F) $(id).onchange = e => { const n = inches(e.target.value); if (n > 0) sizeChanged(F[id], n); else showSizes(); };
 $('fShape').onchange = e => sizeChanged('shape', e.target.value);
 $('fWin').onchange = e => sizeChanged('window', { ...(st.room.window || {}), on: e.target.checked });
@@ -87,7 +89,7 @@ async function ask(label, fn) {
 }
 let ready; // settles once we know whether Claude can be used here
 const json = async (p, o) => { await ready; if (!sample) throw { code: 'not_granted', message: 'no sample' }; return sample.json(p, { cache: false, ...o }); };
-function takeRoom(r) { if (!r || typeof r !== 'object') return; let est = 0; for (const k of ['A', 'ceiling', 'side', 'shape', 'window', 'wallColor', 'floorKind', 'floorColor']) if (r[k] != null && r[k] !== '' && !st.touched[k]) { st.room[k] = r[k]; if (k === 'A') est = 1; } if (est) st.est = 1; showSizes(); showChat(); }
+function takeRoom(r) { if (!r || typeof r !== 'object') return; let est = 0; for (const k of ['A', 'ceiling', 'left', 'right', 'shape', 'window', 'wallColor', 'floorKind', 'floorColor']) if (r[k] != null && r[k] !== '' && !st.touched[k] && !(st.touched.side && ['left', 'right'].includes(k))) { st.room[k] = r[k]; if (k === 'A') est = 1; } if (est) st.est = 1; showSizes(); showChat(); }
 async function look(signal) {                               // read new photos once
   await ready;
   if (picKey() === st.seen || !(pics.S.length + pics.I.length)) return null;
@@ -145,7 +147,7 @@ function showTab() {
   $('setup').hidden = editing(); $('edit').hidden = !editing(); document.body.classList.toggle('editing', editing());
 }
 function setTab(k, part) { const was = tab; tab = k; if (was !== k) { showTab(); if (k !== 'edit' && pickd) { pickd = null; if (view) view.mark(null); } if (k !== 'edit' && innerWidth > 860) scrollTo({ top: 0 }); } showEdit(part); }
-function showEdit(part) { if (!editing()) return; if (!cur) cur = planOf(specNow()); if (!ed) ed = RB.editor($('edit'), { plan: () => cur, group: () => st.group, set: q => { why = ''; change(RB.cleanSpec({ ...cur.spec, ...q }, st.group), 1); redraw(true); }, edit: changeCab, undo: () => step('hist', 'redo'), redo: () => step('redo', 'hist'), can: () => { const d = st.designs[st.sel]; return [!!(d && d.hist && d.hist.length), !!(d && d.redo && d.redo.length)]; }, sel: () => pickd, pick, msg: () => why }); ed.render(part); }
+function showEdit(part) { if (!editing()) return; if (!cur) cur = planOf(specNow()); if (!ed) ed = RB.editor($('edit'), { plan: () => cur, group: () => st.group, set: q => { why = ''; change(RB.cleanSpec({ ...cur.spec, ...q }, st.group), 1); redraw(true); }, edit: changeCab, move: moved, undo: () => step('hist', 'redo'), redo: () => step('redo', 'hist'), can: () => { const d = st.designs[st.sel]; return [!!(d && d.hist && d.hist.length), !!(d && d.redo && d.redo.length)]; }, sel: () => pickd, pick, msg: () => why }); ed.render(part); }
 // the first change to the example makes it the visitor's own design
 function change(spec, hand) {
   if (isEx()) { st.designs = [{ spec: RB.cleanSpec(RB.PRESETS[st.group][0], st.group) }]; st.sel = 0; showChat(); }
@@ -156,8 +158,13 @@ function changeCab(id, q) {
   const spec = RB.cleanSpec({ ...s, edits: e }, st.group), n = planOf(spec); if (n.lost > cur.lost || n.errors.length > cur.errors.length) { why = 'That does not fit here, because the cabinets beside it have no room to give.'; showEdit(); return; }
   change(spec, 1); redraw(true);
 }
+// an appliance was moved, or could not be
+function moved(key, r) {
+  why = r.why || ''; if (!r.ok) { showEdit(); return; } const w = why; const isl = r.set && Object.fromEntries(Object.entries(cur.spec.edits || {}).filter(([k]) => !/^I\d/.test(k))); change(RB.cleanSpec({ ...cur.spec, ...r.set, ...(isl ? { edits: isl } : {}), spots: r.spots }, st.group), 1); if (w && why !== w) why = `${w} ${why}`;
+  const n = planOf(st.designs[st.sel].spec); pickd = n.spots[key] ? RB.partOf(n, key) : null; redraw(true);
+}
 function step(from, to) { const d = st.designs[st.sel]; if (!d || !d[from] || !d[from].length) return; why = ''; d[to] = [...(d[to] || []), d.spec]; d.spec = d[from].pop(); redraw(true); save(); }
-function pick(part) { if (part && part === pickd) part = null; pickd = part; if (view) view.mark(part); if (part) { if (part.startsWith('cab:')) why = ''; setTab('edit', part); } else showEdit(); }
+function pick(part) { if (part && part === pickd) part = null; pickd = part; if (view) view.mark(part); if (part) { if (part.startsWith('cab:') || RB.spotOf(cur, part)) why = ''; setTab('edit', part); if (view && RB.spotOf(cur, part)) hint(RB.spotOf(cur, part) === 'sink' ? 'Drag it along the wall, to another wall, or onto the island.' : 'Drag it along the wall, or to another wall, to move it.'); } else showEdit(); }
 
 function showCards() {
   $('cards').hidden = !st.designs.length; $('cards').replaceChildren(...st.designs.map((d, i) => { const b = el('button', { onclick: () => { if (st.sel === i) return; st.sel = i; pickd = null; why = ''; showChat(); redraw(); save(); } }, d.pic ? el('img', { src: d.pic, alt: '' }) : el('i'), el('span', { textContent: `${i + 1}. ${d.spec.name}` })); b.setAttribute('aria-pressed', i === st.sel); return b; }));
@@ -173,7 +180,7 @@ function others(p) { const s = p.spec, g = p.room.group, near = (l, h) => { cons
   return [['kitchen', 'bath'].includes(g) && ['Countertop', s.counter.look], ['kitchen', 'bath'].includes(g) && ['Backsplash', s.splash.kind === 'none' ? 'Painted wall' : `${s.splash.kind === 'tile' ? 'Tile' : 'Slab'}, ${near(s.splash.kind === 'tile' ? RB.TILES : RB.STONES, s.splash.color)}`], p.island && s.islandTop && ['Island countertop', s.islandTop.look], g === 'kitchen' && !p.otr && ['Hood', RB.HOODS[s.hood][0]], g === 'kitchen' && ['Appliances', appliances(p)], g === 'kitchen' && lit(s) && ['LED lights', lit(s)], g === 'kitchen' && ['Sink', `${s.sink === 'farmhouse' ? 'Farmhouse' : 'Undermount'}${p.island && p.island.sink ? ', in the island' : ''}`], g === 'bath' && ['Sinks', `${p.sinks || s.sinks}, ${s.basin === 'rect' ? 'rectangle' : 'oval'} undermount`], g === 'media' && s.layout !== 'floating' && ['Feature wall', RB.SURROUND[s.surround.kind][0] + (s.surround.kind === 'paint' ? '' : ', ' + near(RB.SURROUND[s.surround.kind][1], s.surround.color))], p.fire > 0 && ['Fireplace', `${p.fire}" linear`], F && ['Floor', `${F[0]}, ${near(F[1], p.room.floorColor)}`], s.wallColor && ['Walls', near(RB.WALLS, s.wallColor)]].filter(Boolean); }
 const levelOf = p => { const f = [p.spec.finish, p.spec.accent, ...Object.values(p.walls).flat().map(c => c.own).filter(Boolean)]; return f.every(q => !q.glaze && (q.kind === 'paint' || q.kind !== 'panel' && ['Alder', 'Maple', 'Oak'].includes(q.wood))) ? 'Level: Mesa' : 'Level: to be confirmed by the shop'; };
 function sheet(plan, lead) {
-  const s = plan.spec, r = plan.room, L = [...(lead ? [] : [`Saguaro room designer: ${RB.GROUPS[r.group]}, "${s.name}"`, '', 'Name and company:', 'Phone and email:', 'Job address:', 'Date needed:', '']), `Main wall: ${feet(r.A)}. ${r.shape !== 'one' ? `Side wall: ${feet(r.B)}. ` : ''}Ceiling: ${feet(r.ceiling)}. (Please confirm on site.)`, levelOf(plan)];
+  const s = plan.spec, r = plan.room, L = [...(lead ? [] : [`Saguaro room designer: ${RB.GROUPS[r.group]}, "${s.name}"`, '', 'Name and company:', 'Phone and email:', 'Job address:', 'Date needed:', '']), `Main wall: ${feet(r.A)}. ${plan.walls.B ? `Left wall: ${feet(r.B)}. ` : ''}${plan.walls.C ? `Right wall: ${feet(r.C)}. ` : ''}Ceiling: ${feet(r.ceiling)}. (Please confirm on site.)`, levelOf(plan)];
   finishes(s).forEach(([a, b]) => L.push(`${a}: ${b}`)); L.push('', 'Qty  Code  Item  (catalog page)'); plan.parts.forEach(p => L.push(`${p.qty}  ${p.code}  ${p.name}${MOD(p.code)}  (${p.page ? 'p. ' + p.page : 'by quote'})${p.note ? `\n      Note: ${p.note}` : ''}`)); L.push('', 'Also chosen, not from Saguaro:'); others(plan).forEach(([a, b]) => L.push(`${a}: ${b}`)); if (s.idea && !lead) L.push('', s.idea); return L.join('\n');
 }
 function showDetail(plan) {
@@ -218,6 +225,8 @@ function hint(t) { $('hint').textContent = matchMedia('(pointer:coarse)').matche
 const holdBtn = (b, on, off, tap) => { let t = 0; const end = () => { if (t) { clearInterval(t); t = 0; if (off) off(); } }; b.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); b.focus({ preventScroll: true }); try { b.setPointerCapture(e.pointerId); } catch {} on(); clearInterval(t); t = setInterval(off ? () => {} : on, 40); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) b.addEventListener(k, end); b.addEventListener('contextmenu', e => e.preventDefault()); b.addEventListener('click', e => { if (!e.detail) tap(); }); };
 try {
   view = new RB.View($('stage')); view.onmode = setMode; view.onpick = part => { if (part === 'floor') return false; if (RB.sectionOf(part, st.group) || part.startsWith('cab:')) pick(part); return true; };
+  view.movable = part => { const k = cur ? RB.spotOf(cur, part) : ''; if (!k) return null; const s = cur.spots[k]; return { ...s, key: k, h: ['fridge', 'oven', 'micro', 'pantry'].includes(k) ? 84 : 36 }; };
+  view.ondrop = (part, wall, x) => { const k = RB.spotOf(cur, part); if (k) moved(k, RB.moveTo(cur, k, wall, x)); };
   view.onhover = part => { const t = part && cur ? RB.partName(cur, part) : ''; $('what').textContent = t; $('what').hidden = !t; }; $('stage').addEventListener('pointerleave', () => { $('what').hidden = true; });
   holdBtn($('vIn'), () => view.zoom(.95), null, () => view.zoom(.8)); holdBtn($('vOut'), () => view.zoom(1.05), null, () => view.zoom(1.25)); holdBtn($('vL'), () => view.turn(-.03), null, () => view.turn(-.18)); holdBtn($('vR'), () => view.turn(.03), null, () => view.turn(.18));
   for (const [id, k] of [['wF', 'f'], ['wB', 'b'], ['wL', 'l'], ['wR', 'r']]) holdBtn($(id), () => view.hold(k, true), () => view.hold(k, false), () => { view.hold(k, true); setTimeout(() => view.hold(k, false), 350); });
