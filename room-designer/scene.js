@@ -703,7 +703,7 @@ class View {
     // ends
     for (const k of [-1, 1]) {
       const e = new T3.Group(); e.position.set(k < 0 ? I.x + I.end : I.x + w - I.end, 0, k < 0 ? I.z : Z1); e.rotation.y = k * PI / 2; root.add(e); const L = D + 1.55, x0 = k < 0 ? -.8 : -.75;
-      if (I.ends === 'shelves') { this.cabinet(e, { fam: 'BOE', w: D, h: 34.5, d: 12, x: 0, y: 0, toe: 0, fin, fronts: [{ t: 'open', x: 0, y: 0, w: D, h: 34.5, n: 2 }] }); this.cur = 'island'; this.style = own(); }
+      if (I.ends === 'shelves') { this.cabinet(e, { fam: 'BOE', w: D, h: 34.5, d: 12, x: 0, y: 0, toe: 4, fin, fronts: [{ t: 'open', x: 0, y: 4, w: D, h: 30.5, n: 2 }] }); this.cur = 'island'; this.style = own(); }
       else if (wf) { this.cur = 'itop'; const L = k < 0, X = L ? I.x - 1.52 : I.x + w, q = this.box(root, X, 0, I.z - 1.5, 1.52, 35.98, D + 1.5 + I.overhang, top, { s: 60 }), u = q.geometry.attributes.uv, a = q.geometry.attributes.position, xe = L ? I.x - 1.5 : I.x + w + 1.5; // mitered to the top: its veins carry on down
         for (let i = 0; i < u.count; i++) { const y = a.getY(i) + q.position.y, xx = a.getX(i) + q.position.x, zz = a.getZ(i) + q.position.z; u.setXY(i, (xe + (L ? y - 36 : 36 - y)) / 60, (zz + Math.abs(xx - xe)) / 60); } q.userData.part = 'itop'; this.cur = 'island'; }
       else { const door = I.ends === 'door'; this.box(e, x0, 0, 0, L, 34.5, door ? .9 : 1.5, m); if (door) { const n = Math.round(D / 24) || 1; for (let i = 0; i < n; i++) this.front(e, { t: 'door', x: i * D / n + .3, y: 4, w: D / n - .6, h: 30, noh: 1 }, .85, m); this.box(e, x0, 0, .9, L, 4, .6, m); } }

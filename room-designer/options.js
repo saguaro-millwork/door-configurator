@@ -196,7 +196,7 @@ RB.editor = (host, ctx) => {
   function cabinet(id) {
     const plan = ctx.plan(); let q = RB.canDo(plan, id); if (!q) return null; const c = q.c, s = plan.spec, e = (s.edits || {})[id] || {}, set = p => ctx.edit(id, p), k = 'c-', box = el('section', { className: 'cab' });
     const T = q.type && !c.hi && RB.TYPES[q.type], step = c.fam === 'FS' ? 6 : 3, all = T ? [...new Set([...Array.from({ length: Math.floor((T[2][1] - T[2][0]) / step) + 1 }, (_, i) => T[2][0] + i * step).filter(w => !c.slot || w <= c.slot[1] - c.slot[0] + .1), ...q.widths, c.w])].sort((a, b) => a - b) : [], off = all.filter(w => w !== c.w && !q.widths.includes(w));
-    box.append(el('div', { className: 'head' }, el('h3', { textContent: c.name }), el('button', { type: 'button', className: 'x', id: 'c-close', textContent: 'Done', onclick: () => ctx.pick(null) })), el('p', { className: 'note', textContent: `${c.full}, ${inch(c.w)} wide, ${inch(c.h)} tall, ${inch(c.d)} deep` }));
+    box.append(el('div', { className: 'head' }, el('h3', { textContent: c.name }), el('button', { type: 'button', className: 'x', id: 'c-close', textContent: 'Done', onclick: () => ctx.pick(null) })), el('p', { className: 'note', textContent: `${c.list || c.full}, ${inch(c.w)} wide, ${inch(c.h)} tall, ${inch(c.d)} deep` }));
     if (c.spot && plan.spots && plan.spots[c.spot]) box.append(mover(c.spot)); else if (c.sinkCab && plan.spots && plan.spots.sink) box.append(...sinkWin());
     if (c.added && plan.spots[c.spot]) {
       const a = plan.spec.adds.find(x => x.k === c.spot), g = ctx.group(), go = p => ctx.move(c.spot, RB.changeAdded(ctx.plan(), c.spot, p)), W = RB.addWidths(a.t, plan), near = (t, w) => RB.addWidths(t, plan).reduce((x, y) => Math.abs(y - w) < Math.abs(x - w) ? y : x);
