@@ -108,7 +108,7 @@ RB.notes = plan => {
     const dws = its.filter(c => c.kind === 'dw').length; if (dws < s.dws) n.push(dws ? 'Two dishwashers do not fit, so one is shown.' : 'The dishwasher does not fit on these walls.');
     if (I && RB.lengthNote(plan)) n.push(RB.lengthNote(plan)); if (I && RB.overNote(plan)) n.push(RB.overNote(plan));
     if (I && !I.table && I.d < s.islandD) n.push('A deeper island needs more room depth, so a narrower one is shown.');
-    if (I && I.overhang >= 15 && I.legs === 'none') n.push(`An overhang of ${I.overhang} inches needs hidden steel brackets or legs.`);
+    if (I && I.overhang > 12 && I.legs === 'none') n.push(`An overhang of ${I.overhang} inches needs countertop brackets. They are in the picture and the list.`);
     if (s.lightAbove && !RB.runs(plan, 'above').length) n.push('There is no room above the wall cabinets for lights.');
     for (const [k, w] of Object.entries(r.wins)) if (w && plan.walls[k]) { const over = plan.walls[k].filter(c => ['cab', 'fridge', 'range', 'hoodx', 'otr'].includes(c.kind) && (c.y || 0) + c.h > w.y + 1 && (c.y || 0) < w.y + w.h && c.x < w.center + w.w / 2 - 1 && c.x + c.w > w.center - w.w / 2 + 1), on = `the window on the ${RB.WALLNAMES[k]}`;
       if (over.length) n.push(over.some(c => c.kind === 'fridge') ? `The refrigerator covers part of ${on}. Move the window or the refrigerator.` : `A cabinet covers part of ${on}. Move the window, or try another layout.`); else if (plan.spots.range && plan.spots.range.wall === k && Math.abs(plan.spots.range.x - w.center) < (plan.spots.range.w + w.w) / 2) n.push(`The range is in front of ${on}. Move the window or the range.`); }
@@ -134,6 +134,8 @@ RB.notes = plan => {
     if (s.bridge && plan.layout === 'towers' && !has(['WL'])) n.push('There is not enough height for cabinets above the TV.');
   }
   if (s.crown !== 'none' && plan.canCrown && !plan.crown) n.push('That crown moulding does not fit under the ceiling, so it was left out.');
+  if (s.crownUp && plan.crown && !plan.crown.up) n.push('The crown does not reach the ceiling with these cabinet heights. See Crown moulding under Change this design.');
+  if (s.upTop && s.uppers !== 'shelves' && plan.H && !plan.H.hi) n.push(`A ${s.upTop} inch second row of wall cabinets does not fit under this ceiling, so it was left out.`);
   if (plan.lost) n.push(`${plan.lost === 1 ? 'One cabinet change does' : plan.lost + ' cabinet changes do'} not fit this layout, so ${plan.lost === 1 ? 'it was' : 'they were'} left out.`);
   return n;
 };

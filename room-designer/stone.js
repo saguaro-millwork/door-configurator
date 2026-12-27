@@ -1,0 +1,173 @@
+/* How the stone is cut: every piece of countertop, island and slab backsplash, where the joints fall, and how many slabs
+   it takes. scene.js draws the tops from the same runs and shows the joints this finds. */
+{
+const RB = globalThis.RB;
+const D = 25.5, EDGE = 1, SAW = .25;                          // counter depth, what is trimmed off each slab edge, the saw cut between pieces
+/* Slab sizes in inches, length by width, as listed by the maker or by stone yards in December 2026.
+   Quartz comes in fixed sizes. Natural stone differs from block to block, so those are typical sizes. */
+RB.SLABS = {
+  'Taj Mahal quartzite': [118, 78], 'Perla Venata quartzite': [119, 74], 'Calacatta Gold quartz': [126, 63], 'Calacatta Laza quartz': [126, 63], 'Brittanicca Warm quartz': [132, 65.5], 'Calacatta Viola marble': [112, 78],
+  'White Macaubas quartzite': [118, 78], 'Super White quartzite': [128, 74], 'Pure white quartz': [126, 63], 'Fantasy Brown': [118, 68], 'Patagonia quartzite': [120, 66], 'Verde Fantastico quartzite': [114, 69], 'Rugged Concrete quartz': [128, 64.5], 'Charcoal Soapstone quartz': [128, 62.5], 'Absolute Black granite, leathered': [114, 79]
+};
+const PLAIN = RB.slabGuess = [126, 63];
+const natural = look => { const q = RB.STONES.find(e => e[0] === look); return !!(q && q[4] && q[4] !== 'Quartz'); };
+const n1 = v => Math.round(v * 10) / 10, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------- where the tops are
+RB.sinkHole = c => c.kind === 'basin' ? c.shape === 'rect' ? [c.x - 9, 5.4, 18, 12.2, 0] : [c.x - 8.2, 6, 16.4, 11.6, 1] : c.farm ? [c.x + 1.8, 5, c.w - 3.6, 23, 0] : [c.x + 2.8, 4.8, c.w - 5.6, 16.4, 0];
+// the stretches of base cabinets that carry one top, and the ones that join around a corner
+RB.topRuns = (plan, name) => {
+  const low = (plan.walls[name] || []).filter(c => (c.kind === 'cab' && !c.y && c.h < 36 && c.fam !== 'RTB') || c.kind === 'dw').map(c => [c.x, c.x + c.w]).sort((a, b) => a[0] - b[0]), runs = [];
+  for (const r of low) { const q = runs[runs.length - 1]; if (q && r[0] - q[1] < .3) q[1] = Math.max(q[1], r[1]); else runs.push([...r]); } return { low, runs };
+};
+RB.topLegs = plan => {                                       // side wall stretches that meet a main wall corner cabinet
+  const R = plan.room, ls = k => (plan.walls.A || []).some(c => c.fam === 'LS' && c.corner === k), B = RB.topRuns(plan, 'B').runs, C = RB.topRuns(plan, 'C').runs;
+  return { l: ls('l') && [B.find(r => Math.abs(r[1] - R.B + 36) < .3)], r: ls('r') && [C.find(r => Math.abs(r[0] - 36) < .3)] };
+};
+// the backsplash on one wall, as [from, to, bottom, top]
+RB.splashOn = (plan, name) => {
+  const p = plan, room = p.room, L = room[name], items = p.walls[name] || [], { low } = RB.topRuns(p, name), out = [], kind = p.spec.splash.kind; if (kind === 'none') return out;
+  const solid = items.filter(c => c.kind === 'fridge' || (c.kind === 'cab' && !c.y && c.h > 60)).map(c => [c.x, c.x + c.w]), lo = low.length ? [low[0][0], Math.max(...low.map(q => q[1]))] : [0, L], spans = []; let at = name === 'B' ? lo[0] : 0; const to = name === 'C' ? lo[1] : L; // on every stretch between tall cabinets
+  for (const [a, b] of [...solid.sort((q, r) => q[0] - r[0]), [to, to]]) { if (Math.min(a, to) - at >= 3) spans.push([at, Math.min(a, to)]); at = Math.max(at, b); } if (!spans.length) return out;
+  const hd = items.find(c => c.fam === 'H'), hasUp = items.some(c => c.kind === 'cab' && c.y >= 50 && c.fam !== 'H' && c.fam !== 'WR' && c.fam !== 'FS'), top = p.H.roof || p.H.top, C = room.ceiling, sheet = kind === 'slab', shelves = p.spec.uppers === 'shelves', hi = sheet ? shelves ? (C - top <= 14 ? C : top + (p.crown ? p.crown.h + p.crown.rise : 0)) : top : shelves ? 84 : hasUp ? 54 : 66, win = room.wins[name];
+  const seg = (a, b, y0, y1) => { if (b - a > .5 && y1 - y0 > .5) out.push([a, b, y0, y1]); };
+  for (const [a0, b0] of spans) if (win) { const x0 = win.center - win.w / 2 - 3, x1 = win.center + win.w / 2 + 3; seg(a0, Math.min(b0, x0), 36, hi); seg(Math.max(a0, x1), b0, 36, hi); seg(Math.max(a0, x0), Math.min(b0, x1), 36, Math.min(hi, win.y - 3)); if (sheet) seg(Math.max(a0, x0), Math.min(b0, x1), win.y + win.h + 3.2, hi); } else seg(a0, b0, 36, hi);
+  if (hd && hi < 66) seg(hd.x, hd.x + hd.w, 54, 66); if (p.spec.uppers === 'open' && hd && hi < 66) { const f = items.filter(c => c.fam === 'FS'); f.length && seg(Math.min(...f.map(c => c.x)), Math.max(...f.map(c => c.x + c.w)), 54, 84); }
+  return out;
+};
+/* Other stones by name, with the size a stone yard or the maker lists (December 2026), so a name a visitor types can fill in its size. */
+RB.YARD = { 'Mont Blanc quartzite': [124, 75], 'Calacatta marble': [121, 79], 'Calacatta Gold marble': [117, 65], 'Bianco Carrara marble': [121, 65], 'Carrara marble': [121, 65], 'Statuario marble': [118, 76], 'Statuarietto marble': [128, 72], 'Arabescato marble': [120, 71], 'Crema Marfil marble': [124, 70], 'Nero Marquina marble': [117, 69], 'Paonazzo marble': [115, 71], 'Mystery White marble': [122, 77], 'Opal White marble': [120, 77], 'Calacatta Cremo marble': [120, 74], 'Calacatta Borghini marble': [129, 67], 'Azul Macaubas quartzite': [129, 80], 'Blue Bahia granite': [116, 83], 'Blue Mare quartzite': [122, 68], 'Sea Pearl quartzite': [123, 78], 'Vagli quartz': [131, 65], 'Vermont Black granite': [130, 79], 'Virginia Mist granite': [120, 78], 'White Galaxy granite': [129, 72], 'White River granite': [115, 79], 'River White granite': [136, 78], 'White Wave granite': [128, 76], 'Viscon White granite': [135, 79], 'Via Lactea granite': [125, 76], 'Titanium granite': [134, 79], 'Black Mist granite': [114, 76], 'Black Marinace granite': [122, 77], 'Marine Black soapstone': [121, 72], 'Barroca soapstone': [128, 74], 'Hematite soapstone': [118, 76], 'Vito Reale quartzite': [117, 76], 'Tiffany quartzite': [123, 76], 'Tordilho quartzite': [132, 75], 'Paramount quartzite': [127, 79], 'Phoenix Grey quartzite': [131, 78], 'Portomare quartzite': [124, 67], 'London Grey quartzite': [128, 78], 'Krypton quartzite': [122, 72], 'Gucci quartzite': [126, 77], 'Fusion quartzite': [129, 76], 'Fantasy Lux quartzite': [130, 78], 'Dolce Vita quartzite': [132, 69], 'Tahiti quartzite': [123, 78], 'Calacatta Destin quartzite': [134, 80], 'Calacatta Borghese dolomite': [126, 77], 'Shadow Storm marble': [115, 76], 'Blue Dunes granite': [122, 78], 'Dallas White granite': [130, 79], 'Green Ubatuba granite': [124, 77], 'Uba Tuba granite': [124, 77], 'Santa Cecilia granite': [117, 83], 'Bengal White granite': [123, 77], 'Alpha White granite': [116, 78], 'Jet Mist granite': [125, 70], 'Silver Pearl granite': [136, 79], 'Blue Pearl granite': [114, 80], 'Elegant Gray granite': [127, 82], 'White Ornamental granite': [128, 76], 'Crystal quartzite': [103, 73], 'White Onyx': [105, 66], 'Travertine': [124, 61], 'Cambria Torquay quartz': [132, 65.5], 'Cambria Portrush quartz': [132, 65.5], 'Calacatta Lara quartz': [128, 63], 'Statuario Venato quartz': [128, 63], 'Hanstone Montauk quartz': [130, 65], 'Silestone Calacatta Gold quartz': [128, 63] };
+// makers whose slabs mostly come in one size, then what is usual for a kind of stone
+const MAKERS = { cambria: [132, 65.5], caesarstone: [120, 56.5], silestone: [128, 63], hanstone: [130, 65], wilsonart: [126, 61], vadara: [128, 63], msi: [126, 63], porcelain: [126, 63], dekton: [126, 63] }, KINDS = { quartzite: [114, 69], granite: [114, 69], marble: [114, 69], dolomite: [114, 69], soapstone: [118, 72], onyx: [105, 66], limestone: [114, 65], quartz: PLAIN };
+const words = s => String(s || '').toLowerCase().replace(/grey/g, 'gray').replace(/montblanc/g, 'mont blanc').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean), KIND = [...Object.keys(KINDS), 'natural', 'stone', 'leathered', 'honed', 'polished', 'slab'];
+/* The slab size for a stone name: { size, name, how }. how: 'name' when that stone is listed, 'maker' or 'kind' when only that much is known. */
+RB.findSlab = text => {
+  const w = words(text), own = w.filter(q => !KIND.includes(q)), kind = w.find(q => KINDS[q]); if (!w.length) return null; let best = null;
+  if (own.length) for (const [n, size] of [...Object.entries(RB.SLABS), ...Object.entries(RB.YARD)]) {
+    const q = words(n), o = q.filter(x => !KIND.includes(x)), k = q.find(x => KINDS[x]); if (kind && k && k !== kind || !o.every(x => own.includes(x))) continue; const extra = own.length - o.length; if (!best || extra < best.extra) best = { size, name: n, how: 'name', extra };
+  }
+  if (best && best.extra < 2 && !own.some(q => MAKERS[q] && !words(best.name).includes(q))) return best; const m = own.find(q => MAKERS[q]); if (m) return { size: MAKERS[m], name: m[0].toUpperCase() + m.slice(1), how: 'maker' };
+  return kind ? { size: KINDS[kind], name: kind, how: 'kind' } : null;
+};
+
+// ---------- edge profiles, from the countertops page of the website
+/* name, layers. One layer is a single thickness of stone; two layers are a second strip under the first, so the front looks thicker.
+   Each layer is [shape, how far it stands past the one above]. */
+RB.EDGES = {
+  mitered: ['Mitered', [['eased', 0], ['eased', 0]], 1], eased: ['Eased', [['eased', 0]]], halfbevel: ['Half bevel', [['bevel', 0]]], quarter: ['Quarter round', [['quarter', 0]]], half: ['Half round', [['half', 0]]], ogee: ['Ogee', [['ogee', 0]]], coveogee: ['Cove ogee', [['coveogee', 0]]], pencil: ['Triple pencil', [['pencil', 0]]], chiseled: ['Chiseled', [['chiseled', 0]]],
+  easedeased: ['Eased on eased', [['eased', 0], ['eased', 0]]], bevelEased: ['Half bevel on eased', [['bevel', 0], ['eased', 0]]], halfEased: ['Half round on eased', [['quarter', 0], ['eased', 0]]], ogeeEased: ['Ogee on eased', [['ogee', 0], ['eased', 0]]], ogeeHalf: ['Ogee on half round', [['ogee', 0], ['half', 1]]], ogeeInverted: ['Ogee on inverted ogee', [['ogee', 0], ['inverted', 0]]],
+  ogeeShifted: ['Ogee on ogee, shifted', [['ogee', 0], ['ogee', 1]]], ogeeQuarter: ['Ogee on quarter round', [['ogee', 0], ['quarter', 1]]], quarterHalf: ['Quarter round on half round', [['quarter', 0], ['half', 1]]], pencilHalf: ['Triple pencil on half round', [['pencil', 0], ['half', 1]]], ogeeOgee: ['Ogee on ogee', [['ogee', 0], ['ogee', 0]]]
+};
+const STRIP = 2;                                             // width of the strip that makes a two-layer or mitered edge
+const arc = (cx, cy, r, a, b, n = 6) => Array.from({ length: n + 1 }, (_, i) => { const t = (a + (b - a) * i / n) * Math.PI / 180; return [cx + r * Math.cos(t), cy + r * Math.sin(t)]; });
+// one layer h tall: points from its top inner edge at [0, 0] down to its lowest outer point, as [out, up]
+const LAYER = {
+  eased: h => [[0, 0], ...arc(0, -.09, .09, 90, 0, 3), [.09, -h]], bevel: h => [[0, 0], [h * .5, -h * .5], [h * .5, -h]], quarter: h => [[0, 0], ...arc(0, -h * .5, h * .5, 90, 0, 8), [h * .5, -h]],
+  half: h => [[0, 0], ...arc(0, -h * .5, h * .5, 90, -90, 12)], ogee: h => { const r = h * .36; return [[0, 0], [0, -h * .12], ...arc(r, -h * .12, r, 180, 270, 6), ...arc(r, -h * .12 - 2 * r, r, 90, 0, 6), [2 * r, -h]]; },
+  inverted: h => { const r = h * .4; return [[0, 0], [0, -h * .1], ...arc(-r, -h * .1, r, 0, -90, 6), ...arc(-r, -h * .1 - 2 * r, r, 90, 180, 6), [-2 * r, -h]]; }, coveogee: h => { const r = h * .24, s = h * .14; return [[0, 0], [0, -s], ...arc(r, -s, r, 180, 270, 5), [r + s, -s - r], [r + s, -2 * s - r], ...arc(2 * r + s, -2 * s - r, r, 180, 270, 5), [2 * r + s + r * .4, -h]]; },
+  pencil: h => { const r = h / 6, o = [[0, 0]]; for (let i = 0; i < 3; i++) o.push(...arc(i * r * 1.3, -r - 2 * r * i, r, 90, -60, 6)); o.push([r * 3.4, -h]); return o; }, chiseled: h => [[0, 0], [.1, -h * .1], [.05, -h * .2], [.2, -h * .3], [.12, -h * .45], [.22, -h * .58], [.1, -h * .72], [.2, -h * .85], [.12, -h]]
+};
+/* The outline of an edge on a top h thick, from the flat top at [0, 0] down to the underside, as [out, up], and how deep it cuts in. */
+RB.edgeShape = (key, h) => {
+  const L = (RB.EDGES[key] || RB.EDGES.mitered)[1], k = h / L.length, P = []; let x = 0;
+  L.forEach(([shape, past], i) => { const q = LAYER[shape](k), y = -k * i; if (i) { const e = P[P.length - 1]; x = past ? e[0] : e[0] - (['eased'].includes(shape) ? .09 : 0); if (!past && shape === 'eased') { P.push([e[0], y - .02], [e[0], y - k]); return; } } for (const [a, b] of q) { const e = P[P.length - 1]; if (!e || Math.hypot(e[0] - x - a, e[1] - y - b) > .004) P.push([x + a, y + b]); } });
+  const low = Math.min(...P.map(q => q[0]), 0), w = Math.max(...P.map(q => q[0])); return { pts: P.map(([a, b]) => [a - low, b]), w: w - low };
+};
+
+// ---------- pieces and joints
+/* Places for the joints of a run from s to e that is longer than a slab: n - 1 cuts, each piece at most U long, none in a stretch that is
+   off limits. Gives several good choices, best first. */
+function cuts(s, e, U, off) {
+  const L = e - s; if (L <= U + .01) return [[]]; const free = x => x - s >= 12 && e - x >= 12 && !off.some(([a, b]) => x > a && x < b), out = [];
+  for (let n = Math.ceil(L / U); n <= 6 && !out.length; n++) {
+    const walk = (at, left, got) => {                        // left: pieces still to cut from here
+      if (left === 1) { if (e - at <= U + .01) out.push(got); return; } if (out.length > 400) return; const lo = Math.max(at + 12, e - U * (left - 1)), hi = Math.min(at + U, e - 12), can = []; for (let x = Math.ceil(lo); x <= hi; x += left > 2 ? 6 : 2) if (free(x)) can.push(x); if (free(hi) && !can.includes(hi) && hi >= lo) can.push(hi); for (const x of can) walk(x, left - 1, [...got, x]);
+    }; walk(s, n, []);
+  }
+  if (!out.length) return null; const score = c => { let m = 1e9, p = s; for (const x of [...c, e]) { m = Math.min(m, x - p); p = x; } return m; };   // the shortest piece
+  out.sort((a, b) => score(b) - score(a)); const pick = [out[0]], far = c => pick.every(q => q.some((x, i) => Math.abs(x - c[i]) > 8)); for (const c of [...out.sort((a, b) => a[0] - b[0]).slice(0, 1), out[out.length - 1], ...out]) { if (pick.length > 4) break; if (far(c)) pick.push(c); } return pick;
+}
+/* Lay the pieces out on slabs, straight cuts only. turn: pieces may be turned, which breaks the direction of the veins. */
+function layOut(pieces, U, V, turn, mates) {
+  const orders = [(a, b) => b.w * b.h - a.w * a.h, (a, b) => b.w - a.w, (a, b) => b.h - a.h, (a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h)]; let best = null;
+  const run = list => { for (const mode of [0, 1]) {
+    const S = []; for (const p of list) {
+      let hit = null; const look = (sl, si) => sl.free.forEach((f, fi) => { for (const t of [0, 1]) { if (t && !turn && !(p.w > U || p.h > V)) continue; const w = t ? p.h : p.w, h = t ? p.w : p.h; if (w > f[2] - SAW + .01 || h > f[3] - SAW + .01) continue; const c = si * 1e4 + Math.min(f[2] - w, f[3] - h) - (mates.some(m => m.includes(p) && m.some(q => q !== p && sl.items.some(i => i.p === q))) ? 1e4 : 0); if (!hit || c < hit.c) hit = { c, sl, fi, w, h, t }; } });
+      S.forEach(look); if (!hit) { const sl = { items: [], free: [[0, 0, U + SAW, V + SAW]] }; look(sl, S.length); if (!hit) return; S.push(sl); }
+      const { sl, fi, t } = hit, f = sl.free.splice(fi, 1)[0], w = hit.w + SAW, h = hit.h + SAW, r = f[2] - w, d = f[3] - h; sl.items.push({ p, x: f[0], y: f[1], w: hit.w, h: hit.h, t });
+      const cut = mode ? r > d : r * f[3] > d * f[2]; const A = cut ? [f[0] + w, f[1], r, f[3]] : [f[0] + w, f[1], r, h], B = cut ? [f[0], f[1] + h, w, d] : [f[0], f[1] + h, f[2], d]; for (const q of [A, B]) if (q[2] > 1.5 && q[3] > 1.5) sl.free.push(q);
+    }
+    const split = mates.filter(m => !S.some(s => m.every(p => s.items.some(i => i.p === p)))).length, last = S.length ? S[S.length - 1].items.reduce((q, i) => q + i.w * i.h, 0) : 0, c = S.length * 1e6 + split * 1e5 + last; if (!best || c < best.c) best = { c, slabs: S, split };
+  } };
+  for (const o of orders) run([...pieces].sort(o)); let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 24; i++) run([...pieces].sort((a, b) => b.w * b.h * (.6 + rnd() * .8) - a.w * a.h * (.6 + rnd() * .8))); return best;
+}
+const WALL = { A: 'main wall', B: 'left wall', C: 'right wall' };
+/* The whole takeoff, or null when the room has no stone. */
+RB.stone = plan => {
+  if (plan.stone !== undefined) return plan.stone; const S = plan.spec, R = plan.room, g = R.group; if (!['kitchen', 'bath'].includes(g) || plan.errors.length) return plan.stone = null;
+  const two = RB.EDGES[S.edge][1].length > 1, strip = two ? STRIP : 0, own = S.own, listed = own && RB.findSlab(own.name), size = look => own && look === S.counter.look ? own.l && own.w ? [own.l, own.w] : listed ? listed.size : PLAIN : RB.SLABS[look] || PLAIN;
+  const near = c => { const q = RB.STONES.find(e => e[1].toLowerCase() === String(c).toLowerCase()); return q ? q[0] : ''; }, sideLook = S.splash.color.toLowerCase() === S.counter.color.toLowerCase() ? S.counter.look : near(S.splash.color) || 'Backsplash stone', itop = S.islandTop ? S.islandTop.look : S.counter.look;
+  const parts = [], joints = [], notes = [], usable = look => { const [l, w] = size(look); return [l - 2 * EDGE, w - 2 * EDGE]; };
+  // a straight run, which may need joints: name, look, start, end, depth, off-limit stretches, what lies under it, wall, minimum distance from a mitered corner
+  const runs = []; const over = (its, x) => { const c = its.find(q => q.kind === 'cab' && !q.y && q.h < 36 && x > q.x && x < q.x + q.w); return c ? c.name.toLowerCase() : 'cabinets'; };
+  const offs = its => its.flatMap(c => c.kind === 'sink' ? (([x, , w]) => [[x - 3, x + w + 3]])(RB.sinkHole(c)) : c.kind === 'basin' ? (([x, , w]) => [[x - 3, x + w + 3]])(RB.sinkHole(c)) : ['cooktop', 'range', 'rangetop'].includes(c.kind) ? [[c.x - 3, c.x + c.w + 3]] : c.kind === 'dw' ? [[c.x - 1, c.x + 25]] : []);
+  if (g === 'kitchen') {
+    const legs = RB.topLegs(plan), mt = S.corner === 'miter';
+    for (const name of ['A', 'B', 'C']) { const its = plan.walls[name] || [], L = R[name];
+      for (const [a, b] of RB.topRuns(plan, name).runs) {
+        let s = a, e = b; const off = offs(its), leg = name === 'B' ? legs.l && legs.l[0] && legs.l[0][0] === a : name === 'C' && legs.r && legs.r[0] && legs.r[0][0] === a; let l = 0, r = 0;
+        if (name === 'A') { l = legs.l && a < .3; r = legs.r && b > L - .3; if (l) off.push([-1, D + 6]); if (r) off.push([L - D - 6, L + 1]); }
+        if (leg && name === 'B') { e = mt ? L : L - D; off.push([L - D - 6, L + 1]); } if (leg && name === 'C') { s = mt ? 0 : D; off.push([-1, D + 6]); }
+        runs.push({ id: name, wall: name, look: S.counter.look, s, e, d: D, off, its, name: `${WALL[name]} top`, l, r, leg });
+        // only the corner cabinet stands on that side: a short return
+        for (const [on, k, side] of [[l, 'l', 'B'], [r, 'r', 'C']]) if (on && !legs[k][0]) runs.push({ id: side, wall: side, look: S.counter.look, s: 0, e: mt ? 36 : 36 - D, d: D, off: [], its: [], name: `${WALL[side]} return`, leg: 1, stub: 1 });
+      } }
+    const Lr = legs.l, Rr = legs.r, aRuns = RB.topRuns(plan, 'A').runs, end = aRuns[aRuns.length - 1];
+    if (Lr && aRuns[0] && aRuns[0][0] < .3) joints.push({ kind: S.corner, wall: 'A', from: mt ? [0, 0] : [0, D], to: [D, D], text: `${mt ? 'Miter' : 'Butt'} joint at the left corner, over the corner cabinet` });
+    if (Rr && end && end[1] > R.A - .3) joints.push({ kind: S.corner, wall: 'A', from: mt ? [R.A, 0] : [R.A, D], to: [R.A - D, D], text: `${mt ? 'Miter' : 'Butt'} joint at the right corner, over the corner cabinet` });
+    const I = plan.island; if (I) {
+      const wf = I.ends === 'waterfall', out = wf || I.ends === 'shelves' ? 1.5 : 2.5, W = I.used + 2 * out, H = I.d + 1.5 + I.overhang, X0 = I.x - out, off = offs(I.items).map(([a, b]) => [I.x + I.used - b, I.x + I.used - a]), its = I.items.map(c => ({ ...c, x: I.x + I.used - c.x - (c.w || 0) }));
+      runs.push({ id: 'I', wall: 'I', look: itop, s: X0, e: X0 + W, d: H, off, its, name: 'island top', isl: 1, wf }); if (wf) for (const k of ['left', 'right']) parts.push({ look: itop, w: 36, h: H, name: `Island waterfall, ${k} end`, fall: 1 });
+      if (wf) joints.push({ kind: 'miter', wall: 'I', fall: 1, text: 'Miter joints where the island top turns down at both ends, so the veins run down to the floor' });
+      if (I.legs === 'none' && I.overhang > 12) { const n = W < 36 ? 1 : Math.max(2, Math.ceil((W - 12) / 24) + 1); plan.brackets = { n, over: I.overhang }; }
+    }
+  } else if (plan.top) { const t = plan.top; runs.push({ id: 'A', wall: 'A', look: S.counter.look, s: t.x - .4, e: t.x + t.w + .4, d: 22, off: offs(plan.walls.A), its: plan.walls.A, name: 'vanity top' }); }
+  // slab backsplash
+  if (S.splash.kind === 'slab') {
+    const [U, V] = usable(sideLook), put = (w, h, name) => { const n = Math.ceil((w - .01) / U), m = Math.ceil((h - .01) / V); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) parts.push({ look: sideLook, w: w / n, h: h / m, name, side: 1 }); if (n > 1) notes.push(`The backsplash on the ${name.replace('Backsplash, ', '')} is longer than a slab, so it has ${n > 2 ? n - 1 + ' joints' : 'a joint'}.`); };
+    if (g === 'bath') { const t = plan.top; if (t) parts.push({ look: S.counter.look, w: t.w, h: 4, name: 'Backsplash, vanity', side: 1 }); } else for (const k of Object.keys(plan.walls)) for (const [a, b, y0, y1] of RB.splashOn(plan, k)) put(b - a, y1 - y0, `Backsplash, ${WALL[k]}`);
+  }
+  // each run's choices of joints
+  const opts = runs.map(r => { const [U, V] = usable(r.look), extra = r.isl && !r.wf ? 2 * strip : 0, c = cuts(r.s, r.e, U - extra, r.off); r.V = V; r.U = U; if (c) return c; notes.push(`The ${r.name} is longer than a slab, and there is no good place for a joint. The stone shop should look at it.`); const n = Math.ceil((r.e - r.s) / U); return [Array.from({ length: n - 1 }, (_, i) => r.s + (r.e - r.s) * (i + 1) / n)]; });
+  const build = pick => {
+    const all = [...parts], mates = []; const ends = {};
+    runs.forEach((r, i) => {
+      const at = [r.s, ...pick[i], r.e], mine = [], edge = strip * (r.isl ? 2 : 1); let h = r.d + edge, loose = 0, rows = 1; if (h > r.V) { h = r.d; loose = edge; } if (h > r.V) rows = 2;
+      for (let k = 0; k + 1 < at.length; k++) { const w = at[k + 1] - at[k] + (r.isl && !r.wf && !loose ? strip * ((k === 0) + (k + 2 === at.length)) : 0), nm = r.name[0].toUpperCase() + r.name.slice(1) + (at.length > 2 ? `, piece ${k + 1}` : ''); for (let q = 0; q < rows; q++) { const p = { look: r.look, w, h: h / rows, name: rows > 1 ? `${nm}, ${q ? 'seating' : 'working'} side` : nm, run: r.id }; all.push(p); mine.push(p); } if (loose) for (let q = 0; q < (r.isl ? 2 : 1); q++) all.push({ look: r.look, w: at[k + 1] - at[k], h: STRIP, name: 'Edge strip', strip: 1 }); }
+      if (r.id === 'A') { if (r.l) ends.B = mine[0]; if (r.r) ends.C = mine[mine.length - 1]; } if (r.leg) r.near = r.id === 'B' && !r.stub ? mine[mine.length - 1] : mine[0]; if (r.wf) for (const p of parts.filter(q => q.fall)) mates.push([p, p.name.includes('left') ? mine[0] : mine[mine.length - 1]]);
+    });
+    for (const r of runs) if (r.leg && ends[r.id]) mates.push([ends[r.id], r.near]); return { all, mates };
+  };
+  const looks = [...new Set([...runs.map(r => r.look), ...parts.map(p => p.look)])]; let best = null, tries = 0; const go = (i, pick) => {
+    if (i < runs.length) { for (const c of opts[i]) go(i + 1, [...pick, c]); return; } if (tries++ > 40) return; const { all, mates } = build(pick), groups = []; let c = 0;
+    for (const look of looks) { const [U, V] = usable(look), l = all.filter(p => p.look === look), st = RB.STONES.find(q => q[0] === look), vein = own && look === S.counter.look ? true : !!(st && st[2]), r = l.length ? layOut(l, U, V, !vein, vein ? mates.filter(m => l.includes(m[0])) : []) : null; if (l.length && !r) return; if (r) { groups.push({ look, l, r, vein }); c += r.c; } }
+    c += pick.flat().length * 10; if (!best || c < best.c - 1) best = { c, groups, pick };
+  }; go(0, []); if (!best) { notes.push('One piece is larger than a slab, so the stone shop has to plan this one.'); return plan.stone = { groups: [], joints, notes, area: 0, slabs: 0 }; }
+  runs.forEach((r, i) => best.pick[i].forEach(x => { const on = r.isl ? r.its : r.its; joints.push({ kind: 'straight', wall: r.wall, from: [x, r.isl ? plan.island.z - 1.5 : 0], to: [x, r.isl ? plan.island.z - 1.5 + r.d : r.d], text: `Straight joint in the ${r.name}, ${Math.floor(Math.round(x - (r.isl ? r.s : 0)) / 12)}' ${Math.round(x - (r.isl ? r.s : 0)) % 12}" from its left end, over the ${over(on, x)}` }); }));
+  for (const r of runs) if (r.isl && r.d > r.V) { const z = plan.island.z - 1.5 + r.d / 2; joints.push({ kind: 'straight', wall: 'I', from: [r.s, z], to: [r.e, z], text: 'Straight joint along the length of the island, because it is deeper than a slab' }); }
+  const groups = best.groups.map(({ look, l, r, vein }) => { const mine = own && look === S.counter.look, [a, b] = size(look), area = l.reduce((s, p) => s + p.w * p.h, 0) / 144; l.filter(p => !p.strip).forEach((p, i) => { p.tag = String.fromCharCode(65 + i % 26); });
+    return { look: mine ? own.name || 'Your stone' : look, own: mine ? 1 : 0, l: a, w: b, how: mine ? own.l && own.w ? 'given' : listed ? listed.how : 'guess' : RB.SLABS[look] && !['Verde Fantastico quartzite', 'Calacatta Gold quartz', 'Pure white quartz'].includes(look) ? 'name' : 'kind', natural: mine ? !/quartz\b|porcelain|cambria|caesarstone|silestone/i.test(own.name || '') : natural(look), vein, area, n: r.slabs.length, split: r.split, slabs: r.slabs, pieces: l, used: area / (a * b / 144 * r.slabs.length) }; });
+  return plan.stone = { groups, joints, notes, brackets: plan.brackets || null, area: groups.reduce((s, q) => s + q.area, 0), slabs: groups.reduce((s, q) => s + q.n, 0) };
+};
+RB.natural = natural;
+
+// ---------- the takeoff in words
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, sq = v => `${Math.round(v * 10) / 10} sq ft`;
+// where a slab size comes from
+RB.slabNote = q => q.how === 'given' ? 'the size you entered' : q.how === 'name' ? (q.natural ? 'a typical size for this stone' : 'the size this stone is listed in') : q.how === 'maker' ? 'the usual size from this maker' : q.how === 'guess' ? 'a typical slab size, because we have none for this stone' : 'a typical size for this kind of stone';
+RB.stoneLines = plan => {
+  const t = RB.stone(plan), S = plan.spec; if (!t || !t.groups.length) return t && t.notes.length ? t.notes : [];
+  return [...t.groups.map(q => `${q.look}: ${plural(q.n, 'slab')}, ${q.l}" x ${q.w}" (${RB.slabNote(q)}). ${sq(q.area)} of pieces, ${Math.round(q.used * 100)}% of the stone used.`), `Edge profile: ${RB.EDGES[S.edge][0]}`,
+    ...t.joints.map(j => j.text), ...(t.brackets ? [`Countertop brackets: ${t.brackets.n}, for the ${t.brackets.over}" overhang, no more than 24" apart`] : []), ...(t.groups.some(q => q.vein && q.split) ? ['The two sides of a miter land on different slabs, so ask for slabs cut next to each other from the same block to carry the veins.'] : []), ...t.notes];
+};
+}
