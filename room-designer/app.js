@@ -16,15 +16,27 @@ function showSizes() {
   $('sizeLimit').textContent = limit; $('sizeLimit').hidden = !limit;
   const r = RB.cleanRoom({ ...st.room, group: st.group }), k = st.group === 'kitchen';
   $('fA').value = feet(r.A); $('fLeft').value = feet(r.B); $('fRight').value = feet(r.C); $('fC').value = feet(r.ceiling); $('fShape').value = r.shape;
-  $('lShape').hidden = $('lWin').hidden = !k; $('lLeft').hidden = !k || !['L-left', 'U'].includes(r.shape); $('lRight').hidden = !k || !['L-right', 'U'].includes(r.shape); $('fWin').checked = !!r.window; $('lWinC').hidden = !r.window; if (r.window) $('fWinC').value = feet(r.window.center);
+  $('lShape').hidden = !k; $('lLeft').hidden = !k || !['L-left', 'U'].includes(r.shape); $('lRight').hidden = !k || !['L-right', 'U'].includes(r.shape);
+  showWins(r);
   $('rooms').replaceChildren(...Object.entries(RB.GROUPS).map(([g, n]) => { const b = el('button', { className: 'pick', textContent: n, onclick: () => setGroup(g) }); b.setAttribute('aria-pressed', g === st.group); return b; }));
 }
 let limit = '';
-function sizeChanged(key, v) { limit = ['left', 'right'].includes(key) && (v < RB.SIDEMIN || v > 300) ? `The ${key} wall can be ${feet(RB.SIDEMIN)} to ${feet(300)} long here, so ${feet(v < RB.SIDEMIN ? RB.SIDEMIN : 300)} is used.` : ''; st.room[key] = v; st.touched[key] = 1; if (key === 'shape' && v !== 'one' && !st.touched.side) st.room.side = st.room.side || 132; showSizes(); redraw(); save(); }
+function sizeChanged(key, v, why) { limit = why || (['left', 'right'].includes(key) && (v < RB.SIDEMIN || v > 300) ? `The ${key} wall can be ${feet(RB.SIDEMIN)} to ${feet(300)} long here, so ${feet(v < RB.SIDEMIN ? RB.SIDEMIN : 300)} is used.` : ''); st.room[key] = v; st.touched[key] = 1; if (key === 'shape' && v !== 'one' && !st.touched.side) st.room.side = st.room.side || 132; showSizes(); redraw(); save(); }
 for (const id in F) $(id).onchange = e => { const n = inches(e.target.value); if (n > 0) sizeChanged(F[id], n); else showSizes(); };
 $('fShape').onchange = e => sizeChanged('shape', e.target.value);
-$('fWin').onchange = e => sizeChanged('window', { ...(st.room.window || {}), on: e.target.checked });
-$('fWinC').onchange = e => { const n = inches(e.target.value); if (n > 0) sizeChanged('window', { ...st.room.window, on: true, center: n }); else showSizes(); };
+// one window on each wall: on or off, where it is, and its size
+const WIN = { w: 'Width', h: 'Height', y: 'Floor to bottom of window' };
+function showWins(r) {
+  const at = document.activeElement && document.activeElement.id;
+  $('wins').replaceChildren(...Object.entries(RB.WINKEYS).filter(([k]) => k !== 'A' || st.group === 'kitchen').map(([k, key]) => { const w = r.wins[k], id = 'fW' + k, field = (q, t) => el('label', {}, t, el('input', { type: 'text', id: id + q, value: q === 'from' ? feet(w[q]) : `${Math.round(w[q])}"`, autocomplete: 'off', onchange: e => { const n = inches(e.target.value.trim().replace(q === 'from' ? /$^/ : /^(\d+(?:\.\d+)?)$/, '$1"')); if (n > 0) winChanged(k, q, n); else showSizes(); } }));
+    return el('div', { className: 'win' }, el('label', { className: 'in' }, el('input', { type: 'checkbox', id, checked: !!w, onchange: e => sizeChanged(key, { ...(w || st.room[key] || {}), on: e.target.checked }) }), `Window on the ${RB.WALLNAMES[k]}`), w && el('div', { className: 'sizes' }, field('from', k === 'A' ? 'Left corner to window center' : 'Main wall to window center'), ...Object.entries(WIN).map(([q, t]) => field(q, t)))); }));
+  if (at && $(at) && $('wins').contains($(at))) $(at).focus();
+}
+function winChanged(k, q, n) {
+  const key = RB.WINKEYS[k], r = roomNow(), next = { ...r.wins[k], [q]: n }, [a, b] = RB.winLimits(r, k, next)[q], u = Math.min(b, Math.max(a, n)), t = v => q === 'from' ? feet(v) : `${Math.round(v)}"`, W = `the window on the ${RB.WALLNAMES[k]}`;
+  const why = Math.abs(u - n) < .5 ? '' : q === 'from' ? `The center of ${W} can be ${t(a)} to ${t(b)} from the corner at this width, so ${t(u)} is used.` : q === 'y' ? `The bottom of ${W} can be ${t(a)} to ${t(b)} above the floor at this height${a === 40 ? ', to stay above the counter' : ''}, so ${t(u)} is used.` : `${W[0].toUpperCase() + W.slice(1)} can be ${t(a)} to ${t(b)} ${q === 'w' ? 'wide' : 'tall'} here, so ${t(u)} is used.`;
+  sizeChanged(key, { ...next, [q]: u }, why);
+}
 function setGroup(g) { if (g === st.group) return; if (ctl) ctl.abort(); const c = st.room.ceiling, t = st.touched.ceiling; const { mode, quiz } = st; st = fresh(g); pickd = null; why = ''; cur = null; if (ed) ed.reset(); st.mode = mode; for (const q of ['color', 'style', 'metal']) if (quiz[q]) st.quiz[q] = quiz[q]; if (t) { st.room.ceiling = c; st.touched.ceiling = 1; } showAll(); redraw(); save(); }
 
 // ---------- photos
@@ -89,7 +101,7 @@ async function ask(label, fn) {
 }
 let ready; // settles once we know whether Claude can be used here
 const json = async (p, o) => { await ready; if (!sample) throw { code: 'not_granted', message: 'no sample' }; return sample.json(p, { cache: false, ...o }); };
-function takeRoom(r) { if (!r || typeof r !== 'object') return; let est = 0; for (const k of ['A', 'ceiling', 'left', 'right', 'shape', 'window', 'wallColor', 'floorKind', 'floorColor']) if (r[k] != null && r[k] !== '' && !st.touched[k] && !(st.touched.side && ['left', 'right'].includes(k))) { st.room[k] = r[k]; if (k === 'A') est = 1; } if (est) st.est = 1; showSizes(); showChat(); }
+function takeRoom(r) { if (!r || typeof r !== 'object') return; let est = 0; for (const k of ['A', 'ceiling', 'left', 'right', 'shape', ...Object.values(RB.WINKEYS), 'wallColor', 'floorKind', 'floorColor']) if (r[k] != null && r[k] !== '' && !st.touched[k] && !(st.touched.side && ['left', 'right'].includes(k))) { st.room[k] = r[k]; if (k === 'A') est = 1; } if (est) st.est = 1; showSizes(); showChat(); }
 async function look(signal) {                               // read new photos once
   await ready;
   if (picKey() === st.seen || !(pics.S.length + pics.I.length)) return null;
@@ -164,7 +176,7 @@ function moved(key, r) {
   const n = planOf(st.designs[st.sel].spec); pickd = n.spots[key] ? RB.partOf(n, key) : null; redraw(true);
 }
 function step(from, to) { const d = st.designs[st.sel]; if (!d || !d[from] || !d[from].length) return; why = ''; d[to] = [...(d[to] || []), d.spec]; d.spec = d[from].pop(); redraw(true); save(); }
-function pick(part) { if (part && part === pickd) part = null; pickd = part; if (view) view.mark(part); if (part) { if (part.startsWith('cab:') || RB.spotOf(cur, part)) why = ''; setTab('edit', part); if (view && RB.spotOf(cur, part)) hint(RB.spotOf(cur, part) === 'sink' ? 'Drag it along the wall, to another wall, or onto the island.' : 'Drag it along the wall, or to another wall, to move it.'); } else showEdit(); }
+function pick(part) { if (part && part.startsWith('window')) { if (view) view.mark(null); pickd = null; setTab('setup'); const w = $('fW' + Object.keys(RB.WINKEYS).find(k => RB.WINKEYS[k] === part) + 'from'); if (w) { w.closest('.win').scrollIntoView({ block: 'center' }); w.focus({ preventScroll: true }); } return; } if (part && part === pickd) part = null; pickd = part; if (view) view.mark(part); if (part) { if (part.startsWith('cab:') || RB.spotOf(cur, part)) why = ''; setTab('edit', part); if (view && RB.spotOf(cur, part)) hint(RB.spotOf(cur, part) === 'sink' ? 'Drag it along the wall, to another wall, or onto the island.' : 'Drag it along the wall, or to another wall, to move it.'); } else showEdit(); }
 
 function showCards() {
   $('cards').hidden = !st.designs.length; $('cards').replaceChildren(...st.designs.map((d, i) => { const b = el('button', { onclick: () => { if (st.sel === i) return; st.sel = i; pickd = null; why = ''; showChat(); redraw(); save(); } }, d.pic ? el('img', { src: d.pic, alt: '' }) : el('i'), el('span', { textContent: `${i + 1}. ${d.spec.name}` })); b.setAttribute('aria-pressed', i === st.sel); return b; }));
@@ -180,7 +192,7 @@ function others(p) { const s = p.spec, g = p.room.group, near = (l, h) => { cons
   return [['kitchen', 'bath'].includes(g) && ['Countertop', s.counter.look], ['kitchen', 'bath'].includes(g) && ['Backsplash', s.splash.kind === 'none' ? 'Painted wall' : `${s.splash.kind === 'tile' ? 'Tile' : 'Slab'}, ${near(s.splash.kind === 'tile' ? RB.TILES : RB.STONES, s.splash.color)}`], p.island && s.islandTop && ['Island countertop', s.islandTop.look], g === 'kitchen' && !p.otr && ['Hood', RB.HOODS[s.hood][0]], g === 'kitchen' && ['Appliances', appliances(p)], g === 'kitchen' && lit(s) && ['LED lights', lit(s)], g === 'kitchen' && ['Sink', `${s.sink === 'farmhouse' ? 'Farmhouse' : 'Undermount'}${p.island && p.island.sink ? ', in the island' : ''}`], g === 'bath' && ['Sinks', `${p.sinks || s.sinks}, ${s.basin === 'rect' ? 'rectangle' : 'oval'} undermount`], g === 'media' && s.layout !== 'floating' && ['Feature wall', RB.SURROUND[s.surround.kind][0] + (s.surround.kind === 'paint' ? '' : ', ' + near(RB.SURROUND[s.surround.kind][1], s.surround.color))], p.fire > 0 && ['Fireplace', `${p.fire}" linear`], F && ['Floor', `${F[0]}, ${near(F[1], p.room.floorColor)}`], s.wallColor && ['Walls', near(RB.WALLS, s.wallColor)]].filter(Boolean); }
 const levelOf = p => { const f = [p.spec.finish, p.spec.accent, ...Object.values(p.walls).flat().map(c => c.own).filter(Boolean)]; return f.every(q => !q.glaze && (q.kind === 'paint' || q.kind !== 'panel' && ['Alder', 'Maple', 'Oak'].includes(q.wood))) ? 'Level: Mesa' : 'Level: to be confirmed by the shop'; };
 function sheet(plan, lead) {
-  const s = plan.spec, r = plan.room, L = [...(lead ? [] : [`Saguaro room designer: ${RB.GROUPS[r.group]}, "${s.name}"`, '', 'Name and company:', 'Phone and email:', 'Job address:', 'Date needed:', '']), `Main wall: ${feet(r.A)}. ${plan.walls.B ? `Left wall: ${feet(r.B)}. ` : ''}${plan.walls.C ? `Right wall: ${feet(r.C)}. ` : ''}Ceiling: ${feet(r.ceiling)}. (Please confirm on site.)`, levelOf(plan)];
+  const s = plan.spec, r = plan.room, L = [...(lead ? [] : [`Saguaro room designer: ${RB.GROUPS[r.group]}, "${s.name}"`, '', 'Name and company:', 'Phone and email:', 'Job address:', 'Date needed:', '']), `Main wall: ${feet(r.A)}. ${plan.walls.B ? `Left wall: ${feet(r.B)}. ` : ''}${plan.walls.C ? `Right wall: ${feet(r.C)}. ` : ''}Ceiling: ${feet(r.ceiling)}. (Please confirm on site.)`, ...Object.entries(r.wins).filter(q => q[1]).map(([k, w]) => `Window on the ${RB.WALLNAMES[k]}: ${Math.round(w.w)}" wide, ${Math.round(w.h)}" tall, ${Math.round(w.y)}" above the floor, center ${feet(w.from)} from the ${k === 'A' ? 'left end' : 'main wall'}.`), levelOf(plan)];
   finishes(s).forEach(([a, b]) => L.push(`${a}: ${b}`)); L.push('', 'Qty  Code  Item  (catalog page)'); plan.parts.forEach(p => L.push(`${p.qty}  ${p.code}  ${p.name}${MOD(p.code)}  (${p.page ? 'p. ' + p.page : 'by quote'})${p.note ? `\n      Note: ${p.note}` : ''}`)); L.push('', 'Also chosen, not from Saguaro:'); others(plan).forEach(([a, b]) => L.push(`${a}: ${b}`)); if (s.idea && !lead) L.push('', s.idea); return L.join('\n');
 }
 function showDetail(plan) {

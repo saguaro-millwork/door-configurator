@@ -194,7 +194,7 @@ RB.FRIDGES = {
   col48: ['Two 24" columns', 48, 84, 1, [24, 24], 'bi42'], col60: ['Two 30" columns', 60, 84, 1, [30, 30], 'col48'], col66: ['36" refrigerator and 30" freezer columns', 66, 84, 1, [36, 30], 'col60']
 };
 RB.OVENS = { none: 'None', single: 'One wall oven', combo: 'Oven and microwave', double: 'Two wall ovens' };
-RB.MICROS = { none: 'None', otr: 'Over the range', base: 'In a base cabinet', drawer: 'Drawer in a base cabinet', island: 'Drawer in the island', wall: 'In a wall cabinet', tall: 'In a tall cabinet' };
+RB.MICROS = { none: 'None', otr: 'Over the range (30" range only)', base: 'In a base cabinet', drawer: 'Drawer in a base cabinet', island: 'Drawer in the island', wall: 'In a wall cabinet', tall: 'In a tall cabinet' };
 RB.fridgeName = f => /^Two/.test(f[0]) ? f[0].replace('columns', 'refrigerator and freezer columns') : /columns/.test(f[0]) ? f[0] : f[0] + ' refrigerator';
 
 // ---------- island
@@ -226,12 +226,16 @@ RB.MOVES = { range: 'range', fridge: 'refrigerator', oven: 'wall oven cabinet', 
 RB.WALLNAMES = { A: 'main wall', B: 'left wall', C: 'right wall', I: 'island' };
 const keyed = runs => { let n = 0; for (const a of Object.values(runs)) for (const i of a) if (i) i.key = i.role === 'dw' ? n++ ? 'dw2' : 'dw' : i.role === 'tall' ? i.k || 'pantry' : ['range', 'fridge', 'sink'].includes(i.role) ? i.role : ''; return runs; };
 const upTall = i => i.role === 'fridge' || i.role === 'tall', needsLeg = i => i.role === 'tall', isEnd = i => ['corner', 'skip', 'end'].includes(i.role), mid = i => i.x + i.w / 2, HARD = 1e5;
-const meetsWin = (win, wall, x, w) => win && wall === 'A' && x < win.center + win.w / 2 + 3 && x + w > win.center - win.w / 2 - 3;
-function arrange(room, mk, spots, win, only) {
+// wins: the window on each wall, { A, B, C }
+const meetsWin = (wins, wall, x, w) => { const q = wins && wins[wall]; return !!q && x < q.center + q.w / 2 + 3 && x + w > q.center - q.w / 2 - 3; };
+const clashes = (wins, wall, it) => it ? it.filter(i => (i.role === 'range' || upTall(i)) && meetsWin(wins, wall, i.x, i.w)).length : 0;
+function arrange(room, mk, spots, wins, only) {
   const base = keyed(mk()), walls = Object.keys(base); for (const w of walls) base[w] = place(room[w], base[w]);
   // slide the sink under the window where the run allows it
-  if (win && base.A) { const it = base.A, k = it.findIndex(i => i.role === 'sink'), a = k >= 0 && it.slice(0, k).reverse().find(i => i.flex), b = k >= 0 && it.slice(k).find(i => i.flex);
-    if (a && b) { const want = clamp(f3(win.center - mid(it[k]) + 1.5), -(a.w - (a.min || 0)), b.w - (b.min || 0)); a.w += want; b.w -= want; let x = it[0].x; for (const i of it) { i.x = x; x += i.w; } } }
+  for (const wall of walls) { const win = wins[wall], it = base[wall]; if (!win || !it) continue; const k = it.findIndex(i => i.role === 'sink'), a = k >= 0 && it.slice(0, k).reverse().find(i => i.flex), b = k >= 0 && it.slice(k).find(i => i.flex);
+    if (a && b) { const want = clamp(f3(win.center - mid(it[k]) + 1.5), -(a.w - (a.min || 0)), b.w - (b.min || 0)); a.w += want; b.w -= want; let x = it[0].x; for (const i of it) { i.x = x; x += i.w; } }
+    if (clashes(wins, wall, it)) base[wall] = clearWin(room[wall], wall, it, wins);
+  }
   const out = { put: base, lost: [] }, was = {}; if (walls.some(w => !base[w])) return out;
   for (const w of walls) for (const i of base[w]) if (i.key) was[i.key] = { wall: w, x: mid(i), i };
   const solve = (keys, more) => {
@@ -242,9 +246,9 @@ function arrange(room, mk, spots, win, only) {
     const put = { ...base };
     for (const w of hit) {
       const all = runs[w].filter(i => i && !i.flex && i.role !== 'leg'), B = [], add = [];
-      for (const i of all) { if (isEnd(i)) continue; const q = was[i.key]; if (q) { i.w = q.i.w; if (q.i.id) i.id = q.i.id; } else if (!more) continue; if (i.want === undefined && q) { const mw = i.role === 'sink' && win && w === 'A'; i.want = mw ? win.center : q.x; i.pull = mw ? 8 : 1; B.push(i); } else { if (i.want === undefined) { i.want = room[w] / 2; i.pull = .1; } add.push(i); } }
+      for (const i of all) { if (isEnd(i)) continue; const q = was[i.key]; if (q) { i.w = q.i.w; if (q.i.id) i.id = q.i.id; } else if (!more) continue; if (i.want === undefined && q) { const mw = i.role === 'sink' && wins[w]; i.want = mw ? wins[w].center : q.x; i.pull = mw ? 8 : 1; B.push(i); } else { if (i.want === undefined) { i.want = room[w] / 2; i.pull = .1; } add.push(i); } }
       B.sort((p, q) => was[p.key].x - was[q.key].x); add.sort((p, q) => q.pull - p.pull);
-      const r = line(room[w], w, all.filter(isEnd), B, add, win, base[w]); if (!r.it) return { why: { ...r.why, wall: w } }; put[w] = r.it;
+      const r = line(room[w], w, all.filter(isEnd), B, add, wins, base[w]); if (!r.it) return { why: { ...r.why, wall: w } }; put[w] = r.it;
     }
     return { put };
   };
@@ -254,8 +258,14 @@ function arrange(room, mk, spots, win, only) {
   for (const k of ks) { const r = both([...keep, k]); if (r.put) { keep.push(k); out.put = r.put; } else out.lost.push({ key: k, ...r.why }); }
   return out;
 }
+// The usual layout put the range or a tall cabinet in front of a window: move it along the wall, or past its neighbors, when that clears the glass.
+function clearWin(L, wall, it, wins) {
+  const all = it.filter(i => i && !i.flex && i.role !== 'leg').map(i => ({ ...i, want: i.role === 'sink' && wins[wall] ? wins[wall].center : i.x + i.w / 2, pull: 1 })), ends = all.filter(isEnd), body = all.filter(i => !isEnd(i)); let best = it, n = clashes(wins, wall, it);
+  const go = add => { if (!n) return; const own = l => l.map(i => ({ ...i })), r = line(L, wall, ends, own(body.filter(i => !add.includes(i))), own(add), wins, it); if (!r.it) return; const m = clashes(wins, wall, r.it); if (m < n) { best = r.it; n = m; } };
+  go([]); for (const i of body.filter(i => i.role === 'range' || upTall(i))) go([i]); go(body.filter(upTall)); go(body.filter(i => i.role === 'range' || upTall(i))); return best;
+}
 /* Put blocks along one wall. B keep their order; each of add goes wherever it costs least. Gaps go in 3" steps. */
-function line(L, wall, ends, B, add, win, before) {
+function line(L, wall, ends, B, add, wins, before) {
   const cor = i => i && (i.role === 'corner' || i.role === 'skip'), first = before[0], last = before[before.length - 1], rev = cor(last) && !cor(first), near = rev ? last : first, far = rev ? first : last, E = i => i && isEnd(i) ? { ...ends.find(e => e.role === i.role && (e.corner || '') === (i.corner || '')) || i, w: i.w } : null;
   const s0 = E(near), s1 = E(far), a0 = s0 ? s0.w : 0, a1 = L - (s1 ? s1.w : 0), sum = [...B, ...add].reduce((s, i) => s + i.w, 0), short = sum - (a1 - a0); if (short > 0) return { why: { t: 'full', need: Math.ceil(short) } };
   const X = (p, w) => rev ? L - p - w : p, isR = i => i && i.role === 'range', sinkHere = [...B, ...add].some(i => i.role === 'sink');
@@ -266,7 +276,7 @@ function line(L, wall, ends, B, add, win, before) {
       if (!b) { const leg = p && needsLeg(p) && (cor(s1) || a1 - pos >= 3) ? LEG : 0, rest = a1 - pos - leg; if (rest >= -.01) { const g = f3(rest); best = { c: gapCost(g, p, null), g, leg, slack: rest - g }; } }
       else for (let g = 0; ; g += 3) {
         const l1 = p && needsLeg(p) && (g || !upTall(b)) ? LEG : 0, l2 = needsLeg(b) && (g || (p ? !upTall(p) : cor(s0))) && !(l1 && !g) ? LEG : 0, x = pos + l1 + g + l2; if (x + b.w > a1 + .01) break;
-        let c = gapCost(g, p, b) + b.pull * Math.abs(X(x, b.w) + b.w / 2 - b.want); if ((isR(b) || upTall(b)) && meetsWin(win, wall, X(x, b.w), b.w)) c += b.pull >= 50 ? HARD * 900 : HARD * 100; if (b.role === 'dw') { if (!g && !p && cor(s0)) c += 8; if (sinkHere && b.pull < 50 && !((!g && p && p.role === 'sink') || (O[i + 1] && O[i + 1].role === 'sink'))) c += 25; }
+        let c = gapCost(g, p, b) + b.pull * Math.abs(X(x, b.w) + b.w / 2 - b.want); if ((isR(b) || upTall(b)) && meetsWin(wins, wall, X(x, b.w), b.w)) c += b.pull >= 50 ? HARD * 900 : HARD * 100; if (b.role === 'dw') { if (!g && !p && cor(s0)) c += 8; if (sinkHere && b.pull < 50 && !((!g && p && p.role === 'sink') || (O[i + 1] && O[i + 1].role === 'sink'))) c += 25; }
         const n = go(i + 1, x + b.w); c += n.c; if (c < best.c - 1e-9) best = { c, g, l1, l2, x, n };
       }
       memo.set(k, best); return best;
@@ -276,7 +286,7 @@ function line(L, wall, ends, B, add, win, before) {
   let O = rev ? [...B].reverse() : [...B], R = null; if (!add.length) R = run(O);
   for (const q of add) { let win_ = null; for (let k = 0; k <= O.length; k++) { const o = [...O.slice(0, k), q, ...O.slice(k)], r = run(o); if (!win_ || r.c < win_.r.c - 1e-9) win_ = { o, r }; } O = win_.o; R = win_.r; }
   // no worse than the usual layout, which can already be tight
-  let tight = 0, clash = 0; before.forEach((i, k) => { if (i.role === 'range') for (const s of [-1, 1]) { const q = before[k + s]; if (!(q && q.flex && q.w >= 12)) tight++; } if ((i.role === 'range' || upTall(i)) && meetsWin(win, wall, i.x, i.w)) clash++; });
+  let tight = 0, clash = 0; before.forEach((i, k) => { if (i.role === 'range') for (const s of [-1, 1]) { const q = before[k + s]; if (!(q && q.flex && q.w >= 12)) tight++; } if ((i.role === 'range' || upTall(i)) && meetsWin(wins, wall, i.x, i.w)) clash++; });
   if (!(R.c < HARD * 100 * (clash + 1)) || R.c % (HARD * 100) >= HARD * (tight + 1)) return { why: { t: R.c < Infinity && R.c >= HARD * 100 * (clash + 1) ? 'window' : 'tight' } };
   let out = s0 ? [s0] : [], n = R; const leg = () => ({ role: 'leg', w: LEG }), gap = w => ({ flex: 1, w, near: '' });
   for (const b of O) { if (n.l1) out.push(leg()); if (n.g) out.push(gap(n.g)); if (n.l2) out.push(leg()); out.push(b); n = n.n; }
@@ -288,8 +298,8 @@ function line(L, wall, ends, B, add, win, before) {
 }
 /* Try to put something at a place. Gives { ok, spots, why }: why says what was in the way. */
 const inWords = n => { n = Math.max(1, Math.round(n)); return n < 12 ? `${n}"` : `${Math.floor(n / 12)}' ${n % 12}"`; };
-const blocked = (plan, key, wall, x) => { const r = plan.room, w = (plan.spots[key] || { w: 30 }).w, a = x - w / 2, b = x + w / 2, L = r[wall], tall = ['fridge', 'oven', 'micro', 'pantry'].includes(key), cl = wall === 'C' || wall === 'A' && ['L-left', 'U'].includes(r.shape), cr = wall === 'B' || wall === 'A' && ['L-right', 'U'].includes(r.shape), win = r.window && r.window.wall === 'A' ? r.window : null;
-  return a < -.5 && !cl || b > L + .5 && !cr ? 'The wall ends there.' : cl && a < 35.5 || cr && b > L - 35.5 ? 'The corner cabinet is there.' : (tall || key === 'range') && meetsWin(win, wall, a, w) ? 'The window is there.' : key === 'range' ? 'A range needs at least 12 inches of counter on each side.' : 'What is beside it has no more room to give.'; };
+const blocked = (plan, key, wall, x) => { const r = plan.room, w = (plan.spots[key] || { w: 30 }).w, a = x - w / 2, b = x + w / 2, L = r[wall], tall = ['fridge', 'oven', 'micro', 'pantry'].includes(key), cl = wall === 'C' || wall === 'A' && ['L-left', 'U'].includes(r.shape), cr = wall === 'B' || wall === 'A' && ['L-right', 'U'].includes(r.shape);
+  return a < -.5 && !cl || b > L + .5 && !cr ? 'The wall ends there.' : cl && a < 35.5 || cr && b > L - 35.5 ? 'The corner cabinet is there.' : (tall || key === 'range') && meetsWin(r.wins, wall, a, w) ? 'The window is there.' : key === 'range' ? 'A range needs at least 12 inches of counter on each side.' : 'What is beside it has no more room to give.'; };
 const moveOne = (plan, key, wall, x) => {
   const cur = plan.spots && plan.spots[key], nm = RB.MOVES[key]; if (!cur) return { why: `There is no ${nm} on these walls.` }; const spots = { ...plan.spec.spots }; delete spots[key]; spots[key] = { wall, x };
   const trying = plan.unspot.length ? '' : key, p = RB.planRoom(plan.room, { ...plan.spec, spots, trying }), l = p.unspot.find(q => q.key === key) || p.unspot.find(q => !plan.unspot.some(o => o.key === q.key)), W = RB.WALLNAMES[wall];
@@ -298,7 +308,7 @@ const moveOne = (plan, key, wall, x) => {
   // keep where it landed, so the next change does not shift it
   let q = got, end = p; for (let i = 0; i < 4; i++) { const y = Math.round(q.x * 8) / 8; if (Math.abs(spots[key].x - y) < .2 && i) break; spots[key] = { wall, x: y }; end = RB.planRoom(plan.room, { ...plan.spec, spots, trying }); if (end.unspot.length > plan.unspot.length) return { why: why || `The ${nm} does not fit there.` }; q = end.spots[key]; }
   const gone = Object.keys(plan.spots).find(k => !end.spots[k]); if (gone) return { why: `That leaves no room for the ${RB.MOVES[gone]}.` };
-  const win = plan.room.window && plan.room.window.wall === 'A' ? plan.room.window : null, under = z => { const s = z.spots.range; return !!(s && meetsWin(win, s.wall, s.x - s.w / 2, s.w)); };
+  const under = z => { const s = z.spots.range; return !!(s && meetsWin(plan.room.wins, s.wall, s.x - s.w / 2, s.w)); };
   if (key !== 'range' && under(end) && !under(plan)) return { why: 'That pushes the range in front of the window.' };
   if (q.wall === cur.wall && Math.abs(q.x - cur.x) < .5) return { why: why || 'It is already there.', same: 1 };
   return { ok: 1, spots, why: [off && `This is as close as it fits. ${why}`, end.noMicro && !plan.noMicro && 'The microwave lost its place, because no cabinet beside it is wide enough now. Pick another spot for it under Appliances.'].filter(Boolean).join(' '), x: q.x };
@@ -357,7 +367,7 @@ const cleanSpots = s => { const o = {}; if (s && typeof s === 'object') for (con
 
 // ---------- kitchen
 function kitchen(room, S, plan) {
-  const H = heights(room.ceiling, S.uppers === 'stacked'), two = room.shape !== 'one', win = room.window && room.window.wall === 'A' ? room.window : null, wide = room.A + (two ? { 'L-left': room.B, 'L-right': room.C, U: (room.B + room.C) / 2 }[room.shape] * .6 : 0);
+  const H = heights(room.ceiling, S.uppers === 'stacked'), two = room.shape !== 'one', wins = room.wins, win = wins.A, wide = room.A + (two ? { 'L-left': room.B, 'L-right': room.C, U: (room.B + room.C) / 2 }[room.shape] * .6 : 0);
   let RW = S.range === 48 ? wide >= 200 ? 48 : wide >= 150 ? 36 : 30 : S.range === 36 && room.A >= 150 ? 36 : 30;
   const mh = H.mh ? ['MH'] : [], pan = k => S.panels.includes(k), F = (near, o = {}) => ({ flex: 1, near, ...o });
   const range_ = () => app('range', RW, { shrink: null, big: i => i.w > 30 ? (i.w = i.w > 36 ? 36 : 30, true) : false }), dw = (o = 3) => app('dw', 24, { opt: o });
@@ -393,15 +403,15 @@ function kitchen(room, S, plan) {
   const mir = room.shape === 'L-right', flip = { l: 'r', r: 'l' }, rev = a => a.filter(Boolean).reverse().map(i => ({ ...i, near: flip[i.near] || i.near, trash: flip[i.trash], corner: flip[i.corner] || i.corner }));
   if (mir) runs = { A: rev(runs.A), C: rev(runs.B) }; else if (S.flip && !two) runs.A = rev(runs.A); else if (swap) runs = { A: rev(runs.A), B: rev(runs.C), C: rev(runs.B) }; return runs; };
   // side walls of different lengths: the refrigerator and tall cabinets go on the right, or on the left when less is lost that way
-  if (room.shape === 'U' && room.B !== room.C) { const lost = s => { swap = s; let n = 0; for (const [w, a] of Object.entries(mk())) { const all = a.filter(Boolean), it = place(room[w], a), hard = l => l.filter(i => !i.flex && i.role !== 'leg').length; n += it ? hard(all) - hard(it) : 100; } return n; }; swap = lost(true) < lost(false); }
+  if (room.shape === 'U' && (room.B !== room.C || wins.B || wins.C)) { const lost = s => { swap = s; let n = 0; for (const [w, a] of Object.entries(mk())) { const all = a.filter(Boolean), it = place(room[w], a), hard = l => l.filter(i => !i.flex && i.role !== 'leg').length; n += it ? (hard(all) - hard(it)) * 10 : 1000; if (it && wins[w]) { n += 3 * clashes(wins, w, clashes(wins, w, it) ? clearWin(room[w], w, it, wins) : it); if (!win && it.some(i => i.role === 'sink')) n -= 1; } } return n; }; swap = lost(true) < lost(false); }
 
-  const { put, lost } = arrange(room, mk, S.spots || {}, win, S.trying); plan.unspot = lost; plan.spots = {}; for (const [w, a] of Object.entries(put)) for (const i of a || []) if (i.key) plan.spots[i.key] = { wall: w, x: i.x + i.w / 2, w: i.w };
+  const { put, lost } = arrange(room, mk, S.spots || {}, wins, S.trying); plan.unspot = lost; plan.spots = {}; for (const [w, a] of Object.entries(put)) for (const i of a || []) if (i.key) plan.spots[i.key] = { wall: w, x: i.x + i.w / 2, w: i.w };
   const kept = f => Object.values(put).some(a => a && a.some(i => i.role === 'tall' && f(i))), micro = S.micro === 'tall' && !kept(i => i.k === 'micro') || S.micro === 'island' && !(list && list.some(q => q.t === 'BMD' || q.t === 'BM')) || S.micro === 'otr' && !Object.values(put).some(a => a && a.some(i => i.role === 'range' && i.w === 30)) ? 'drawer' : S.micro, cookAs = S.cook !== 'range' && S.ovens !== 'none' && !kept(i => i.k === 'oven') ? 'range' : S.cook;     // no room for wall ovens means a range after all
   for (const wall of Object.keys(put)) {
     const L = room[wall], it = put[wall]; if (!it) { plan.errors.push('Wall ' + wall + ' is too short for this layout'); continue; }
     const out = plan.walls[wall] = [], fin = S.accentOn === 'lower' ? 'accent' : 'main';
     const block = [];                                        // stretches where no wall cabinet goes
-    if (win && wall === 'A') block.push([win.center - win.w / 2 - 3, win.center + win.w / 2 + 3, 'win']);
+    const glass = wins[wall]; if (glass) block.push([glass.center - glass.w / 2 - 3, glass.center + glass.w / 2 + 3, 'win']);
     it.forEach(i => {
       if (i.flex) bases(out, i, S, { fin });
       else if (i.role === 'sink') { const c = i.make(i); c.fin = fin; out.push(c, { kind: 'sink', spot: 'sink', x: i.x, w: i.w, farm: S.sink === 'farmhouse', y: 36, d: 24 }); }
@@ -621,6 +631,20 @@ const num = (v, d, a, b) => Number.isFinite(+v) && v !== null && v !== '' ? clam
 const hex = (v, d) => /^#[0-9a-f]{6}$/i.test(v) ? v : d;
 RB.hex = hex;
 RB.SIDEMIN = 72;                                             // shortest side wall with cabinets on it
+/* One window on each wall. from: inches along the wall to the middle of the window, starting at the left end of the main wall,
+   or on a side wall at its corner with the main wall. center: the same place, counted the way that wall's cabinets are.
+   RB.winLimits gives [least, most] for each size, so the form can say why a number was changed. */
+RB.WINKEYS = { A: 'window', B: 'windowLeft', C: 'windowRight' };
+const winSpan = (o, k) => { const cabs = k === 'A' || o.group === 'kitchen' && [k === 'B' ? 'L-left' : 'L-right', 'U'].includes(o.shape); return { cabs, len: k === 'A' ? o.A : cabs ? o[k] : clamp(o.depth, 168, 280) }; };
+RB.winLimits = (o, k, q = {}) => {
+  const { cabs, len } = winSpan(o, k), low = cabs ? 40 : 8, w = [18, Math.min(120, Math.floor(len - 14))], h = [12, Math.floor(o.ceiling - 5 - low)], hh = num(q.h, 38, ...h), ww = num(q.w, 42, ...w);
+  return { w, h, y: [low, Math.floor(o.ceiling - 5 - hh)], from: [ww / 2 + 5, len - ww / 2 - 5], len, cabs };
+};
+const cleanWin = (o, k, q) => {
+  if (!q || !q.on || k === 'A' && o.group !== 'kitchen') return null;
+  const l = RB.winLimits(o, k, q), w = num(q.w, 42, ...l.w), h = num(q.h, 38, ...l.h), from = num(q.from ?? q.center, l.cabs && k !== 'A' ? Math.min(l.len * .62, l.len - 30) : l.len / 2, ...l.from);
+  return { on: 1, wall: k, from, center: k === 'B' ? l.len - from : from, w, h, y: num(q.y, 44, ...l.y) };
+};
 RB.cleanRoom = r => {
   r = r || {}; const group = pick(r.group, ['kitchen', 'bath', 'office', 'media'], 'kitchen');
   const o = { group, shape: group === 'kitchen' ? pick(r.shape, ['one', 'L-left', 'L-right', 'U'], 'one') : 'one', A: num(r.A, { kitchen: 156, bath: 84, office: 132, media: 156 }[group], group === 'kitchen' ? 96 : 30, 360), ceiling: num(r.ceiling, 96, 84, 168) };
@@ -628,7 +652,7 @@ RB.cleanRoom = r => {
   o.B = num(r.left ?? r.side, 120, RB.SIDEMIN, 300); o.C = num(r.right ?? r.side, 120, RB.SIDEMIN, 300); o.depth = num(r.depth, 156, 60, 480);
   if (o.shape !== 'one') o.A = Math.max(o.A, 120); if (o.shape === 'U') { o.A = Math.max(o.A, 132); }
   o.wallColor = hex(r.wallColor, '#EDE8DD'); o.floorColor = hex(r.floorColor, '#B08D66'); o.floorKind = pick(r.floorKind, ['wood', 'tile', 'carpet', 'concrete'], 'wood');
-  o.window = r.window && group === 'kitchen' && r.window.on ? { wall: 'A', center: num(r.window.center, o.A / 2, 30, o.A - 30), w: num(r.window.w, 42, 24, 84), y: 44, h: 38 } : null;
+  o.wins = {}; for (const k in RB.WINKEYS) o.wins[k] = cleanWin(o, k, r.wins ? r.wins[k] : r[RB.WINKEYS[k]]);
   return o;
 };
 RB.cleanFinish = (f, d) => {
