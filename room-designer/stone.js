@@ -7,7 +7,7 @@ const D = 25.5, EDGE = 1, SAW = .25;                          // counter depth, 
    Quartz comes in fixed sizes. Natural stone differs from block to block, so those are typical sizes. */
 RB.SLABS = {
   'Taj Mahal quartzite': [118, 78], 'Perla Venata quartzite': [119, 74], 'Calacatta Gold quartz': [126, 63], 'Calacatta Laza quartz': [126, 63], 'Brittanicca Warm quartz': [132, 65.5], 'Calacatta Viola marble': [112, 78],
-  'White Macaubas quartzite': [118, 78], 'Super White quartzite': [128, 74], 'Pure white quartz': [126, 63], 'Fantasy Brown': [118, 68], 'Patagonia quartzite': [120, 66], 'Verde Fantastico quartzite': [114, 69], 'Rugged Concrete quartz': [128, 64.5], 'Charcoal Soapstone quartz': [128, 62.5], 'Absolute Black granite, leathered': [114, 79]
+  'White Macaubas quartzite': [118, 78], 'Super White quartzite': [128, 74], 'Pure white quartz': [128, 64], 'Fantasy Brown': [118, 68], 'Patagonia quartzite': [120, 66], 'Verde Fantastico quartzite': [120, 75], 'Rugged Concrete quartz': [128, 64.5], 'Charcoal Soapstone quartz': [128, 62.5], 'Absolute Black granite, leathered': [114, 79]
 };
 const PLAIN = RB.slabGuess = [126, 63];
 const natural = look => { const q = RB.STONES.find(e => e[0] === look); return !!(q && q[4] && q[4] !== 'Quartz'); };
@@ -156,7 +156,7 @@ RB.stone = plan => {
   runs.forEach((r, i) => best.pick[i].forEach(x => { const on = r.isl ? r.its : r.its; joints.push({ kind: 'straight', wall: r.wall, from: [x, r.isl ? plan.island.z - 1.5 : 0], to: [x, r.isl ? plan.island.z - 1.5 + r.d : r.d], text: `Straight joint in the ${r.name}, ${Math.floor(Math.round(x - (r.isl ? r.s : 0)) / 12)}' ${Math.round(x - (r.isl ? r.s : 0)) % 12}" from its left end, over the ${over(on, x)}` }); }));
   for (const r of runs) if (r.isl && r.d > r.V) { const z = plan.island.z - 1.5 + r.d / 2; joints.push({ kind: 'straight', wall: 'I', from: [r.s, z], to: [r.e, z], text: 'Straight joint along the length of the island, because it is deeper than a slab' }); }
   const groups = best.groups.map(({ look, l, r, vein }) => { const mine = own && look === S.counter.look, [a, b] = size(look), area = l.reduce((s, p) => s + p.w * p.h, 0) / 144; l.filter(p => !p.strip).forEach((p, i) => { p.tag = String.fromCharCode(65 + i % 26); });
-    return { look: mine ? own.name || 'Your stone' : look, own: mine ? 1 : 0, l: a, w: b, how: mine ? own.l && own.w ? 'given' : listed ? listed.how : 'guess' : RB.SLABS[look] && !['Verde Fantastico quartzite', 'Calacatta Gold quartz', 'Pure white quartz'].includes(look) ? 'name' : 'kind', natural: mine ? !/quartz\b|porcelain|cambria|caesarstone|silestone/i.test(own.name || '') : natural(look), vein, area, n: r.slabs.length, split: r.split, slabs: r.slabs, pieces: l, used: area / (a * b / 144 * r.slabs.length) }; });
+    return { look: mine ? own.name || 'Your stone' : look, own: mine ? 1 : 0, l: a, w: b, how: mine ? own.l && own.w ? 'given' : listed ? listed.how : 'guess' : RB.SLABS[look] ? 'name' : 'kind', natural: mine ? !/quartz\b|porcelain|cambria|caesarstone|silestone/i.test(own.name || '') : natural(look), vein, area, n: r.slabs.length, split: r.split, slabs: r.slabs, pieces: l, used: area / (a * b / 144 * r.slabs.length) }; });
   return plan.stone = { groups, joints, notes, brackets: plan.brackets || null, area: groups.reduce((s, q) => s + q.area, 0), slabs: groups.reduce((s, q) => s + q.n, 0) };
 };
 RB.natural = natural;

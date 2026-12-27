@@ -482,24 +482,24 @@ class View {
   tone(h) { const k = 't' + h; if (!this.M[k]) { this.M[k] = std(h, { roughness: .55, envMapIntensity: .6 }); this.mats.push(this.M[k]); } return this.M[k]; }
   finOf(c) { if (!c.own) return this.M[c.fin] || this.M.main; const k = 'o' + JSON.stringify(c.own); if (!this.M[k]) { this.M[k] = woodMat(c.own); this.mats.push(this.M[k]); } return this.M[k]; }
   cabinet(g, c) {
-    const m = this.finOf(c), { w, h, d } = c, z0 = c.z || 0; this.cur = c.id ? 'cab:' + c.id : c.fam === 'H' ? 'hood' : c.fam === 'MAN' ? 'mantel' : c.corner ? 'corner' : 'body'; this.style = (c.own || this.plan.spec[c.fin === 'accent' ? 'accent' : 'finish']).kind === 'panel' ? 1 : c.door || this.plan.spec.door; const q = new T3.Group(); q.position.set(c.x, c.y, z0); g.add(q);
+    const m = this.finOf(c), { w, h } = c, d = c.d + (c.flush ? .78 : 0), z0 = c.z || 0; this.cur = c.id ? 'cab:' + c.id : c.fam === 'H' ? 'hood' : c.fam === 'MAN' ? 'mantel' : c.corner ? 'corner' : 'body'; this.style = (c.own || this.plan.spec[c.fin === 'accent' ? 'accent' : 'finish']).kind === 'panel' ? 1 : c.door || this.plan.spec.door; const q = new T3.Group(); q.position.set(c.x, c.y, z0); g.add(q);
     if (c.fam === 'FS') { this.box(q, 0, 0, 0, w, h, d, m, { long: 1, r: .12 }); this.decor(q, 0, h, w, Math.round(c.x + c.y)); if (this.plan.spec.lightUnder) this.glowUnder(q, 1, w - 1, 0, 8, Math.min(16, c.y - 37)); return; }
     if (c.fam === 'DTP' || c.fam === 'MAN') { this.box(q, 0, 0, 0, w, h, d + (c.fam === 'MAN' ? this.thick : 0), m, { long: 1, r: .14 }); return; }
     if (c.fam === 'WF') { const n = c.shelfN || 2; for (let i = 0; i < n; i++) { const y = 2 + i * Math.min(14, (h - 10) / Math.max(1, n - 1)); this.box(q, 0, y, 0, w, 2, 10, m, { long: 1, r: .12 }); this.decor(q, 0, y + 2, w, i + Math.round(c.x)); if (this.plan.spec.lightUnder) this.glowUnder(q, 1, w - 1, y, 8, 13); } return; }
     if (c.filler) { this.box(q, .02, c.y ? 0 : c.toe, 0, w - .04, h - (c.y ? 0 : c.toe), d + .78, m); return; }
-    if (c.panel) { if (c.end !== 'door') { this.box(q, 0, 0, 0, w, h, d, m); return; }
+    if (c.panel) { const cut = c.notch ? 4 : 0; if (cut) this.box(q, 0, 0, 0, w, cut, c.notch, 'toe'); if (c.end !== 'door') { this.box(q, 0, cut, 0, w, h - cut, d, m); return; }
       // a door-style panel on the side that shows
-      const s = c.side, e = new T3.Group(), toe = c.y || h < 30 ? 0 : 4, P = h > 60 ? [[toe, 50 - toe], [50, h - 50]] : [[toe, h - toe]]; this.box(q, s > 0 ? 0 : .75, 0, 0, w - .75, h, d, m); e.position.set(.75, 0, s > 0 ? d : 0); e.rotation.y = s * PI / 2; q.add(e);
-      const st = this.style; if (st === 7) this.style = 3; for (const [y, k] of P) this.front(e, { t: 'door', x: .06, y: y + .06, w: d - .12, h: k - .12, noh: 1 }, 0, m); this.style = st; if (toe) this.box(e, 0, 0, 0, d, toe, .7, m); return; }
+      const s = c.side, e = new T3.Group(), toe = c.y || h < 30 ? 0 : 4, P = h > 60 ? [[toe, 50 - toe], [50, h - 50]] : [[toe, h - toe]]; this.box(q, s > 0 ? 0 : .75, cut, 0, w - .75, h - cut, d, m); e.position.set(.75, 0, s > 0 ? d : 0); e.rotation.y = s * PI / 2; q.add(e);
+      const st = this.style; if (st === 7) this.style = 3; for (const [y, k] of P) this.front(e, { t: 'door', x: .06, y: y + .06, w: d - .12, h: k - .12, noh: 1 }, 0, m); this.style = st; if (toe && !cut) this.box(e, 0, 0, 0, d, toe, .7, m); return; }
     if (c.fam === 'H') return this.hood(q, c, m);
     if (c.corner) return this.corner(q, c, m);
     const toe = c.fam === 'KD' ? 0 : c.toe, lo = c.legs || toe, op = c.fronts.find(f => f.t === 'open'), see = op || c.fronts.some(f => f.t === 'glass');
-    if (c.legs) { for (const x of [.6, w - 2.6]) for (const z of [1, d - 2.6]) this.box(q, x, 0, z, 2, c.legs, 2, m); } else if (toe) this.box(q, .1, 0, 0, w - .2, toe, d - 3, 'toe');
+    if (c.legs) { for (const x of [.6, w - 2.6]) for (const z of [1, d - 2.6]) this.box(q, x, 0, z, 2, c.legs, 2, m); } else if (toe) this.box(q, .1, 0, 0, w - .2, toe, c.d - 3, 'toe');
     if (see) {
       const y0 = op ? op.y : c.fronts.filter(f => f.t === 'glass').reduce((a, f) => Math.min(a, f.y), 1e9), n = op ? op.n : Math.max(1, Math.round((h - y0) / 13) - 1);
       if (y0 > lo + 1) this.box(q, 0, lo, 0, w, y0 - lo, d, m);
       const H2 = h - y0; for (const x of [0, w - .75]) this.box(q, x, y0, 0, .75, H2, d, m); this.box(q, .75, y0, 0, w - 1.5, .75, d, m); this.box(q, .75, h - .75, 0, w - 1.5, .75, d, m); this.box(q, .75, y0, 0, w - 1.5, H2, .5, m);
-      for (let i = 0; i <= n; i++) { const y = y0 + (H2 - .75) * i / (n + 1); if (i) this.box(q, .75, y, .5, w - 1.5, .75, d - 1.5, m); this.decor(q, .75, y + .75, w - 1.5, i + Math.round(c.x)); }
+      for (let i = 0; i <= n; i++) { const y = y0 + (H2 - .75) * i / (n + 1); if (i) this.box(q, .75, y, .5, w - 1.5, .75, d - 1.5, m); if (H2 / (n + 1) > 9) this.decor(q, .75, y + .75, w - 1.5, i + Math.round(c.x)); }
     } else if (c.well) { for (const x of [.02, w - .77]) this.box(q, x, lo, 0, .75, h - lo, d, m); this.box(q, .77, lo, 0, w - 1.54, .75, d, m); this.box(q, .77, lo, d - .75, w - 1.54, h - lo - (c.farm ? 10.6 : 0), .75, m); this.box(q, .77, lo, 0, w - 1.54, h - lo, .5, m); }
     else this.box(q, .02, lo, 0, w - .04, h - lo, d, m);
     c.fronts.forEach(f => this.front(q, f, d, m)); if (c.hood === 'hidden') this.box(q, 2, -.3, 2, w - 4, .35, d - 3, 'steel');
@@ -703,7 +703,7 @@ class View {
     // ends
     for (const k of [-1, 1]) {
       const e = new T3.Group(); e.position.set(k < 0 ? I.x + I.end : I.x + w - I.end, 0, k < 0 ? I.z : Z1); e.rotation.y = k * PI / 2; root.add(e); const L = D + 1.55, x0 = k < 0 ? -.8 : -.75;
-      if (I.ends === 'shelves') { this.cabinet(e, { fam: 'BOE', w: D, h: 34.5, d: 12, x: 0, y: 0, toe: 0, fin, fronts: [{ t: 'open', x: 0, y: 0, w: D, h: 34.5, n: 2 }] }); this.cur = 'island'; this.style = own(); }
+      if (I.ends === 'shelves') { this.cabinet(e, { fam: 'BOE', w: D, h: 34.5, d: 12, x: 0, y: 0, toe: 4, fin, fronts: [{ t: 'open', x: 0, y: 4, w: D, h: 30.5, n: 2 }] }); this.cur = 'island'; this.style = own(); }
       else if (wf) { this.cur = 'itop'; const L = k < 0, X = L ? I.x - 1.52 : I.x + w, q = this.box(root, X, 0, I.z - 1.5, 1.52, 35.98, D + 1.5 + I.overhang, top, { s: 60 }), u = q.geometry.attributes.uv, a = q.geometry.attributes.position, xe = L ? I.x - 1.5 : I.x + w + 1.5; // mitered to the top: its veins carry on down
         for (let i = 0; i < u.count; i++) { const y = a.getY(i) + q.position.y, xx = a.getX(i) + q.position.x, zz = a.getZ(i) + q.position.z; u.setXY(i, (xe + (L ? y - 36 : 36 - y)) / 60, (zz + Math.abs(xx - xe)) / 60); } q.userData.part = 'itop'; this.cur = 'island'; }
       else { const door = I.ends === 'door'; this.box(e, x0, 0, 0, L, 34.5, door ? .9 : 1.5, m); if (door) { const n = Math.round(D / 24) || 1; for (let i = 0; i < n; i++) this.front(e, { t: 'door', x: i * D / n + .3, y: 4, w: D / n - .6, h: 30, noh: 1 }, .85, m); this.box(e, x0, 0, .9, L, 4, .6, m); } }

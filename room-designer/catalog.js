@@ -49,6 +49,11 @@ RB.CODES = {
   46: "ROT1 ROT2 CD PD TD SP PP BLP FI GD LED HDL TU FS24 FS36 FS48 FS60 FS72",
   47: "MW MH MD FB PE NT NC XS ND GP MU H170 DOOR DF DBX SHF SKN PLY TUK"
 };
+/* New standard sizes that are not in the printed catalog yet (Chris, 2026-12-27). They belong with page 16: short wall
+   cabinets every 3" from 12 to 36" wide, 12" deep, and the same cabinets 18" deep, written like the 24" deep ones
+   (W3618-24, W3618-18). Plain-language list: catalog/catalog-changes.md in the project files. */
+RB.NEW = [12, 15, 18, 24].flatMap(h => ['', '-18'].flatMap(d => [12, 15, 18, 21, 24, 27, 30, 33, 36].filter(w => d || w < 30).map(w => 'W' + w + h + d)));
+RB.CODES[16] += ' ' + RB.NEW.join(' ');
 RB.PAGE = {};
 for (const p in RB.CODES) for (const c of RB.CODES[p].split(" ")) RB.PAGE[c] = +p;
 // name, look, catalog description
