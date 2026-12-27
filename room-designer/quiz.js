@@ -101,7 +101,7 @@ RB.notes = plan => {
     if (cook && cook.kind !== s.cook) n.push(`With no room for a wall oven, a range is shown instead of a ${s.cook}.`);
     if (plan.cook && plan.cook < s.range) n.push(`A ${s.range} inch ${s.cook} needs a longer wall, so ${plan.cook} inches is shown.`);
     if (plan.fridge && plan.fridge !== s.fridge) n.push(`The refrigerator you picked (${RB.FRIDGES[s.fridge][0]}) does not fit on this wall, so a smaller one is shown (${RB.FRIDGES[plan.fridge][0]}).`);
-    if (s.micro === 'otr' && !plan.otr) n.push('A microwave over the range needs a 30 inch range, so it is shown lower down.');
+    if (s.micro === 'otr' && !plan.otr) n.push(`A microwave over the range only works with a 30 inch range. ${plan.cook > 30 ? `This one is ${plan.cook} inches, so the` : 'The'} microwave is shown in a drawer instead.`);
     if (s.micro === 'island' && !(I && I.items.some(c => (c.fronts || []).some(f => f.t === 'mdraw')))) n.push('The microwave does not fit in an island here, so another spot is used.');
     if (plan.noMicro) n.push('There is no cabinet wide enough for the microwave.');
     const dws = its.filter(c => c.kind === 'dw').length; if (dws < s.dws) n.push(dws ? 'Two dishwashers do not fit, so one is shown.' : 'The dishwasher does not fit on these walls.');
@@ -109,7 +109,8 @@ RB.notes = plan => {
     if (I && !I.table && I.d < s.islandD) n.push('A deeper island needs more room depth, so a narrower one is shown.');
     if (I && I.overhang >= 15 && I.legs === 'none') n.push(`An overhang of ${I.overhang} inches needs hidden steel brackets or legs.`);
     if (s.lightAbove && !RB.runs(plan, 'above').length) n.push('There is no room above the wall cabinets for lights.');
-    const w = r.window; if (w && plan.walls.A.some(c => c.kind === 'cab' && c.y + c.h > w.y + 1 && c.x < w.center + w.w / 2 - 1 && c.x + c.w > w.center - w.w / 2 + 1)) n.push('A cabinet covers part of the window. Try another layout, or check the window position.');
+    for (const [k, w] of Object.entries(r.wins)) if (w && plan.walls[k]) { const over = plan.walls[k].filter(c => ['cab', 'fridge', 'range', 'hoodx', 'otr'].includes(c.kind) && (c.y || 0) + c.h > w.y + 1 && (c.y || 0) < w.y + w.h && c.x < w.center + w.w / 2 - 1 && c.x + c.w > w.center - w.w / 2 + 1), on = `the window on the ${RB.WALLNAMES[k]}`;
+      if (over.length) n.push(over.some(c => c.kind === 'fridge') ? `The refrigerator covers part of ${on}. Move the window or the refrigerator.` : `A cabinet covers part of ${on}. Move the window, or try another layout.`); else if (plan.spots.range && plan.spots.range.wall === k && Math.abs(plan.spots.range.x - w.center) < (plan.spots.range.w + w.w) / 2) n.push(`The range is in front of ${on}. Move the window or the range.`); }
     if (all.length && !all.some(c => c.kind === 'fridge')) n.push('The refrigerator does not fit on these walls. Try another layout.');
   }
   if (r.group === 'bath') {
