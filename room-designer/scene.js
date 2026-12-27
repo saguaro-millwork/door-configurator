@@ -140,14 +140,14 @@ class View {
   controls() {
     const c = this.r.domElement, P = new Map(); let pd = 0, mid = null, moved = 0, down = 0, last = 0, hov = 0; c.style.touchAction = 'none'; c.style.cursor = 'grab'; c.tabIndex = 0; c.setAttribute('role', 'application'); c.setAttribute('aria-label', 'Room in 3D. Arrow keys walk and turn. W, A, S and D also walk. Plus and minus zoom.');
     const pan = (dx, dy) => { this.enter(); const k = Math.max(20, Math.min(160, this.far || 90)) * 1.1 / this.el.clientHeight, e = this.cam.matrixWorld.elements; this.go(new T3.Vector3(e[0], e[1], e[2]).multiplyScalar(-dx * k).add(new T3.Vector3(e[4], e[5], e[6]).multiplyScalar(dy * k)), 1); };
-    c.addEventListener('pointerdown', e => { P.set(e.pointerId, [e.clientX, e.clientY]); try { c.setPointerCapture(e.pointerId); } catch {} if (P.size === 1) { moved = 0; down = performance.now(); this.pan = e.button === 2 || e.shiftKey; if (this.pan) { const h = this.hit(e.clientX, e.clientY); this.far = h ? h.distance : 90; } } this.tw = null; });
+    c.addEventListener('pointerdown', e => { P.set(e.pointerId, [e.clientX, e.clientY]); try { c.setPointerCapture(e.pointerId); } catch {} if (P.size === 1) { moved = 0; down = performance.now(); this.pan = e.button === 2 || e.shiftKey; if (this.pan) { const h = this.hit(e.clientX, e.clientY); this.far = h ? h.distance : 90; } else if (e.button === 0 && this.marked && this.movable) { const m = this.movable(this.marked), h = m && this.hit(e.clientX, e.clientY); if (h && h.part === this.marked) this.grab = { m, off: null, sink: m.key === 'sink' }; } } else this.letGo(); this.tw = null; });
     c.addEventListener('pointermove', e => { const o = P.get(e.pointerId); if (!o) { if (e.pointerType === 'mouse' && this.onhover && performance.now() - hov > 90) { hov = performance.now(); const h = this.hit(e.clientX, e.clientY); c.style.cursor = h && h.part ? 'pointer' : 'grab'; this.onhover(h ? h.part : null); } return; }
       const dx = e.clientX - o[0], dy = e.clientY - o[1]; P.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
       if (P.size === 2) { moved = 99; const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (pd) this.zoom(pd / d, m[0], m[1]); if (mid) pan(m[0] - mid[0], m[1] - mid[1]); pd = d; mid = m; return; }
-      if (moved < 5) return; c.style.cursor = 'grabbing';
+      if (moved < 5) return; c.style.cursor = 'grabbing'; if (this.grab) return this.carryTo(e.clientX, e.clientY);
       if (this.pan) pan(dx, dy); else if (this.mode === 'room') { this.spin.a -= dx * .005; this.spin.t += dy * .004; this.draw(); }
       else { const k = this.cam.fov * PI / 180 / this.el.clientHeight * 1.15; this.spin.a -= dx * k; this.spin.t += dy * k; this.draw(); } });
-    const up = e => { const had = P.delete(e.pointerId); pd = 0; mid = null; c.style.cursor = 'grab'; if (!had || e.type !== 'pointerup' || P.size || moved > 6 || performance.now() - down > 700 || this.pan) return; const h = this.hit(e.clientX, e.clientY), t = performance.now(); if (!h) return;
+    const up = e => { const had = P.delete(e.pointerId), G = this.grab; if (G) { const s = G.at; this.letGo(); if (s && e.type === 'pointerup') { c.style.cursor = 'grab'; if (this.ondrop) this.ondrop(this.marked, s.wall, s.x); pd = 0; mid = null; return; } } pd = 0; mid = null; c.style.cursor = 'grab'; if (!had || e.type !== 'pointerup' || P.size || moved > 6 || performance.now() - down > 700 || this.pan) return; const h = this.hit(e.clientX, e.clientY), t = performance.now(); if (!h) return;
       if (t - last < 340) { last = 0; this.closer(h); return; } last = t; if (h.part === 'floor' && this.onpick('floor', h) !== true) return this.walkTo(h.point); if (h.part !== 'floor') this.onpick(h.part, h); };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('contextmenu', e => e.preventDefault());
     c.addEventListener('wheel', e => { e.preventDefault(); this.zoom(Math.exp(Math.max(-90, Math.min(90, e.deltaMode ? e.deltaY * 30 : e.deltaY)) * .0022), e.clientX, e.clientY); }, { passive: false });
@@ -155,6 +155,19 @@ class View {
     c.addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = K[e.key] || K[e.key.toLowerCase()]; if (k) { e.preventDefault(); this.hold(k, true); } else if (e.key === '+' || e.key === '=') this.zoom(.8); else if (e.key === '-') this.zoom(1.25); else if (e.key === 'Home') this.reset(); });
     c.addEventListener('keyup', e => { const k = K[e.key] || K[e.key.toLowerCase()]; if (k) this.hold(k, false); }); c.addEventListener('blur', () => this.keys.clear()); this.onpick = () => {};
   }
+  /* Dragging the picked appliance: a see-through box follows the pointer along the walls that have cabinets. */
+  carryTo(cx, cy) {
+    const G = this.grab, R = this.plan.room, W = this.plan.walls, { w, h, y = 0, wall, x } = G.m, b = this.r.domElement.getBoundingClientRect(); this.frame(); this.ray.setFromCamera({ x: (cx - b.left) / b.width * 2 - 1, y: 1 - (cy - b.top) / b.height * 2 }, this.cam); const { origin: o, direction: d } = this.ray.ray;
+    const on = (n, any) => { if (!W[n]) return null; const t = n === 'A' ? (25 - o.z) / d.z : ((n === 'B' ? 25 : R.A - 25) - o.x) / d.x; if (!(t > 0)) return null; const X = o.x + d.x * t, Y = o.y + d.y * t, Z = o.z + d.z * t, L = R[n], s = n === 'A' ? X : n === 'B' ? R.B - Z : Z; return !any && (s < 0 || s > L || Y < -25 || Y > R.ceiling + 15) ? null : { wall: n, x: s, t }; };
+    // the sink can also be dropped on the island
+    const I = this.plan.island, hitI = I && G.sink && this.ray.ray.intersectBox(new T3.Box3(new T3.Vector3(I.x - 3, 0, I.z - 3), new T3.Vector3(I.x + I.used + 3, 38, I.z + I.d + I.overhang + 2)), new T3.Vector3()), over = !!hitI, ix = over ? hitI.x : 0;
+    const now = G.at ? G.at.wall : wall; if (G.off === null) { const s = on(wall, 1); G.off = s ? Math.max(-w / 2, Math.min(w / 2, x - s.x)) : 0; } const s = over ? { wall: 'I', x: ix } : ['A', 'B', 'C'].map(n => on(n)).filter(Boolean).sort((p, q) => p.t - q.t)[0] || on(now, 1); if (!s) return;
+    const L = R[s.wall], X = over ? Math.max(I.x + w / 2, Math.min(I.x + I.used - w / 2, ix)) : Math.max(w / 2, Math.min(L - w / 2, s.x + (s.wall === wall ? G.off : 0))); G.at = { wall: s.wall, x: X };
+    if (!G.box) { G.box = new T3.Group(); const m = this.ghostM || (this.ghostM = new T3.MeshBasicMaterial({ color: new T3.Color(1.2, .5, .06), transparent: true, opacity: .42, depthWrite: false, depthTest: false })), q = new T3.Mesh(new T3.BoxGeometry(w, h, 26), m); q.renderOrder = 9; q.position.set(0, y + h / 2, 13.5); G.box.add(q); this.scene.add(G.box); }
+    if (over) { G.box.position.set(X, 0, I.z + 24); G.box.rotation.y = PI; this.draw(); return; }
+    G.box.position.set(s.wall === 'A' ? X : s.wall === 'B' ? 0 : R.A, 0, s.wall === 'A' ? 0 : s.wall === 'B' ? R.B - X : X); G.box.rotation.y = s.wall === 'A' ? 0 : s.wall === 'B' ? PI / 2 : -PI / 2; this.draw();
+  }
+  letGo() { const G = this.grab; this.grab = null; if (G && G.box) { this.scene.remove(G.box); G.box.children[0].geometry.dispose(); this.draw(); } }
   hold(k, on) { if (on) { this.enter(); this.tw = null; this.keys.add(k); this.draw(); } else this.keys.delete(k); }
   // from the outside view to standing in the room, without a jump
   enter() { if (this.mode === 'walk') return; this.frame(); const d = this.cam.getWorldDirection(new T3.Vector3()); this.p.copy(this.cam.position); this.yaw = Math.atan2(d.x, -d.z); this.pit = Math.asin(d.y); this.mode = 'walk'; if (this.onmode) this.onmode('walk'); }
@@ -506,7 +519,7 @@ class View {
   wall(g, items, name) {
     const p = this.plan, room = p.room, group = room.group; this.wells(items);
     for (const c of items) {
-      this.cur = { sink: 'sink', basin: 'sink', dw: 'dw', range: 'range', cooktop: 'range', rangetop: 'range', otr: 'micro', fridge: 'fridge', mirror: 'mirror', tv: 'tv', fire: 'fire', chimney: 'surround', seat: 'seat' }[c.kind] || ''; this.block(name, c);
+      this.cur = { sink: 'sink', basin: 'sink', dw: c.spot || 'dw', range: 'range', cooktop: 'range', rangetop: 'range', otr: 'micro', fridge: 'fridge', mirror: 'mirror', tv: 'tv', fire: 'fire', chimney: 'surround', seat: 'seat' }[c.kind] || ''; this.block(name, c);
       if (c.kind === 'cab') this.cabinet(g, c); else if (c.kind === 'hoodx') this.hoodx(g, c);
       else if (c.kind === 'range') this.range(g, c); else if (c.kind === 'cooktop') this.cooktop(g, c); else if (c.kind === 'rangetop') this.rangetop(g, c); else if (c.kind === 'otr') this.otr(g, c);
       else if (c.kind === 'dw') this.washer(g, c);
@@ -637,16 +650,17 @@ class View {
     this.cur = ''; this.clutter(g, items, runs, name); this.cur = 'splash';
     for (const c of items) if (c.fam === 'LS') this.box(g, c.corner === 'l' ? c.x : c.x + 10.6, 34.5, 25.4, 25.4, 1.5, 10.6, 'counter', { s: 60 }).userData.part = 'counter';
     if (p.spec.splash.kind === 'none') return; const solid = items.filter(c => c.kind === 'fridge' || (c.kind === 'cab' && !c.y && c.h > 60)).map(c => [c.x, c.x + c.w]), skip = items.length && room.shape !== 'one' && name !== 'A';
-    const lo = low.length ? [low[0][0], Math.max(...low.map(q => q[1]))] : [0, L]; let a0 = name === 'B' ? lo[0] : 0, b0 = name === 'C' ? lo[1] : L; solid.forEach(([a, b]) => { if (a < L * .45) a0 = Math.max(a0, b); else b0 = Math.min(b0, a); }); if (b0 - a0 < 6) return;
+    const lo = low.length ? [low[0][0], Math.max(...low.map(q => q[1]))] : [0, L]; const spans = []; let at = name === 'B' ? lo[0] : 0; const to = name === 'C' ? lo[1] : L; // tile on every stretch between tall cabinets
+    for (const [a, b] of [...solid.sort((q, r) => q[0] - r[0]), [to, to]]) { if (Math.min(a, to) - at >= 3) spans.push([at, Math.min(a, to)]); at = Math.max(at, b); } if (!spans.length) return;
     const hd = items.find(c => c.fam === 'H'), hasUp = items.some(c => c.kind === 'cab' && c.y >= 50 && c.fam !== 'H' && c.fam !== 'WR' && c.fam !== 'FS'), top = p.H.top, C = room.ceiling, sheet = p.spec.splash.kind === 'slab', shelves = p.spec.uppers === 'shelves', hi = sheet ? shelves ? (C - top <= 14 ? C : top + (p.crown ? p.crown.h : 0)) : top : shelves ? 84 : hasUp ? 54 : 66, win = name === 'A' && room.window;
     const seg = (a, b, y0, y1) => { if (b - a > .5 && y1 - y0 > .5) this.box(g, a, y0, .02, b - a, y1 - y0, .32, this.splashMat(b - a, y1 - y0), p.spec.splash.kind === 'slab' ? { s: 60, nocast: 1 } : { uv0: 1, nocast: 1 }); };
-    if (win) { const x0 = win.center - win.w / 2 - 3, x1 = win.center + win.w / 2 + 3; seg(a0, x0, 36, hi); seg(x1, b0, 36, hi); seg(Math.max(a0, x0), Math.min(b0, x1), 36, win.y - 3); if (sheet) seg(Math.max(a0, x0), Math.min(b0, x1), win.y + win.h + 3.2, hi); } else seg(a0, b0, 36, hi);
+    for (const [a0, b0] of spans) if (win) { const x0 = win.center - win.w / 2 - 3, x1 = win.center + win.w / 2 + 3; seg(a0, Math.min(b0, x0), 36, hi); seg(Math.max(a0, x1), b0, 36, hi); seg(Math.max(a0, x0), Math.min(b0, x1), 36, win.y - 3); if (sheet) seg(Math.max(a0, x0), Math.min(b0, x1), win.y + win.h + 3.2, hi); } else seg(a0, b0, 36, hi);
     if (hd && hi < 66) seg(hd.x, hd.x + hd.w, 54, 66); if (p.spec.uppers === 'open' && hd && hi < 66) { const f = items.filter(c => c.fam === 'FS'); f.length && seg(Math.min(...f.map(c => c.x)), Math.max(...f.map(c => c.x + c.w)), 54, 84); }
   }
   island(root, I) {
     const s = this.plan.spec, g = new T3.Group(), fin = I.fin, m = this.M[fin], w = I.used, D = I.d, Z1 = I.z + D, wf = I.ends === 'waterfall', top = this.M.counter2 || this.M.counter, out = wf || I.ends === 'shelves' ? 1.5 : 2.5; g.position.set(I.x + w, 0, I.z + 24); g.rotation.y = Math.PI; root.add(g);
     this.wells(I.items); this.solids.push([I.x - out, 0, I.z - 1, I.x + w + out, 36, Z1 + I.overhang + 1]);
-    for (const c of I.items) { if (c.kind === 'cab') this.cabinet(g, c); else if (c.kind === 'dw') { this.cur = 'dw'; this.washer(g, c); } else if (c.kind === 'sink') { this.cur = 'sink'; this.sink(g, c); } } this.cur = 'island';
+    for (const c of I.items) { if (c.kind === 'cab') this.cabinet(g, c); else if (c.kind === 'dw') { this.cur = 'idw'; this.washer(g, c); } else if (c.kind === 'sink') { this.cur = 'sink'; this.sink(g, c); } } this.cur = 'island';
     const own = () => s[fin === 'accent' ? 'accent' : 'finish'].kind === 'panel' ? 1 : s.door === 7 ? 3 : s.door; this.style = own();
     // the seating side: cabinets, or a finished back panel
     const b = new T3.Group(); b.position.set(I.x, 0, I.z + 24); root.add(b);

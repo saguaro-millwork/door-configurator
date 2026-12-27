@@ -145,7 +145,7 @@ function showTab() {
   $('setup').hidden = editing(); $('edit').hidden = !editing(); document.body.classList.toggle('editing', editing());
 }
 function setTab(k, part) { const was = tab; tab = k; if (was !== k) { showTab(); if (k !== 'edit' && pickd) { pickd = null; if (view) view.mark(null); } if (k !== 'edit' && innerWidth > 860) scrollTo({ top: 0 }); } showEdit(part); }
-function showEdit(part) { if (!editing()) return; if (!cur) cur = planOf(specNow()); if (!ed) ed = RB.editor($('edit'), { plan: () => cur, group: () => st.group, set: q => { why = ''; change(RB.cleanSpec({ ...cur.spec, ...q }, st.group), 1); redraw(true); }, edit: changeCab, undo: () => step('hist', 'redo'), redo: () => step('redo', 'hist'), can: () => { const d = st.designs[st.sel]; return [!!(d && d.hist && d.hist.length), !!(d && d.redo && d.redo.length)]; }, sel: () => pickd, pick, msg: () => why }); ed.render(part); }
+function showEdit(part) { if (!editing()) return; if (!cur) cur = planOf(specNow()); if (!ed) ed = RB.editor($('edit'), { plan: () => cur, group: () => st.group, set: q => { why = ''; change(RB.cleanSpec({ ...cur.spec, ...q }, st.group), 1); redraw(true); }, edit: changeCab, move: moved, undo: () => step('hist', 'redo'), redo: () => step('redo', 'hist'), can: () => { const d = st.designs[st.sel]; return [!!(d && d.hist && d.hist.length), !!(d && d.redo && d.redo.length)]; }, sel: () => pickd, pick, msg: () => why }); ed.render(part); }
 // the first change to the example makes it the visitor's own design
 function change(spec, hand) {
   if (isEx()) { st.designs = [{ spec: RB.cleanSpec(RB.PRESETS[st.group][0], st.group) }]; st.sel = 0; showChat(); }
@@ -156,8 +156,13 @@ function changeCab(id, q) {
   const spec = RB.cleanSpec({ ...s, edits: e }, st.group), n = planOf(spec); if (n.lost > cur.lost || n.errors.length > cur.errors.length) { why = 'That does not fit here, because the cabinets beside it have no room to give.'; showEdit(); return; }
   change(spec, 1); redraw(true);
 }
+// an appliance was moved, or could not be
+function moved(key, r) {
+  why = r.why || ''; if (!r.ok) { showEdit(); return; } const w = why; const isl = r.set && Object.fromEntries(Object.entries(cur.spec.edits || {}).filter(([k]) => !/^I\d/.test(k))); change(RB.cleanSpec({ ...cur.spec, ...r.set, ...(isl ? { edits: isl } : {}), spots: r.spots }, st.group), 1); if (w && why !== w) why = `${w} ${why}`;
+  const n = planOf(st.designs[st.sel].spec); pickd = n.spots[key] ? RB.partOf(n, key) : null; redraw(true);
+}
 function step(from, to) { const d = st.designs[st.sel]; if (!d || !d[from] || !d[from].length) return; why = ''; d[to] = [...(d[to] || []), d.spec]; d.spec = d[from].pop(); redraw(true); save(); }
-function pick(part) { if (part && part === pickd) part = null; pickd = part; if (view) view.mark(part); if (part) { if (part.startsWith('cab:')) why = ''; setTab('edit', part); } else showEdit(); }
+function pick(part) { if (part && part === pickd) part = null; pickd = part; if (view) view.mark(part); if (part) { if (part.startsWith('cab:') || RB.spotOf(cur, part)) why = ''; setTab('edit', part); if (view && RB.spotOf(cur, part)) hint(RB.spotOf(cur, part) === 'sink' ? 'Drag it along the wall, to another wall, or onto the island.' : 'Drag it along the wall, or to another wall, to move it.'); } else showEdit(); }
 
 function showCards() {
   $('cards').hidden = !st.designs.length; $('cards').replaceChildren(...st.designs.map((d, i) => { const b = el('button', { onclick: () => { if (st.sel === i) return; st.sel = i; pickd = null; why = ''; showChat(); redraw(); save(); } }, d.pic ? el('img', { src: d.pic, alt: '' }) : el('i'), el('span', { textContent: `${i + 1}. ${d.spec.name}` })); b.setAttribute('aria-pressed', i === st.sel); return b; }));
@@ -218,6 +223,8 @@ function hint(t) { $('hint').textContent = matchMedia('(pointer:coarse)').matche
 const holdBtn = (b, on, off, tap) => { let t = 0; const end = () => { if (t) { clearInterval(t); t = 0; if (off) off(); } }; b.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); b.focus({ preventScroll: true }); try { b.setPointerCapture(e.pointerId); } catch {} on(); clearInterval(t); t = setInterval(off ? () => {} : on, 40); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) b.addEventListener(k, end); b.addEventListener('contextmenu', e => e.preventDefault()); b.addEventListener('click', e => { if (!e.detail) tap(); }); };
 try {
   view = new RB.View($('stage')); view.onmode = setMode; view.onpick = part => { if (part === 'floor') return false; if (RB.sectionOf(part, st.group) || part.startsWith('cab:')) pick(part); return true; };
+  view.movable = part => { const k = cur ? RB.spotOf(cur, part) : ''; if (!k) return null; const s = cur.spots[k]; return { ...s, key: k, h: ['fridge', 'oven', 'micro', 'pantry'].includes(k) ? 84 : 36 }; };
+  view.ondrop = (part, wall, x) => { const k = RB.spotOf(cur, part); if (k) moved(k, RB.moveTo(cur, k, wall, x)); };
   view.onhover = part => { const t = part && cur ? RB.partName(cur, part) : ''; $('what').textContent = t; $('what').hidden = !t; }; $('stage').addEventListener('pointerleave', () => { $('what').hidden = true; });
   holdBtn($('vIn'), () => view.zoom(.95), null, () => view.zoom(.8)); holdBtn($('vOut'), () => view.zoom(1.05), null, () => view.zoom(1.25)); holdBtn($('vL'), () => view.turn(-.03), null, () => view.turn(-.18)); holdBtn($('vR'), () => view.turn(.03), null, () => view.turn(.18));
   for (const [id, k] of [['wF', 'f'], ['wB', 'b'], ['wL', 'l'], ['wR', 'r']]) holdBtn($(id), () => view.hold(k, true), () => view.hold(k, false), () => { view.hold(k, true); setTimeout(() => view.hold(k, false), 350); });
