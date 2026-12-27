@@ -23,19 +23,19 @@ header img{width:52px;height:auto;display:block;flex:none}header p{color:var(--m
 main{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,430px);grid-template-areas:'a b' 'c b';grid-template-rows:auto 1fr;gap:20px 24px;padding:18px max(16px,2vw) 48px;max-width:1720px;margin:0 auto}
 #left{grid-area:a}#side{grid-area:b;display:grid;gap:14px;align-content:start}#setup{display:grid;gap:18px}#detail{grid-area:c}
 @media(min-width:861px){.editing #side{position:sticky;top:14px;align-self:start}.editing #edit{max-height:calc(100vh - 100px);overflow-y:auto;overscroll-behavior:contain;padding-top:0}}
-@media(max-width:860px){main{display:flex;flex-direction:column}.editing #left{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0;margin-top:-6px}.editing #cards{display:none}}
+@media(max-width:860px){main{display:flex;flex-direction:column}.editing #left{display:contents}.editing #stage{position:sticky;top:6px;z-index:5;flex:none;box-shadow:0 0 0 6px var(--bg)}.editing #ctl{margin-top:-6px}.editing #cards{display:none}}
 #stage{position:relative;height:clamp(300px,60vh,720px);border-radius:10px;overflow:hidden;background:#E4DDD0;border:1px solid var(--line)}
-#stage:has(+#cards[hidden]){height:clamp(300px,calc(100vh - 130px),820px)}
-@media(max-width:860px){#stage,#stage:has(+#cards[hidden]){height:min(66vw,52vh);min-height:260px}}
+#stage:has(~#cards[hidden]){height:clamp(300px,calc(100vh - 184px),820px)}
+@media(max-width:860px){#stage,#stage:has(~#cards[hidden]){height:min(76vw,52vh);min-height:260px}main{padding:10px 10px 40px;gap:14px}.box{padding:14px}}
 #stage canvas{display:block;width:100%;height:100%;object-fit:cover}
 #stage canvas:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
 #tag{position:absolute;left:12px;top:12px;pointer-events:none;background:#1A1714e0;color:#fff;border-radius:6px;padding:6px 11px;font-size:14px;max-width:60%}
-#views{position:absolute;right:10px;top:10px;display:grid;gap:6px}
-#views button{width:44px;height:44px;border-radius:8px;border:1px solid #D9C7A6;background:#fffc;color:#1A1714;font-size:20px;line-height:1}
-#look{position:absolute;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100% - 24px)}#look button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid #D9C7A6;background:#fffd;color:#1A1714;font-weight:600}#look [hidden]{display:none}@media(max-width:860px){#look{max-width:calc(100% - 180px)}#look button{padding:0 10px;font-size:14px}#stage{height:clamp(360px,60vh,720px)}}
-#pad{position:absolute;right:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,46px);gap:5px}#pad button{width:46px;height:46px;border-radius:8px;border:1px solid #D9C7A6;background:#fffc;color:#1A1714;font-size:20px;line-height:1;touch-action:none;user-select:none;-webkit-user-select:none}#wF{grid-column:2}#wL{grid-column:1}#views button{touch-action:none;user-select:none;-webkit-user-select:none}
-#hint,#what{position:absolute;left:50%;transform:translateX(-50%);background:#1A1714e0;color:#fff;border-radius:6px;padding:6px 12px;font-size:14px;pointer-events:none;text-align:center}#hint{bottom:66px;width:max-content;max-width:min(62%,460px)}#what{top:12px;max-width:46%}
-@media(max-width:860px){#what,#tag{display:none}#hint{bottom:auto;top:62px;font-size:13px;max-width:86%}#views{grid-auto-flow:column}.bar h2{font-size:20px}}
+/* the buttons sit under the picture, so nothing covers the room */
+#ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#ctl button{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-weight:600}#look{display:contents}#look button{padding:0 16px}
+#views,#pad{display:flex;gap:6px}#views{margin-left:auto}#views button,#pad button{font-size:20px;line-height:1;touch-action:none;user-select:none;-webkit-user-select:none}
+@media(max-width:860px){#ctl{gap:6px;margin-top:8px}#look button{padding:0 10px;font-size:14px;flex:1 1 40%}#vIns{flex:1 1 0!important;padding:0 4px!important;white-space:nowrap}#vIns{order:-3}#views{order:-2}#pad{order:-1;flex:1 0 100%}#pad button{flex:1}}
+#hint,#what{position:absolute;left:50%;transform:translateX(-50%);background:#1A1714e0;color:#fff;border-radius:6px;padding:6px 12px;font-size:14px;pointer-events:none;text-align:center}#hint{bottom:14px;width:max-content;max-width:min(62%,460px)}#what{top:12px;max-width:46%}
+@media(max-width:860px){#what,#tag{display:none}#hint{bottom:10px;font-size:13px;max-width:92%}.bar h2{font-size:20px}}
 #tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:10px;padding:4px}#tabs button{min-height:46px;border:0;border-radius:7px;background:none;font-weight:600}#tabs button[aria-pressed=true]{background:var(--acc);color:var(--on)}
 #edit{gap:10px}.bar{position:sticky;top:0;z-index:2;background:var(--card);padding:14px 0 8px;align-items:center}@media(max-width:860px){.bar{position:static;padding:0}}
 .bar .acts{flex-wrap:nowrap;flex:none}.x{min-height:40px;border:1px solid var(--line);border-radius:8px;background:none;font-weight:600;font-size:15px;padding:0 13px}
@@ -107,9 +107,9 @@ a{color:var(--acc)}
 <main>
   <section id="left" aria-label="Your room">
     <div id="stage"><div id="tag">Loading the 3D view</div>
-      <div id="what" hidden></div><div id="hint" role="status" hidden></div><div id="look"><button id="vIns" type="button">Walk inside</button><button id="vIF" type="button" hidden>View island (front)</button><button id="vIB" type="button" hidden>View island (back)</button></div><div id="pad" hidden><button id="wF" aria-label="Walk forward">↑</button><button id="wL" aria-label="Step left">←</button><button id="wB" aria-label="Walk back">↓</button><button id="wR" aria-label="Step right">→</button></div>
-      <div id="views"><button id="vIn" aria-label="Zoom in">+</button><button id="vOut" aria-label="Zoom out">−</button><button id="vL" aria-label="Turn left">‹</button><button id="vR" aria-label="Turn right">›</button></div>
+      <div id="what" hidden></div><div id="hint" role="status" hidden></div>
       <div id="busy" role="status" hidden><span id="busyText"></span><button id="stop">Stop</button></div></div>
+    <div id="ctl"><div id="look"><button id="vIns" type="button">Walk inside</button><button id="vIF" type="button" hidden>View island (front)</button><button id="vIB" type="button" hidden>View island (back)</button></div><div id="pad" hidden><button id="wL" aria-label="Step left">←</button><button id="wF" aria-label="Walk forward">↑</button><button id="wB" aria-label="Walk back">↓</button><button id="wR" aria-label="Step right">→</button></div><div id="views"><button id="vIn" aria-label="Zoom in">+</button><button id="vOut" aria-label="Zoom out">−</button><button id="vL" aria-label="Turn left">‹</button><button id="vR" aria-label="Turn right">›</button></div></div>
     <div id="cards" hidden></div>
   </section>
   <aside id="side">
