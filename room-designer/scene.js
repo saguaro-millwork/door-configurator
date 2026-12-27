@@ -401,7 +401,8 @@ class View {
   // counter slab with real sink openings; holes: [x, z, w, d, round]
   slab(g, x, z, w, d, holes = [], h = 1.5) { return this.slabOf(g, [[x, z], [x + w, z], [x + w, z + d], [x, z + d]], holes, h); }
   slabOf(g, pts, holes = [], h = 1.5) {                      // pts: the outline, square corners only
-    const b = .14, n0 = pts.length, turn = Math.sign(pts.reduce((t, p, i) => { const q = pts[(i + 1) % n0]; return t + p[0] * q[1] - q[0] * p[1]; }, 0)), inn = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [-(q[1] - p[1]) / l * turn, (q[0] - p[0]) / l * turn]; };
+    const b = .14, n0 = pts.length; if (pts.reduce((t, p, i) => { const q = pts[(i + 1) % n0]; return t + p[0] * q[1] - q[0] * p[1]; }, 0) < 0) pts = [...pts].reverse(); // the cut edge of a sink opening faces the right way only for this direction
+    const inn = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [-(q[1] - p[1]) / l, (q[0] - p[0]) / l]; };
     const S = new T3.Shape(pts.map((p, i) => { const u = inn(pts[(i + n0 - 1) % n0], p), v = inn(p, pts[(i + 1) % n0]); return new T3.Vector2(p[0] + b * (u[0] + v[0]), p[1] + b * (u[1] + v[1])); }));
     for (const [a, e, ww, dd, o] of holes) { const q = new T3.Path(), cx = a + ww / 2, cy = e + dd / 2; if (o) q.absellipse(cx, cy, ww / 2 + b, dd / 2 + b, 0, 2 * PI, true); else { const X0 = cx - ww / 2 - b, X1 = cx + ww / 2 + b, Y0 = cy - dd / 2 - b, Y1 = cy + dd / 2 + b; q.setFromPoints([[X0, Y0], [X0, Y1], [X1, Y1], [X1, Y0]].map(k => new T3.Vector2(...k))); } S.holes.push(q); }
     const ge = new T3.ExtrudeGeometry(S, { depth: h - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 28 }), n = ge.attributes.normal, p = ge.attributes.position, u = ge.attributes.uv; ge.rotateX(PI / 2); ge.translate(0, 36 - b, 0);
