@@ -212,7 +212,7 @@ const FAM={
  VC1:{n:'Vanity combo, offset sink',d:21,w:[30,36,42,48,54,60],dw:36,hand:1,vc:{30:[18,12],36:[24,12],42:[27,15],48:[30,18],54:[36,18],60:[36,24]},desc:'Offset-sink vanity: sink on one side, three drawers on the other, built as one cabinet. Specify drawers left or right'},
  VC2:{n:'Vanity combo, drawers both sides',d:21,w:[54,60,72],dw:60,vc:{54:[12,30,12],60:[15,30,15],72:[18,36,18]},desc:'Single-sink vanity with the sink centered between two drawer stacks, built as one cabinet'},
  VCD:{n:'Vanity combo, double sink',d:21,w:[72,78,84],dw:72,vc:{72:[27,18,27],78:[30,18,30],84:[33,18,33]},desc:'Double-sink vanity with a shared drawer stack in the center, built as one cabinet'},
- VFS:{n:'Furniture-style vanity',d:21,w:[30,36,48,60,72],dw:36,legs:8,desc:'Furniture-style vanity on an applied base of 1 1/2" x 1 1/2" hardwood legs and rails with an open shelf near the floor. The box sits 8" up; the legs add 3" to the overall width. The drawer and door layout is set on your drawings; a drawer over a door per bay is shown'},
+ VFS:{n:'Furniture-style vanity',d:21,w:[30,36,48,60,72],dw:36,legs:8,desc:'Furniture-style vanity on an applied base of 1 1/2" x 1 1/2" hardwood legs and rails with an open shelf near the floor. The box sits 8" up between the legs, all within the overall width. The drawer and door layout is set on your drawings; a drawer over a door per bay is shown'},
  PNL:{n:'Panels and fillers',d:24,w:[],dw:0,items:['BEP','WEP30','WEP36','WEP42','TEP96','REP96','DWP','IBP48','IBP96','PNL15','F330','F342','F3B','F396','F696','SKN','PLY'],desc:'Finished to match your doors. All panels are 3/4" thick and trimmed to fit on site'},
  WMC:{n:'Wall microwave',d:16,h:[30,36,42],w:[27,30],dw:30,dh:36,desc:'16" deep wall cabinet with an 18" open microwave bay and doors above'}};
 const RAS=false;// Rev-A-Shelf inserts: preview only until permission is confirmed (the website copy sets this false)
@@ -906,13 +906,15 @@ let camFam='';const yaw0=()=>{const f=FAM[fam];return f.corner==='end'?(hand==='
 async function build(){await loadHG();const f=FAM[fam];if(camFam!==fam+hand){camFam=fam+hand;tYaw=yaw0();}const D=f.d,Hc=f.h?H:34.5,tall=fam==='PC'||fam==='OC'||/^TD\d$/.test(fam)||!!f.ovn||['TFH','TB','TBL','T3T','VT','THD'].includes(fam),wall=['W','WR','WBC','WMC','WS','WC1D','WC2D','WC3D','WL','WBL','WOS','WOE','WSP','AG','AGL','VCT','WWC','WWX','WWL','W2D','WSB'].includes(fam);
   const toe=!wall&&!f.float&&!f.legs&&!mods.includes('NT'),Db=D-T,iw=W-2*T;
   let parts;try{parts=await doorModel(doorI);slabParts=slabParts||await doorModel(0);}catch(e){msg.textContent='Door model could not load.';return;}
+  const Wall=W;if(f.legs)W=Wall-3;// furniture vanity: the 1 1/2" legs sit inside the listed width, so the box is 3" narrower
+  try{
   root.clear();LINKS=[];HLINKS=[];const box_=new THREE.Group(),fr=new THREE.Group(),inner=new THREE.Group();root.add(box_,inner,fr);
   if(f.corner){buildCorner(f,parts,box_,inner,fr,Hc);return;}
   if(f.hood){buildHood(f,parts,box_,fr,Hc);return;}
   if(f.items){buildItem(parts,box_,fr);return;}
   // sides, bottom, top, back. Sides and bottom run 1/4" past the back for scribing to the wall.
   const yb=f.legs?f.legs:toe?TOE:0,S=SCRIBE,zb=S+T,X0=T-DADO,X1=W-T+DADO,hasTop=wall||tall||!!f.top,fixedY=[];const ovn=f.ovn?[yb+f.ovn[0],yb+f.ovn[1]]:fam==='OC'?[yb+22,yb+52]:null;
-  if(fam==='PC')fixedY.push(yb+50);if(fam==='WS')fixedY.push(Hc-18);if(f.nd&&/^WC/.test(fam))fixedY.push(f.nd*6);if(/^TD/.test(fam))fixedY.push(f.nd===1?yb+12:34.5);if(fam==='WMC')fixedY.push(T+18+T/2);if(ovn)fixedY.push(ovn[0]-T/2,ovn[1]+T/2);if(fam==='TB'||fam==='TFH')fixedY.push(yb+50);if(fam==='TBL'||fam==='VT')fixedY.push(34.5);if(fam==='T3T')fixedY.push(34.5,54.25);if(fam==='WSB')fixedY.push(Hc-18);if(fam==='VSBI')fixedY.push(yb+6+T/2);if(fam==='BM')fixedY.push(yb+12+T/2);
+  if(fam==='PC')fixedY.push(yb+50);if(fam==='WS')fixedY.push(Hc-18);if(f.nd&&/^WC/.test(fam))fixedY.push(f.nd*6);if(/^TD/.test(fam))fixedY.push(f.nd===1?yb+12:34.5);if(fam==='WMC')fixedY.push(T+18+T/2);if(ovn)fixedY.push(ovn[0]-T/2,ovn[1]+T/2);if(fam==='TB'||fam==='TFH')fixedY.push(yb+50);if(fam==='TBL'||fam==='VT')fixedY.push(34.5);if(fam==='T3T')fixedY.push(34.5,54.25);if(fam==='WSB')fixedY.push(Hc-18);if(fam==='VSBI'||fam==='SBI')fixedY.push(yb+6+T/2);if(fam==='BM')fixedY.push(yb+12+T/2);
   const slots=[[S,S+T,-1,Hc+1],[-1,D+1,yb,yb+T]];// full dados: back, bottom
   if(hasTop)slots.push([S-0.001,Db+1,Hc-T,Hc+1]);else slots.push([Db-4,Db-0.5,Hc-T,Hc+1],[zb,zb+3.5,Hc-T,Hc+1]);// top full / blind stretcher dados
   for(const y of fixedY)slots.push([zb,Db-0.5,y-T/2,y+T/2]);// blind dados for fixed shelves
@@ -1170,7 +1172,8 @@ async function build(){await loadHG();const f=FAM[fam];if(camFam!==fam+hand){cam
     if(mods.includes('ABT-C')||mods.includes('ABT-M')){const c=new THREE.Mesh(new THREE.BoxGeometry(W-2,0.3,0.55),mods.includes('ABT-C')?metal:boreMat);c.position.set(W/2,yB-0.3,Db-2);c.userData={name:'Light channel groove',cat:'hardware'};fr.add(c);}}
   if(mods.includes('LED')||mods.includes('LED24')){const ledM=new THREE.MeshStandardMaterial({color:0xfff6dc,emissive:0xffe9b0,emissiveIntensity:1.2}),inside=mods.includes('LED'),yL=inside?(hasTop?Hc-T-0.15:Hc-T-0.15):(wall?-0.4:yb-0.1),m=new THREE.Mesh(new THREE.BoxGeometry(W-3,0.2,0.5),ledM);
     m.position.set(W/2,yL,Db-2);m.userData={name:inside?'LED channel inside the cabinet':'24V COB LED strip',cat:'hardware'};(inside?inner:fr).add(m);}
-  fr.visible=showFronts;root.position.set(-W/2,0,-D/2);frameCam(W,Hc,D);openState();if(xray)applyXray();msg.hidden=true;draw();}
+  fr.visible=showFronts;root.position.set(-W/2,0,-D/2);frameCam(W,Hc,D);openState();
+  }finally{W=Wall;}if(xray)applyXray();msg.hidden=true;draw();}
 function openState(){const fr=root.children[2];if(!fr)return;for(const l of HLINKS)l.rotation.y=openD?l.userData.open:l.userData.closed;const HS=[];fr.traverse(o=>{if(o.userData&&(o.userData.door||o.userData.drawer||o.userData.lift||o.userData.diag||o.userData.rot))HS.push(o);});for(const h of HS){if(h.userData.diag){const t=openD?h.userData.diag.tr:0;h.position.set(t,0,t);continue;}if(h.userData.rot){h.position.z=h.userData.rot.z+(openD?h.userData.rot.tr:0);continue;}if(h.userData.lift){h.rotation.x=openD?(h.userData.lift>0?-100:165)*Math.PI/180:0;continue;}if(h.userData.door)h.rotation.y=openD?h.userData.door*-((h.userData.deg||(HG?HG.openDeg||90:95))*Math.PI/180):0;if(h.userData.drawer){const tr=openD?(h.userData.travel||18):0;h.position.z=FAM[fam].d-T+tr;if(h.userData.midG)h.userData.midG.position.z=tr/2;if(h.userData.insG)h.userData.insG.position.z=h.userData.insZ+tr;}}draw();}
 // ---- camera / orbit
 let yaw=-0.55,pitch=0.18,dist=120,tYaw=yaw,tPitch=pitch,tDist=dist,cy=17,raf=0,last=0,CTX=0,CTZ=0;
