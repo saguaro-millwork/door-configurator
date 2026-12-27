@@ -179,7 +179,10 @@ function changeCab(id, q) {
 }
 // an appliance was moved, or could not be
 function moved(key, r) {
-  why = r.why || ''; if (!r.ok) { showEdit(); return; } const w = why; const isl = r.set && Object.fromEntries(Object.entries(cur.spec.edits || {}).filter(([k]) => !/^I\d/.test(k))); change(RB.cleanSpec({ ...cur.spec, ...r.set, ...(isl ? { edits: isl } : {}), spots: r.spots }, st.group), 1); if (w && why !== w) why = `${w} ${why}`;
+  why = r.why || ''; if (!r.ok) { showEdit(); return; } const w = why, spec = RB.cleanSpec({ ...cur.spec, ...r.set, spots: r.spots }, st.group), had = Object.keys(cur.spec.edits || {}).filter(k => !(r.set && r.set.isl !== undefined && /^I/.test(k)));
+  // the cabinets get new numbers: carry each one's changes along
+  spec.edits = RB.keepEdits(cur, { ...spec, edits: {} }); if (r.set && !RB.isAdded(key)) for (const k in spec.edits) if (/^I\d/.test(k) || /^Ib/.test(k)) delete spec.edits[k];
+  const less = had.length - cur.lost - Object.keys(spec.edits).length; change(spec, 1); why = [w, less > 0 && `${less === 1 ? 'One cabinet you changed is' : 'Some cabinets you changed are'} no longer in this layout. Undo brings ${less === 1 ? 'it' : 'them'} back.`].filter(Boolean).join(' ');
   const n = planOf(st.designs[st.sel].spec); pickd = n.spots[key] ? RB.partOf(n, key) : null; redraw(true);
 }
 function step(from, to) { const d = st.designs[st.sel]; if (!d || !d[from] || !d[from].length) return; why = ''; d[to] = [...(d[to] || []), d.spec]; d.spec = d[from].pop(); redraw(true); save(); }
@@ -244,7 +247,7 @@ function hint(t) { $('hint').textContent = matchMedia('(pointer:coarse)').matche
 const holdBtn = (b, on, off, tap) => { let t = 0; const end = () => { if (t) { clearInterval(t); t = 0; if (off) off(); } }; b.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); b.focus({ preventScroll: true }); try { b.setPointerCapture(e.pointerId); } catch {} on(); clearInterval(t); t = setInterval(off ? () => {} : on, 40); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) b.addEventListener(k, end); b.addEventListener('contextmenu', e => e.preventDefault()); b.addEventListener('click', e => { if (!e.detail) tap(); }); };
 try {
   view = new RB.View($('stage')); view.onmode = setMode; view.onpick = part => { if (part === 'floor') return false; if (RB.sectionOf(part, st.group) || part.startsWith('cab:')) pick(part); return true; };
-  view.movable = part => { const k = cur ? RB.spotOf(cur, part) : ''; if (!k) return null; const s = cur.spots[k]; return { ...s, key: k, h: ['fridge', 'oven', 'micro', 'pantry'].includes(k) ? 84 : 36 }; };
+  view.movable = part => { const k = cur ? RB.spotOf(cur, part) : ''; if (!k) return null; const s = cur.spots[k]; return { ...s, key: k, h: s.h || (['fridge', 'oven', 'micro', 'pantry'].includes(k) || s.lv === 't' ? 84 : 36) }; };
   view.ondrop = (part, wall, x) => { const k = RB.spotOf(cur, part); if (k) moved(k, RB.moveTo(cur, k, wall, x)); };
   view.onhover = part => { const t = part && cur ? RB.partName(cur, part) : ''; $('what').textContent = t; $('what').hidden = !t; }; $('stage').addEventListener('pointerleave', () => { $('what').hidden = true; });
   holdBtn($('vIn'), () => view.zoom(.95), null, () => view.zoom(.8)); holdBtn($('vOut'), () => view.zoom(1.05), null, () => view.zoom(1.25)); holdBtn($('vL'), () => view.turn(-.03), null, () => view.turn(-.18)); holdBtn($('vR'), () => view.turn(.03), null, () => view.turn(.18));

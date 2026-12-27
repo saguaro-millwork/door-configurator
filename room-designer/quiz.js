@@ -89,12 +89,13 @@ RB.lengthNote = plan => {
 RB.overNote = plan => { const I = plan.island, q = plan.spec.overhang; return I && I.overhang > 2 && I.overhang < q ? `${q} inches does not fit. The room is ${feet(plan.room.depth)} deep, and there must be room to walk behind the island. ${I.overhang} inches is the most that fits.` : ''; };
 RB.notes = plan => {
   const s = plan.spec, r = plan.room, n = [], cabs = Object.values(plan.walls).flat().filter(c => c.kind === 'cab'), has = f => cabs.some(c => f.includes(c.fam));
+  for (const q of plan.unspot || []) n.push(RB.isAdded(q.key) ? 'A cabinet you added no longer fits, so it was left out. It comes back if there is room again.' : `The ${RB.MOVES[q.key]} went back to its usual place, because it no longer fits where you moved it.`);
   if (r.group === 'kitchen') {
     if (s.island && !plan.island) n.push(RB.noIsland(r));
     if (plan.island) n.push(`This island needs about ${feet(66 + plan.island.d + plan.island.overhang + 36)} from the main wall, including a 3 ft walkway behind it. Please check your room depth.`);
     if (s.islandSink && plan.island && !plan.island.sink) n.push('A sink needs a longer island, so it stays on the wall.');
     const all = Object.values(plan.walls).flat(), I = plan.island, its = [...all, ...(I ? I.items : [])], cook = all.find(c => ['range', 'cooktop', 'rangetop'].includes(c.kind)), front = t => its.some(c => (c.fronts || []).some(f => t.includes(f.t)));
-    for (const q of plan.unspot || []) n.push(`The ${RB.MOVES[q.key]} went back to its usual place, because it no longer fits where you moved it.`);
+    
     { const P = plan.spots || {}, k = P.sink; if (k && k.wall !== 'I') for (const d of ['dw', 'dw2']) if (P[d] && (P[d].wall !== k.wall || Math.abs(P[d].x - k.x) - (P[d].w + k.w) / 2 > 36)) { n.push(`The ${RB.MOVES[d]} is more than 3 feet from the sink. Closer is better for its drain hose and for loading.`); break; } }
     if (s.pantry && !has(['T', 'T3D'])) n.push('The pantry cabinet does not fit on these walls, so it was left out.');
     if (s.ovens !== 'none' && !front(['oven'])) n.push('Wall ovens do not fit on these walls, so they were left out.');

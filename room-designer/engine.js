@@ -119,7 +119,7 @@ function heights(ceiling, stacked) {
 /* Place items left to right. {flex} items share what is left, in 3" steps; whatever is under 3" becomes filler. */
 function place(L, items) {
   items = items.filter(Boolean);
-  const need = () => (items.forEach(i => { if (i.role === 'leg') i.w = items.some(q => q.role === 'tall') ? LEG : 0; }), items.reduce((s, i) => s + (i.flex ? i.min || 0 : i.w), 0));
+  const need = () => (items.forEach(i => { if (i.role === 'leg') i.w = items.some(q => q.role === 'tall') ? TEND : 0; }), items.reduce((s, i) => s + (i.flex ? i.min || 0 : i.w), 0));
   while (need() > L) {                                       // too tight: drop the least important item
     const o = items.filter(i => i.opt > 1).sort((a, b) => b.opt - a.opt)[0], big = items.filter(i => i.big), f = items.find(i => i.flex && i.min), n = items.find(i => i.shrink), z = items.find(i => i.opt === 1);
     // the counter beside the sink gives way before the dishwasher does
@@ -147,6 +147,8 @@ function place(L, items) {
 }
 
 // ---------- shared pieces
+RB.ENDS = { thick: ['1-1/2" thick, flush with the doors', 1.5], thin: ['3/4" end panel', .75], door: ['Panel that matches the doors', 1.5], none: ['None', 0] };
+let BEND = 1.5, UEND = 1.5, TEND = 1.5;                     // width to leave for a finished end on base, wall and tall cabinets, set for each plan
 const LEG = 1.5, FACE = .8;                                 // finished ends are 1 1/2" thick and come out flush with the door faces
 function uppers(out, x0, x1, H, S, near, el = 0, er = 0, prev = '') {                  // fill a stretch of wall with wall cabinets
   const len = x1 - x0; if (len < 9) return;
@@ -156,9 +158,9 @@ function uppers(out, x0, x1, H, S, near, el = 0, er = 0, prev = '') {           
     for (const yy of [56, 70]) out.push({ ...cab('FS', 'FS' + w, w, 2, 10, { y: yy, x: x0 + (len - w) / 2, fin: 'accent' }) });
     return;
   }
-  const st = H.wall === 48, widths = st ? range(12, 36) : range(9, 42), room = len - LEG * (el + er);   // el, er: that end shows, so it gets a finished end
+  const st = H.wall === 48, widths = st ? range(12, 36) : range(9, 42), room = len - UEND * (el + er);   // el, er: that end shows, so it gets a finished end
   const ws = fill(room, widths, 30, 24), sum = ws.reduce((a, b) => a + b, 0), s = room - sum; if (!ws.length) return;
-  const slackR = !er && (el || near === 'l' || prev === 'corner'); let x = x0 + LEG * el + (el && er ? s / 2 : slackR ? 0 : s);
+  const slackR = !er && (el || near === 'l' || prev === 'corner' || prev === 'add'); let x = x0 + UEND * el + (el && er ? s / 2 : slackR ? 0 : s);
   if (near === 'l') ws.sort((a, b) => b - a); else if (near === 'r') ws.sort((a, b) => a - b);
   ws.forEach((w, i) => {
     const glass = S.uppers === 'glass' && near && (st || (near === 'l' ? i === 0 : near === 'r' ? i === ws.length - 1 : true));
@@ -223,13 +225,14 @@ function autoIsland(S, w, sink) {
    spec.spots says where the visitor put things: { fridge: { wall: 'B', x: 60 } }, x being its middle from the left end of the wall.
    Everything else stays as close as it can to where it was, and base cabinets fill what is left. */
 RB.MOVES = { range: 'range', fridge: 'refrigerator', oven: 'wall oven cabinet', micro: 'microwave cabinet', dw: 'dishwasher', dw2: 'second dishwasher', sink: 'sink', pantry: 'pantry cabinet' };
+RB.moveName = k => RB.MOVES[k] || 'cabinet you added';
 RB.WALLNAMES = { A: 'main wall', B: 'left wall', C: 'right wall', I: 'island' };
 const keyed = runs => { let n = 0; for (const a of Object.values(runs)) for (const i of a) if (i) i.key = i.role === 'dw' ? n++ ? 'dw2' : 'dw' : i.role === 'tall' ? i.k || 'pantry' : ['range', 'fridge', 'sink'].includes(i.role) ? i.role : ''; return runs; };
 const upTall = i => i.role === 'fridge' || i.role === 'tall', needsLeg = i => i.role === 'tall', isEnd = i => ['corner', 'skip', 'end'].includes(i.role), mid = i => i.x + i.w / 2, HARD = 1e5;
 // wins: the window on each wall, { A, B, C }
 const meetsWin = (wins, wall, x, w) => { const q = wins && wins[wall]; return !!q && x < q.center + q.w / 2 + 3 && x + w > q.center - q.w / 2 - 3; };
 const clashes = (wins, wall, it) => it ? it.filter(i => (i.role === 'range' || upTall(i)) && meetsWin(wins, wall, i.x, i.w)).length : 0;
-function arrange(room, mk, spots, wins, only) {
+function arrange(room, mk, spots, wins, only, extra = {}) {      // extra: cabinets the visitor added, by key
   const base = keyed(mk()), walls = Object.keys(base); for (const w of walls) base[w] = place(room[w], base[w]);
   // slide the sink under the window where the run allows it
   for (const wall of walls) { const win = wins[wall], it = base[wall]; if (!win || !it) continue; const k = it.findIndex(i => i.role === 'sink'), a = k >= 0 && it.slice(0, k).reverse().find(i => i.flex), b = k >= 0 && it.slice(k).find(i => i.flex);
@@ -241,19 +244,19 @@ function arrange(room, mk, spots, wins, only) {
   const solve = (keys, more) => {
     const runs = keyed(mk()), hit = new Set(), at = k => { for (const w of walls) { const n = runs[w].findIndex(i => i && i.key === k); if (n >= 0) return [w, n]; } return null; };
     const take = (k, wall, o) => { const p = at(k); if (!p) return false; const [i] = runs[p[0]].splice(p[1], 1); hit.add(p[0]).add(wall); runs[wall].push(Object.assign(i, o)); return true; };
-    for (const k of keys) { const s = spots[k]; if (!was[k]) return { why: { t: 'none' } }; if (!runs[s.wall]) return { why: { t: 'wall', wall: s.wall } }; take(k, s.wall, { want: s.x, pull: k === keys[keys.length - 1] ? 200 : 50 }); }
+    for (const k of keys) { const s = spots[k]; if (extra[k]) { if (!runs[s.wall]) return { why: { t: 'wall', wall: s.wall } }; hit.add(s.wall); runs[s.wall].push({ ...extra[k], key: k, want: s.x, pull: k === keys[keys.length - 1] ? 200 : 50 }); continue; } if (!was[k]) return { why: { t: 'none' } }; if (!runs[s.wall]) return { why: { t: 'wall', wall: s.wall } }; take(k, s.wall, { want: s.x, pull: k === keys[keys.length - 1] ? 200 : 50 }); }
     if (keys.includes('sink')) for (const k of ['dw', 'dw2']) if (!keys.includes(k) && was[k] && was[k].wall === was.sink.wall) take(k, spots.sink.wall, { want: spots.sink.x + (was[k].x - was.sink.x), pull: 3 });
     const put = { ...base };
     for (const w of hit) {
       const all = runs[w].filter(i => i && !i.flex && i.role !== 'leg'), B = [], add = [];
-      for (const i of all) { if (isEnd(i)) continue; const q = was[i.key]; if (q) { i.w = q.i.w; if (q.i.id) i.id = q.i.id; } else if (!more) continue; if (i.want === undefined && q) { const mw = i.role === 'sink' && wins[w]; i.want = mw ? wins[w].center : q.x; i.pull = mw ? 8 : 1; B.push(i); } else { if (i.want === undefined) { i.want = room[w] / 2; i.pull = .1; } add.push(i); } }
+      for (const i of all) { if (isEnd(i)) continue; const q = was[i.key]; if (q) { i.w = q.i.w; if (q.i.id) i.id = q.i.id; } else if (!more && !i.added) continue; if (i.want === undefined && q) { const mw = i.role === 'sink' && wins[w]; i.want = mw ? wins[w].center : q.x; i.pull = mw ? 8 : 1; B.push(i); } else { if (i.want === undefined) { i.want = room[w] / 2; i.pull = .1; } add.push(i); } }
       B.sort((p, q) => was[p.key].x - was[q.key].x); add.sort((p, q) => q.pull - p.pull);
       const r = line(room[w], w, all.filter(isEnd), B, add, wins, base[w]); if (!r.it) return { why: { ...r.why, wall: w } }; put[w] = r.it;
     }
     return { put };
   };
   // all together first; if that fails, one after the other, leaving out what no longer fits
-  const keep = [], ks = Object.keys(spots), both = l => { const r = solve(l, true); return r.put ? r : solve(l, false); }; if (!ks.length) return out;
+  const keep = [], ks = Object.keys(spots).filter(k => extra[k] || RB.MOVES[k]), both = l => { const r = solve(l, true); return r.put ? r : solve(l, false); }; if (!ks.length) return out;
   const whole = both(ks); if (whole.put) { out.put = whole.put; return out; } if (only) { out.lost.push({ key: only, ...whole.why }); return out; }
   for (const k of ks) { const r = both([...keep, k]); if (r.put) { keep.push(k); out.put = r.put; } else out.lost.push({ key: k, ...r.why }); }
   return out;
@@ -273,9 +276,9 @@ function line(L, wall, ends, B, add, wins, before) {
   const run = O => {                                         // the cheapest way to space this order
     const memo = new Map(), go = (i, pos) => {
       const k = i * 1e5 + Math.round(pos * 8), m = memo.get(k); if (m) return m; const p = O[i - 1], b = O[i]; let best = { c: Infinity };
-      if (!b) { const leg = p && needsLeg(p) && (cor(s1) || a1 - pos >= 3) ? LEG : 0, rest = a1 - pos - leg; if (rest >= -.01) { const g = f3(rest); best = { c: gapCost(g, p, null), g, leg, slack: rest - g }; } }
+      if (!b) { const leg = p && needsLeg(p) && (cor(s1) || a1 - pos >= 3) ? TEND : 0, rest = a1 - pos - leg; if (rest >= -.01) { const g = f3(rest); best = { c: gapCost(g, p, null), g, leg, slack: rest - g }; } }
       else for (let g = 0; ; g += 3) {
-        const l1 = p && needsLeg(p) && (g || !upTall(b)) ? LEG : 0, l2 = needsLeg(b) && (g || (p ? !upTall(p) : cor(s0))) && !(l1 && !g) ? LEG : 0, x = pos + l1 + g + l2; if (x + b.w > a1 + .01) break;
+        const l1 = p && needsLeg(p) && (g || !upTall(b)) ? TEND : 0, l2 = needsLeg(b) && (g || (p ? !upTall(p) : cor(s0))) && !(l1 && !g) ? TEND : 0, x = pos + l1 + g + l2; if (x + b.w > a1 + .01) break;
         let c = gapCost(g, p, b) + b.pull * Math.abs(X(x, b.w) + b.w / 2 - b.want); if ((isR(b) || upTall(b)) && meetsWin(wins, wall, X(x, b.w), b.w)) c += b.pull >= 50 ? HARD * 900 : HARD * 100; if (b.role === 'dw') { if (!g && !p && cor(s0)) c += 8; if (sinkHere && b.pull < 50 && !((!g && p && p.role === 'sink') || (O[i + 1] && O[i + 1].role === 'sink'))) c += 25; }
         const n = go(i + 1, x + b.w); c += n.c; if (c < best.c - 1e-9) best = { c, g, l1, l2, x, n };
       }
@@ -288,7 +291,7 @@ function line(L, wall, ends, B, add, wins, before) {
   // no worse than the usual layout, which can already be tight
   let tight = 0, clash = 0; before.forEach((i, k) => { if (i.role === 'range') for (const s of [-1, 1]) { const q = before[k + s]; if (!(q && q.flex && q.w >= 12)) tight++; } if ((i.role === 'range' || upTall(i)) && meetsWin(wins, wall, i.x, i.w)) clash++; });
   if (!(R.c < HARD * 100 * (clash + 1)) || R.c % (HARD * 100) >= HARD * (tight + 1)) return { why: { t: R.c < Infinity && R.c >= HARD * 100 * (clash + 1) ? 'window' : 'tight' } };
-  let out = s0 ? [s0] : [], n = R; const leg = () => ({ role: 'leg', w: LEG }), gap = w => ({ flex: 1, w, near: '' });
+  let out = s0 ? [s0] : [], n = R; const leg = () => ({ role: 'leg', w: TEND }), gap = w => ({ flex: 1, w, near: '' });
   for (const b of O) { if (n.l1) out.push(leg()); if (n.g) out.push(gap(n.g)); if (n.l2) out.push(leg()); out.push(b); n = n.n; }
   if (n.leg) out.push(leg()); if (n.g) out.push(gap(n.g)); if (cor(s1) && n.slack > .3) out.push(gap(n.slack)); if (s1) out.push(s1);
   if (rev) out.reverse(); let x = rev ? L - out.reduce((s, i) => s + i.w, 0) : 0; for (const i of out) { i.x = x; x += i.w; }
@@ -298,16 +301,17 @@ function line(L, wall, ends, B, add, wins, before) {
 }
 /* Try to put something at a place. Gives { ok, spots, why }: why says what was in the way. */
 const inWords = n => { n = Math.max(1, Math.round(n)); return n < 12 ? `${n}"` : `${Math.floor(n / 12)}' ${n % 12}"`; };
-const blocked = (plan, key, wall, x) => { const r = plan.room, w = (plan.spots[key] || { w: 30 }).w, a = x - w / 2, b = x + w / 2, L = r[wall], tall = ['fridge', 'oven', 'micro', 'pantry'].includes(key), cl = wall === 'C' || wall === 'A' && ['L-left', 'U'].includes(r.shape), cr = wall === 'B' || wall === 'A' && ['L-right', 'U'].includes(r.shape);
+const blocked = (plan, key, wall, x) => { const r = plan.room, w = (plan.spots[key] || { w: 30 }).w, a = x - w / 2, b = x + w / 2, L = r[wall], tall = ['fridge', 'oven', 'micro', 'pantry'].includes(key) || (plan.spots[key] || {}).lv === 't', cl = wall === 'C' || wall === 'A' && ['L-left', 'U'].includes(r.shape), cr = wall === 'B' || wall === 'A' && ['L-right', 'U'].includes(r.shape);
   return a < -.5 && !cl || b > L + .5 && !cr ? 'The wall ends there.' : cl && a < 35.5 || cr && b > L - 35.5 ? 'The corner cabinet is there.' : (tall || key === 'range') && meetsWin(r.wins, wall, a, w) ? 'The window is there.' : key === 'range' ? 'A range needs at least 12 inches of counter on each side.' : 'What is beside it has no more room to give.'; };
+const noUpper = (plan, l, wall) => `The ${RB.WALLNAMES[wall]} has no open stretch wide enough for this wall cabinet. ${l.most >= 9 ? `The widest that fits there is ${Math.floor(l.most / 3) * 3}".` : 'Windows, the hood and tall cabinets take the space.'}`;
 const moveOne = (plan, key, wall, x) => {
-  const cur = plan.spots && plan.spots[key], nm = RB.MOVES[key]; if (!cur) return { why: `There is no ${nm} on these walls.` }; const spots = { ...plan.spec.spots }; delete spots[key]; spots[key] = { wall, x };
+  const cur = plan.spots && plan.spots[key], nm = RB.moveName(key); if (!cur) return { why: `There is no ${nm} on these walls.` }; const spots = { ...plan.spec.spots }; delete spots[key]; spots[key] = { wall, x };
   const trying = plan.unspot.length ? '' : key, p = RB.planRoom(plan.room, { ...plan.spec, spots, trying }), l = p.unspot.find(q => q.key === key) || p.unspot.find(q => !plan.unspot.some(o => o.key === q.key)), W = RB.WALLNAMES[wall];
-  if (l) return { why: l.t === 'full' ? `The ${W} is ${inWords(plan.room[wall])} long. The ${nm} needs ${inWords(l.need)} more than it has, next to what is already there.` : l.t === 'wall' ? `There are no cabinets on the ${W}. Pick a layout that uses it first.` : l.t === 'window' ? `The ${nm} does not fit on the ${W} without covering the window.` : `The ${nm} does not fit on the ${W} beside what is already there${key === 'range' || wall === (plan.spots.range || {}).wall ? '. A range needs 12 inches of counter on each side' : ''}.` };
+  if (l) return { why: l.t === 'up' ? noUpper(plan, l, wall) : l.t === 'full' ? `The ${W} is ${inWords(plan.room[wall])} long. The ${nm} needs ${inWords(l.need)} more than it has, next to what is already there.` : l.t === 'wall' ? `There are no cabinets on the ${W}. Pick a layout that uses it first.` : l.t === 'window' ? `The ${nm} does not fit on the ${W} without covering the window.` : `The ${nm} does not fit on the ${W} beside what is already there${key === 'range' || wall === (plan.spots.range || {}).wall ? '. A range needs 12 inches of counter on each side' : ''}.` };
   const got = p.spots[key], off = Math.abs(got.x - x) > 2.9, why = off ? blocked(plan, key, wall, x) : ''; if (got.wall === cur.wall && Math.abs(got.x - cur.x) < .5) return { why: why || 'It is already there.', same: 1 };
   // keep where it landed, so the next change does not shift it
   let q = got, end = p; for (let i = 0; i < 4; i++) { const y = Math.round(q.x * 8) / 8; if (Math.abs(spots[key].x - y) < .2 && i) break; spots[key] = { wall, x: y }; end = RB.planRoom(plan.room, { ...plan.spec, spots, trying }); if (end.unspot.length > plan.unspot.length) return { why: why || `The ${nm} does not fit there.` }; q = end.spots[key]; }
-  const gone = Object.keys(plan.spots).find(k => !end.spots[k]); if (gone) return { why: `That leaves no room for the ${RB.MOVES[gone]}.` };
+  const gone = Object.keys(plan.spots).find(k => !end.spots[k]); if (gone) return { why: `That leaves no room for the ${RB.moveName(gone)}.` };
   const under = z => { const s = z.spots.range; return !!(s && meetsWin(plan.room.wins, s.wall, s.x - s.w / 2, s.w)); };
   if (key !== 'range' && under(end) && !under(plan)) return { why: 'That pushes the range in front of the window.' };
   if (q.wall === cur.wall && Math.abs(q.x - cur.x) < .5) return { why: why || 'It is already there.', same: 1 };
@@ -334,12 +338,12 @@ const sinkToWall = (plan, wall, x) => {
   const out = q => dws(q) < dws(plan) && `The walls have no room for ${dws(q) ? 'the second' : 'a'} dishwasher, so it was left out.`;
   // something moved earlier may stand where the sink used to be: place both at once, or let that one go back
   if (p.errors.length || p.unspot.length > plan.unspot.length) {
-    for (const k of ['', ...Object.keys(S.spots || {})]) { const s = { ...S.spots }; delete s[k]; const e = RB.planRoom(plan.room, { ...S, ...set, spots: { ...s, sink: { wall, x } } }); if (e.errors.length || e.unspot.length > plan.unspot.length || e.spots.sink.wall !== wall || Object.keys(plan.spots).some(q => !e.spots[q])) continue;
+    for (const k of ['', ...Object.keys(S.spots || {}).filter(q => RB.MOVES[q])]) { const s = { ...S.spots }; delete s[k]; const e = RB.planRoom(plan.room, { ...S, ...set, spots: { ...s, sink: { wall, x } } }); if (e.errors.length || e.unspot.length > plan.unspot.length || e.spots.sink.wall !== wall || Object.keys(plan.spots).some(q => !e.spots[q])) continue;
       const spots = { ...s, sink: { wall, x: e.spots.sink.x } }, f = RB.planRoom(plan.room, { ...S, ...set, spots }); if (f.errors.length || f.unspot.length > plan.unspot.length || f.spots.sink.wall !== wall) continue;
-      return { ok: 1, spots, set, x: f.spots.sink.x, why: [k && `To make room, the ${RB.MOVES[k]} went back to the ${RB.WALLNAMES[f.spots[k].wall]}.`, out(f)].filter(Boolean).join(' ') }; }
+      return { ok: 1, spots, set, x: f.spots.sink.x, why: [k && `To make room, the ${RB.moveName(k)} went back to the ${RB.WALLNAMES[f.spots[k].wall]}.`, out(f)].filter(Boolean).join(' ') }; }
     return { why: 'With the sink on the wall, something you moved no longer fits. Put that back first.' };
   }
-  const gone = Object.keys(plan.spots).find(k => !k.startsWith('dw') && !p.spots[k]); if (gone) return { why: `With the sink on the wall there is no room for the ${RB.MOVES[gone]}.` };
+  const gone = Object.keys(plan.spots).find(k => !k.startsWith('dw') && !p.spots[k]); if (gone) return { why: `With the sink on the wall there is no room for the ${RB.moveName(gone)}.` };
   const m = RB.moveTo(p, 'sink', wall, x), at = p.spots.sink.wall === wall; if (!m.ok && !at) return m;
   return { ok: 1, spots: m.ok ? m.spots : { ...S.spots }, set, x: m.ok ? m.x : p.spots.sink.x, why: [m.ok ? m.why : m.same ? '' : 'This is as close as it fits.', out(p)].filter(Boolean).join(' ') };
 };
@@ -348,7 +352,7 @@ const stepIsland = (plan, dir) => { const L = plan.island.list, i = L.findIndex(
 const TRADES = [['pantry'], ['micro'], ['oven'], ['fridge'], ['range'], ['sink', 'dw', 'dw2']];
 RB.moveTo = (plan, key, wall, x) => {
   if (key === 'sink' && plan.spots && plan.spots.sink && (wall === 'I' || plan.spots.sink.wall === 'I')) return wall === 'I' ? sinkToIsland(plan, x) : sinkToWall(plan, wall, x);
-  const m = moveOne(plan, key, wall, x), c = plan.spots && plan.spots[key]; if (m.ok || !c || c.wall === wall || !plan.walls[wall] || !plan.walls[wall].length) return m;
+  const m = moveOne(plan, key, wall, x), c = plan.spots && plan.spots[key]; if (RB.isAdded(key)) return m.ok ? { ...m, set: { edits: keepEdits(plan, { ...plan.spec, spots: m.spots }) } } : m; if (m.ok || !c || c.wall === wall || !plan.walls[wall] || !plan.walls[wall].length) return m;
   const t0 = Date.now();
   for (const g of TRADES) { const ks = g.filter(k => k !== key && plan.spots[k] && plan.spots[k].wall === wall); if (!ks.length || g.includes(key) || Date.now() - t0 > 600) continue;
     const spots = { ...plan.spec.spots }; ks.forEach((k, i) => { delete spots[k]; spots[k] = { wall: c.wall, x: c.x + i * 28 }; }); delete spots[key];
@@ -357,13 +361,76 @@ RB.moveTo = (plan, key, wall, x) => {
     // keep every place it landed on
     const keep = { ...spots, [key]: { wall, x: mid.spots[key].x } }; ks.forEach(k => { keep[k] = { wall: c.wall, x: mid.spots[k].x }; });
     const end = RB.planRoom(plan.room, { ...plan.spec, spots: keep }); if (end.unspot.length > plan.unspot.length || end.errors.length || Object.keys(plan.spots).some(k => !end.spots[k]) || [key, ...ks].some(k => end.spots[k].wall !== keep[k].wall || Math.abs(end.spots[k].x - keep[k].x) > 3)) continue;
-    const n = ks.map(k => RB.MOVES[k]), names = n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0];
+    const n = ks.map(k => RB.moveName(k)), names = n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0];
     return { ok: 1, spots: keep, x: end.spots[key].x, why: [`To make room, the ${names} moved to the ${RB.WALLNAMES[c.wall]}.`, end.noMicro && !plan.noMicro && 'The microwave lost its place, because no cabinet beside it is wide enough now. Pick another spot for it under Appliances.'].filter(Boolean).join(' ') }; }
   return m;
 };
 // one step left or right, going past whatever is in the way
-RB.stepBy = (plan, key, dir) => { const c = plan.spots && plan.spots[key]; if (!c) return { why: '' }; if (c.wall === 'I') return stepIsland(plan, dir); const L = plan.room[c.wall]; let first = null; const t0 = Date.now(); for (let d = 3; d <= L && Date.now() - t0 < 700; d += d < 12 ? 3 : 6) { const x = c.x + dir * d; if (x < 0 || x > L) break; const r = moveOne(plan, key, c.wall, x); first = first || r; if (r.ok && (r.x - c.x) * dir > .5) return { ...r, why: r.why.replace(/^This is as close.*?(?=The microwave lost|$)/, '') }; } return { why: first && !first.ok && first.why || blocked(plan, key, c.wall, c.x + dir * 3) }; };
-const cleanSpots = s => { const o = {}; if (s && typeof s === 'object') for (const k of Object.keys(s)) { const q = s[k]; if (RB.MOVES[k] && q && ['A', 'B', 'C'].includes(q.wall) && q.x >= 0 && q.x <= 600) o[k] = { wall: q.wall, x: +q.x }; } return o; };
+RB.stepBy = (plan, key, dir) => { const c = plan.spots && plan.spots[key]; if (!c) return { why: '' }; if (c.wall === 'I') return stepIsland(plan, dir); const L = plan.room[c.wall]; let first = null; const t0 = Date.now(); for (let d = 3; d <= L && Date.now() - t0 < 700; d += d < 12 ? 3 : 6) { const x = c.x + dir * d; if (x < 0 || x > L) break; const r = RB.isAdded(key) ? RB.moveTo(plan, key, c.wall, x) : moveOne(plan, key, c.wall, x); first = first || r; if (r.ok && (r.x - c.x) * dir > .5) return { ...r, why: r.why.replace(/^This is as close.*?(?=The microwave lost|$)/, '') }; } return { why: first && !first.ok && first.why || blocked(plan, key, c.wall, c.x + dir * 3) }; };
+
+/* ---------- cabinets the visitor adds
+   spec.adds is a list of { k: 'x1', t: type, w: width }; spec.spots.x1 says on which wall and where, as for a moved appliance.
+   In a kitchen the base cabinets around it resize to make room. In the other rooms it goes in open wall space. */
+RB.levelOfCab = c => c.low ? 'b' : level(c);
+RB.isAdded = k => /^x\d{1,2}$/.test(k);
+RB.LEVELS = { b: 'Base cabinet', u: 'Wall cabinet', t: 'Tall cabinet' };
+const ADDB = { kitchen: ['3DB', 'B', 'BFH', '2DB', '4DB', '5DB', 'BR', 'BO', 'BWPD', 'BWP', 'BSP', 'BTD', 'BUP', 'BKB'], bath: ['VDB', 'VB'], office: ['D3DB', 'DFD', 'DB'], media: ['B', 'BFH', '3DB', '2DB', 'BO'] };
+RB.addTypes = (g, lv) => lv === 'u' ? ['W', 'WG', 'WO'] : lv === 't' ? ['T', 'TFH', 'T3D', 'TBL', 'TG', 'TO'] : ADDB[g];
+RB.addLevel = (g, t) => ['b', 'u', 't'].find(l => RB.addTypes(g, l).includes(t));
+RB.addWidths = (t, plan) => { const [a, z] = TYPES[t][2]; return range(a, z).filter(w => !(plan && plan.H && plan.H.wall === 48 && t[0] === 'W' && RB.addLevel(plan.room.group, t) === 'u') || w >= 12 && w <= 36); };
+const buildAdd = (q, lv, H, g, x, y) => {
+  const d = lv === 'u' ? 12 : { bath: 21, media: 18 }[g] || 24, st = lv === 'u' && H.wall === 48, t = st ? { W: 'WS', WG: 'WSG' }[q.t] || q.t : q.t, tall = H.tall || 84, wh = lv === 'u' ? H.wall || 30 : 0, like = lv === 'u' ? { code: 'W30' + Math.min(42, wh), h: wh } : { code: 'T24' + tall, h: H.top }, c = TYPES[t][3](q.w, like); if (!c) return null;
+  const mods = [...c.mods, ...(lv === 't' && H.mh || t === 'WO' && st ? ['MH'] : []), ...(d === 24 || d === 12 || ['VDB', 'VB'].includes(t) ? [] : ['MD'])];
+  return { ...cab(famOf(t), c.code, q.w, lv === 'u' ? wh : lv === 't' ? H.top : g === 'office' ? 28.5 : 34.5, d, { x, y, mods }), spot: q.k, added: 1 };
+};
+// wall cabinets go in a stretch between windows, hood, corners and tall cabinets; block: [from, to, what] for those
+function addUppers(plan, wall, S, H, x0, x1, block, out, endL, endR) {
+  const shows = t => t === 'range' || t === 'win' ? 1 : 0;
+  for (const q of S.adds || []) { const s = (S.spots || {})[q.k]; if (!s || s.wall !== wall || RB.addLevel('kitchen', q.t) !== 'u') continue;
+    block.sort((a, b) => a[0] - b[0]); let x = x0, prev = '', best = null, most = 0;
+    for (const [a, b, t] of [...block, [x1, x1, 'end']]) {
+      const lo = x + UEND * (prev ? shows(prev) : endL), hi = a - UEND * (t === 'end' ? endR : shows(t)), free = hi - lo; most = Math.max(most, free);
+      if (free >= q.w - .01) { const want = s.x - q.w / 2, l = [hi - q.w]; for (let p = lo; p + q.w <= hi + .01; p += 3) { const left = p - lo, right = hi - p - q.w; if ((left < .1 || left >= 9) && (right < .1 || right >= 9)) l.push(p); } l.push(lo); for (const p of l) { const c = Math.abs(p - want); if (!best || c < best[0] - .01) best = [c, p]; } }
+      x = Math.max(x, b); prev = t; }
+    const c = best && buildAdd(q, 'u', H, 'kitchen', best[1], 54); if (!c) { plan.unspot.push({ key: q.k, t: 'up', most }); continue; }
+    out.push(c); block.push([c.x, c.x + c.w, 'add']); plan.spots[q.k] = { wall, x: c.x + c.w / 2, w: c.w, h: c.h, y: 54, lv: 'u' }; }
+}
+// other rooms: the open place on the wall nearest to where it was asked for
+function addFree(plan, S, g) {
+  plan.spots = {}; plan.unspot = []; const a = plan.walls.A, L = plan.room.A, H = { wall: 30, ...plan.H }; if (!a || !(S.adds || []).length) return; const mid = c => ['chimney', 'tv', 'fire', 'mirror', 'basin', 'seat'].includes(c.kind);
+  for (const q of S.adds) { const s = (S.spots || {})[q.k], lv = RB.addLevel(g, q.t); if (!s || !lv) continue; const y0 = lv === 'u' ? H.top - H.wall : 0, y1 = lv === 'u' ? H.top : lv === 't' ? H.top : 36;
+    const T = plan.top, busy = a.filter(c => !['seat', 'basin'].includes(c.kind)).map(c => [mid(c) ? c.x - c.w / 2 : c.x, mid(c) ? c.x + c.w / 2 : c.x + (c.w || 0), c.y || 0, (c.y || 0) + (c.h || 36)]).concat(plan.back ? [[plan.back.x, plan.back.x + plan.back.w, 0, plan.back.y1]] : []).filter(c => c[2] < y1 - .1 && c[3] > y0 + .1).sort((p, r) => p[0] - r[0]);
+    let x = 0, best = null, most = 0; for (const [b, e] of [...busy, [L, L]]) { const free = b - x; most = Math.max(most, free); if (free >= q.w - .01) { const l = g === 'bath' && lv === 'b' ? [T.x - q.w, T.x + T.w].filter(p => p >= x - .1 && p + q.w <= b + .1) : [x, b - q.w, clamp(s.x - q.w / 2, x, b - q.w)]; for (let p of l) { if (p - x < 3) p = x; if (b - p - q.w < 3) p = b - q.w; const c = Math.abs(p + q.w / 2 - s.x); if (!best || c < best[0] - .01) best = [c, p]; } } x = Math.max(x, e); }
+    const c = best && buildAdd(q, lv, H, g, best[1], y0); if (!c) { plan.unspot.push({ key: q.k, t: 'free', most }); continue; }
+    if (S.accentOn === (lv === 't' ? 'tall' : lv === 'b' ? 'lower' : '')) c.fin = 'accent'; a.push(c); plan.spots[q.k] = { wall: 'A', x: c.x + c.w / 2, w: c.w, h: c.h, y: y0, lv };
+    if (lv === 'b') { if (g === 'bath') { T.x = Math.min(T.x, c.x); T.w += c.w; } else a.push({ ...cab('DTP', 'DTP', c.w, 1.5, c.d + 1, { x: c.x, y: c.h, fin: 'accent' }), top: 1 }); }
+    if (lv !== 'b' && g !== 'bath' && !plan.crown && !plan.canCrown) crownFor(plan, H, plan.room, S); }
+}
+// Adding a cabinet renumbers its neighbors: carry the changes made to each one over to its new number.
+const keepEdits = RB.keepEdits = (plan, spec) => {
+  const E = plan.spec.edits || {}, out = {}, ks = Object.keys(E); if (!ks.length) return out; const base = s => RB.planRoom(plan.room, { ...s, edits: {} }), list = p => Object.entries(p.walls).flatMap(([k, a]) => a.filter(c => c.id).map(c => ({ c, k, l: level(c), m: c.x + c.w / 2 }))), P = list(base(plan.spec)), N = list(base(spec)), used = new Set();
+  for (const id of ks) { if (/^[IJ]/.test(id)) { out[id] = E[id]; continue; } const o = P.find(q => q.c.id === id); if (!o || o.c.full !== E[id].was) continue; const n = N.filter(q => !used.has(q) && (o.c.added ? q.c.spot === o.c.spot : !q.c.added && q.k === o.k && q.l === o.l && q.c.full === o.c.full)).sort((p, q) => Math.abs(p.m - o.m) - Math.abs(q.m - o.m))[0]; if (n) { used.add(n); out[n.c.id] = { ...E[id], was: n.c.full }; } }
+  return out;
+};
+// Why it did not fit, in words
+const addWhy = (plan, l, q, wall) => { const W = RB.WALLNAMES[wall], g = plan.room.group; return !l ? 'There is no room for it there without losing something else.' : l.t === 'up' ? noUpper(plan, l, wall) : l.t === 'free' ? `There is no open wall space for it. ${g === 'bath' && RB.addLevel(g, q.t) === 'b' ? 'It has to stand beside the vanity, and the vanity takes that space.' : l.most >= 9 ? `The widest open space at that height is ${inWords(l.most)}.` : 'What is there now fills the wall.'}` : l.t === 'wall' ? `There are no cabinets on the ${W}. Pick a layout that uses it first.` : l.t === 'full' ? `The ${W} is ${inWords(plan.room[wall])} long. This cabinet needs ${inWords(l.need)} more than is left beside the appliances and tall cabinets.` : l.t === 'window' ? `It does not fit on the ${W} without covering the window.` : `It does not fit on the ${W} beside what is already there. A range needs 12 inches of counter on each side.`; };
+const tryAdds = (plan, key, adds, spots) => {
+  const S = plan.spec, q = adds.find(a => a.k === key), go = sp => RB.planRoom(plan.room, { ...S, adds, spots: sp, edits: {}, trying: plan.unspot.length ? '' : key }), was = plan.spots, p = go(spots), l = p.unspot.find(u => u.key === key) || p.unspot.find(u => !plan.unspot.some(o => o.key === u.key)); if (l || !p.spots[key]) return { why: addWhy(plan, l, q, spots[key].wall) };
+  const gone = Object.keys(was).find(k => k !== key && !p.spots[k]); if (gone || p.errors.length > plan.errors.length) return { why: gone ? `That leaves no room for the ${RB.moveName(gone)}.` : addWhy(plan) };
+  const fix = { ...spots, [key]: { wall: p.spots[key].wall, x: Math.round(p.spots[key].x * 8) / 8 } }, e = go(fix), end = e.spots[key] && !e.unspot.length ? fix : spots;
+  return { ok: 1, spots: end, set: { adds, edits: keepEdits(plan, { ...S, adds, spots: end }) }, x: p.spots[key].x, why: p.noMicro && !plan.noMicro ? 'The microwave lost its place, because no cabinet beside it is wide enough now. Pick another spot for it under Appliances.' : '' };
+};
+RB.addCabinet = (plan, q, wall, at) => {
+  const S = plan.spec, adds = S.adds || []; if (adds.length >= 12) return { why: 'Twelve added cabinets is the most the picture can hold. Remove one first.' }; let n = 1; while (adds.some(a => a.k === 'x' + n)) n++; const k = 'x' + n, x = at === 'l' ? q.w / 2 : at === 'r' ? plan.room[wall] - q.w / 2 : plan.room[wall] / 2;
+  const go = w => tryAdds(plan, k, [...adds, { k, t: q.t, w }], { ...S.spots, [k]: { wall, x } }), r = go(q.w); if (r.ok) return { ...r, key: k };
+  const less = RB.addWidths(q.t, plan).filter(w => w < q.w).reverse().find(w => go(w).ok); return { ...r, key: k, why: less ? `${r.why.replace(/ The widest that fits there is.*$/, '')} One ${less}" wide does fit.` : r.why };
+};
+// change the type or width of an added cabinet, or take it out with null
+RB.changeAdded = (plan, k, patch) => {
+  const S = plan.spec, adds = S.adds || []; if (patch) return tryAdds(plan, k, adds.map(a => a.k === k ? { ...a, ...patch } : a), { ...S.spots }); const spots = { ...S.spots }; delete spots[k]; const rest = adds.filter(a => a.k !== k); return { ok: 1, spots, set: { adds: rest, edits: keepEdits(plan, { ...S, adds: rest, spots }) }, why: '' };
+};
+const cleanAdds = (l, g) => { const seen = new Set(); return (Array.isArray(l) ? l : []).filter(q => q && typeof q === 'object' && RB.isAdded(q.k) && !seen.has(q.k) && seen.add(q.k) && RB.addLevel(g, q.t)).slice(0, 12).map(q => ({ k: q.k, t: q.t, w: clamp(f3(+q.w) || TYPES[q.t][2][0], ...TYPES[q.t][2]) })); };
+const cleanSpots = (s, adds = []) => { const o = {}; if (s && typeof s === 'object') for (const k of Object.keys(s)) { const q = s[k]; if ((RB.MOVES[k] || adds.some(a => a.k === k)) && q && ['A', 'B', 'C'].includes(q.wall) && q.x >= 0 && q.x <= 600) o[k] = { wall: q.wall, x: +q.x }; } return o; };
 
 // ---------- kitchen
 function kitchen(room, S, plan) {
@@ -376,7 +443,7 @@ function kitchen(room, S, plan) {
   // tall cabinets by the refrigerator, in the order they are given up when a wall is short
   const talls = () => [S.pantry && tallCab(S.base === 'drawers' ? 'T3D' : 'T', 'T24' + H.tall + (S.base === 'drawers' ? '-3D' : ''), 24, 5), S.micro === 'tall' && tallCab(S.base === 'doors' ? 'TM' : 'TM3D', 'TM30' + H.tall + (S.base === 'doors' ? '' : '-3D'), 30, 4, 'micro'),
     S.ovens !== 'none' && tallCab({ single: 'OC', combo: 'DOC', double: 'DOC2' }[S.ovens], (S.ovens === 'single' ? 'OC30' : 'DOC30') + H.tall, 30, 2, 'oven')];
-  const corner = side => ({ w: 36, corner: side, role: 'corner' }), skip = () => ({ w: 36, corner: 's', role: 'skip' }), leg = () => ({ w: LEG, role: 'leg' }), end = () => ({ w: LEG, role: 'end' });
+  const corner = side => ({ w: 36, corner: side, role: 'corner' }), skip = () => ({ w: 36, corner: 's', role: 'skip' }), leg = () => ({ w: TEND, role: 'leg' }), end = () => ({ w: BEND, role: 'end' });
 
   // the island comes first, because a sink or dishwasher there changes the walls
   const island = S.island && room.depth >= 130 && room.A >= 120, islMax = !island ? 0 : Math.min(144, f3(room.A - (two ? room.shape === 'U' ? 132 : 102 : 60))), ends = S.islandEnds === 'shelves' && Math.min(islMax, S.islandW || 96) >= 72 ? 12 : 0;
@@ -405,7 +472,9 @@ function kitchen(room, S, plan) {
   // side walls of different lengths: the refrigerator and tall cabinets go on the right, or on the left when less is lost that way
   if (room.shape === 'U' && (room.B !== room.C || wins.B || wins.C)) { const lost = s => { swap = s; let n = 0; for (const [w, a] of Object.entries(mk())) { const all = a.filter(Boolean), it = place(room[w], a), hard = l => l.filter(i => !i.flex && i.role !== 'leg').length; n += it ? (hard(all) - hard(it)) * 10 : 1000; if (it && wins[w]) { n += 3 * clashes(wins, w, clashes(wins, w, it) ? clearWin(room[w], w, it, wins) : it); if (!win && it.some(i => i.role === 'sink')) n -= 1; } } return n; }; swap = lost(true) < lost(false); }
 
-  const { put, lost } = arrange(room, mk, S.spots || {}, wins, S.trying); plan.unspot = lost; plan.spots = {}; for (const [w, a] of Object.entries(put)) for (const i of a || []) if (i.key) plan.spots[i.key] = { wall: w, x: i.x + i.w / 2, w: i.w };
+  const extra = {}; for (const q of S.adds || []) { const lv = RB.addLevel('kitchen', q.t); if (lv !== 'u' && (S.spots || {})[q.k]) extra[q.k] = { w: q.w, role: lv === 't' ? 'tall' : 'add', added: 1, make: i => buildAdd(q, lv, H, 'kitchen', i.x, 0) }; }
+  const { put, lost } = arrange(room, mk, S.spots || {}, wins, S.trying, extra); plan.unspot = lost; plan.spots = {}; for (const [w, a] of Object.entries(put)) for (const i of a || []) if (i.key) plan.spots[i.key] = { wall: w, x: i.x + i.w / 2, w: i.w, ...(i.added && { lv: i.role === 'tall' ? 't' : 'b' }) };
+  for (const q of S.adds || []) { const s = (S.spots || {})[q.k]; if (s && !extra[q.k] && !put[s.wall]) plan.unspot.push({ key: q.k, t: 'wall', wall: s.wall }); }
   const kept = f => Object.values(put).some(a => a && a.some(i => i.role === 'tall' && f(i))), micro = S.micro === 'tall' && !kept(i => i.k === 'micro') || S.micro === 'island' && !(list && list.some(q => q.t === 'BMD' || q.t === 'BM')) || S.micro === 'otr' && !Object.values(put).some(a => a && a.some(i => i.role === 'range' && i.w === 30)) ? 'drawer' : S.micro, cookAs = S.cook !== 'range' && S.ovens !== 'none' && !kept(i => i.k === 'oven') ? 'range' : S.cook;     // no room for wall ovens means a range after all
   for (const wall of Object.keys(put)) {
     const L = room[wall], it = put[wall]; if (!it) { plan.errors.push('Wall ' + wall + ' is too short for this layout'); continue; }
@@ -415,6 +484,7 @@ function kitchen(room, S, plan) {
     it.forEach(i => {
       if (i.flex) bases(out, i, S, { fin });
       else if (i.role === 'sink') { const c = i.make(i); c.fin = fin; out.push(c, { kind: 'sink', spot: 'sink', x: i.x, w: i.w, farm: S.sink === 'farmhouse', y: 36, d: 24 }); }
+      else if (i.role === 'add') { const c = i.make(i); c.fin = fin; out.push(c); }
       else if (i.role === 'dw') out.push({ kind: 'dw', spot: i.key, x: i.x, w: 24, h: 34.5, d: 24, pan: pan('dw'), two: S.dwKind === 'drawers', fin });
       else if (i.role === 'range') {
         const rw = cookAs === 'cooktop' ? Math.min(36, i.w) : i.w;
@@ -435,11 +505,11 @@ function kitchen(room, S, plan) {
         else out.push({ kind: 'hoodx', x: hx, w: hw, y: 66, h: room.ceiling - 66, d: 20, hood: S.hood });
         block.push([hx, hx + hw, 'range']);
       } else if (i.role === 'fridge') {
-        const f = RB.FRIDGES[i.id], w = f[1], flush = f[3] || pan('fridge'), y = f[3] ? 84 : 72, ow = H.top - y, side = x => ({ ...cab('PNL15', 'PNL15', LEG, H.top, 24 + FACE, { x, toe: 0 }), panel: 1 }); plan.fridge = i.id;      // with panels it sits flush: no gap above, doors in line with the cabinets
-        out.push(side(i.x), { kind: 'fridge', x: i.x + LEG, w, h: f[3] ? 84 : flush ? 72 : f[2], d: flush ? 24.6 : 28, built: flush ? 1 : 0, face: f[4], pan: pan('fridge'), top: ow < 1 });
+        const f = RB.FRIDGES[i.id], w = f[1], flush = f[3] || pan('fridge'), y = f[3] ? 84 : 72, ow = H.top - y, side = (x, s) => ({ ...cab('PNL15', 'PNL15', LEG, H.top, 24 + FACE, { x, toe: 0 }), panel: 1, frs: s }); plan.fridge = i.id;      // with panels it sits flush: no gap above, doors in line with the cabinets
+        out.push(side(i.x, -1), { kind: 'fridge', x: i.x + LEG, w, h: f[3] ? 84 : flush ? 72 : f[2], d: flush ? 24.6 : 28, built: flush ? 1 : 0, face: f[4], pan: pan('fridge'), top: ow < 1 });
         if (ow >= 9) { const h = [24, 18, 15, 12].find(q => q <= ow) || 12, n = w > 39 ? 2 : 1, cw = w / n, c = [33, 36, 39].find(q => q >= cw) || 39; for (let k = 0; k < n; k++) out.push(cab('WR', 'W' + c + h + '-24', cw, ow, 24, { x: i.x + LEG + k * cw, y, mods: [...(c === cw ? [] : ['MW']), ...(h === ow ? [] : ['MH'])] })); }
         else if (ow > 0) out.push({ ...cab('F696', 'F696', w, ow, 24, { x: i.x + LEG, y }), filler: 1, name: 'Filler over the refrigerator' });
-        out.push(side(i.x + w + LEG));
+        out.push(side(i.x + w + LEG, 1));
         block.push([i.x, i.x + i.w, 'tall']);
       } else if (i.role === 'tall') { const c = i.make(i); c.spot = i.key; if (S.accentOn === 'tall') c.fin = 'accent'; out.push(c); block.push([i.x, i.x + i.w, 'tall']); }
       else if (i.role === 'corner') {
@@ -454,6 +524,7 @@ function kitchen(room, S, plan) {
     const freeL = FREE[wall] === 'l', freeR = FREE[wall] === 'r', x0 = freeL ? first.x : 0, x1 = last.x + last.w; if (first.x > .4 && !freeL) end(first, 0, first.x); if (L - x1 > .4 && !freeR) end(last, x1, L - x1);
     // wall cabinets in the open stretches
     const X1 = freeR ? x1 : L, shows = t => t === 'range' || t === 'win' ? 1 : 0;
+    addUppers(plan, wall, S, H, x0, X1, block, out, freeL ? 1 : 0, freeR ? 1 : 0);
     block.sort((a, b) => a[0] - b[0]); let x = x0, prev = '';
     for (const [a, b, t] of [...block, [X1, X1, 'end']]) {
       if (a - x >= 9) { const near = t === 'range' || t === 'otr' ? 'r' : prev === 'range' || prev === 'otr' ? 'l' : ''; if (S.uppers === 'shelves') openWall(out, x, a, S, room); else uppers(out, x, a, H, S, near, prev ? shows(prev) : freeL ? 1 : 0, t === 'end' ? (freeR ? 1 : 0) : shows(t), prev); }
@@ -490,7 +561,7 @@ function microwave(plan, where) {
   const order = Object.values(R).sort((a, b) => b.some(c => c.kind === 'range' || c.kind === 'cooktop' || c.kind === 'rangetop') - a.some(c => c.kind === 'range' || c.kind === 'cooktop' || c.kind === 'rangetop'));
   for (const w of [30, 27, 24]) for (const a of order) {
     if (up && w === 24) continue; const sk = a.find(c => c.kind === 'sink'), cook = a.find(c => ['range', 'cooktop', 'rangetop'].includes(c.kind)), mid = c => c.x + c.w / 2;
-    const l = a.filter(c => isCab(c) && level(c) === lv && !c.hood && TYPES[typeOf(c)] && TYPES[typeOf(c)][1] === lv && !(sk && Math.abs(c.x - sk.x) < .1) && c.fam !== 'BWPD').sort((p, q) => (cook ? Math.abs(mid(p) - mid(cook)) - Math.abs(mid(q) - mid(cook)) : 0));
+    const l = a.filter(c => isCab(c) && level(c) === lv && !c.hood && TYPES[typeOf(c)] && TYPES[typeOf(c)][1] === lv && !(sk && Math.abs(c.x - sk.x) < .1) && c.fam !== 'BWPD' && !c.added).sort((p, q) => (cook ? Math.abs(mid(p) - mid(cook)) - Math.abs(mid(q) - mid(cook)) : 0));
     for (const c of l) { let b = a, k = c; if (c.w !== w) { const g = Math.abs(c.w - w) <= 9 && resize(a, c, w); if (!g) continue; b = g; k = g.find(q => q.w === w && q.fam === c.fam && Math.abs(q.x - c.x) <= 9 && !a.includes(q)); if (!k) continue; }
       const m = swapIn(k, t, w); if (!m) continue; a.splice(0, a.length, ...b.map(q => q === k ? m : q)); return; }
     // or turn two small neighbors into one that fits
@@ -564,8 +635,8 @@ function office(room, S, plan) {
   if (sideW > 66) sideW = 66;
   const kind = { bookcases: 'open', closed: 'closed', mixed: 'glass' }[S.storage] || 'open';
   const tw = sideW ? towers(sideW, H, kind, S, 24) : [], TW = tw.reduce((s, t) => s + t.w, 0);
-  if (TW && (L - wd() - 2 * TW) / 2 < LEG) k -= dbl ? 1.5 : 3;   // room for the finished ends beside the desk
-  const G = TW ? LEG : 0; let x = (L - wd() - 2 * TW) / 2 - G; const lead = x, fin = S.accentOn === 'tall' ? 'accent' : 'main';
+  if (TW && (L - wd() - 2 * TW) / 2 < TEND) k -= dbl ? 1.5 : 3;   // room for the finished ends beside the desk
+  const G = TW ? TEND : 0; let x = (L - wd() - 2 * TW) / 2 - G; const lead = x, fin = S.accentOn === 'tall' ? 'accent' : 'main';
   const putT = a => a.forEach(t => { out.push({ ...t, x, fin }); x += t.w; });
   putT(tw); const dx = x += G, KQ = code('KD', k);
   desk.forEach(t => { const w = t === 'KD' ? k : sw, c = t === 'KD' ? cab('KD', KQ.code, k, 5, 22, { x, y: 23.5, mods: KQ.mods }) : cab(t, t + w, w, 28.5, 24, { x }); if (S.accentOn === 'lower') c.fin = 'accent'; out.push(c); if (t === 'KD') out.push({ kind: 'seat', x: x + w / 2 }); x += w; });
@@ -591,13 +662,13 @@ function media(room, S, plan) {
     const tw = towers(sl, H, kind, S, seat), tr = towers(sr, H, kind, S, seat).reverse(), sum = a => a.reduce((s, t) => s + t.w, 0), TW = sum(tw), TR = sum(tr); c = f3(L - TW - TR); if (c > 126) c = 126; plan.sides = [TW, TR];
     let x = (L - c - TW - TR) / 2; const lead = x;
     tw.forEach(t => { out.push({ ...t, x, fin }); x += t.w; }); const cx = x;
-    const cw = c - 2 * LEG, nn = Math.ceil(cw / 36), lw = cw / nn, lc = code('1DB', lw); x += LEG;
+    const cw = c - 2 * TEND, nn = Math.ceil(cw / 36), lw = cw / nn, lc = code('1DB', lw); x += TEND;
     for (let i = 0; i < nn; i++) { out.push(cab('1DB', lc.code, lw, 12, seat, { x, mods: [...lc.mods, 'MD'], toe: 0, fin: low })); x += lw; }
-    out.push({ ...cab('DTP', 'DTP', cw, 1.5, seat + 1, { x: cx + LEG, y: 12, fin: 'accent' }), top: 1 });
-    plan.back = { x: cx + LEG, w: cw, y: 13.5, y1: H.top }; x = cx + c; tr.forEach(t => { out.push({ ...t, x, fin }); x += t.w; });
+    out.push({ ...cab('DTP', 'DTP', cw, 1.5, seat + 1, { x: cx + TEND, y: 12, fin: 'accent' }), top: 1 });
+    plan.back = { x: cx + TEND, w: cw, y: 13.5, y1: H.top }; x = cx + c; tr.forEach(t => { out.push({ ...t, x, fin }); x += t.w; });
     if (lead >= .4 && lead < 6) for (const fx of [0, L - lead]) out.push({ ...cab('F396', lead <= 3 ? 'F396' : 'F696', lead, H.top, seat, { x: fx, fin }), filler: 1 });
     const free = H.top - 13.5, bh = [24, 18, 15].find(q => free - q >= tvh + 14);
-    if (S.bridge && bh) { const q = code2('WL', lw, bh, ''); for (let i = 0; i < nn; i++) out.push(cab('WL', q.code, lw, bh, seat, { x: cx + LEG + i * lw, y: H.top - bh, mods: [...q.mods, 'MD'], fin })); plan.tvTop = H.top - bh; }
+    if (S.bridge && bh) { const q = code2('WL', lw, bh, ''); for (let i = 0; i < nn; i++) out.push(cab('WL', q.code, lw, bh, seat, { x: cx + TEND + i * lw, y: H.top - bh, mods: [...q.mods, 'MD'], fin })); plan.tvTop = H.top - bh; }
     const hi = plan.tvTop || Math.min(H.top, 78); out.push({ kind: 'tv', x: cx + c / 2, y: 13.5 + Math.max(8, (hi - 13.5 - tvh) / 2), w: tvw, h: tvh, size: tv });
     crownFor(plan, H, room, S);
   } else if (layout === 'fireplace') {
@@ -677,7 +748,7 @@ RB.SURROUND = {
 };
 const isDoor = n => Number.isInteger(n) && n >= 1 && n <= RB.DOORS.length;
 const cleanEdits = e => { const o = {}; if (!e || typeof e !== 'object') return o; for (const k of Object.keys(e).slice(0, 80)) { const q = e[k]; if (!/^[ABCIJ][bust]\d{1,2}$/.test(k) || !q || typeof q !== 'object') continue; const c = { was: String(q.was || '').slice(0, 40) };
-  if (TYPES[q.type]) c.type = q.type; if (q.w >= 9 && q.w <= 96) c.w = +q.w; if (isDoor(q.door)) c.door = q.door; if (q.fin === 'main' || q.fin === 'accent') c.fin = q.fin; else if (q.fin && typeof q.fin === 'object') c.fin = RB.cleanFinish(q.fin); if (q.hinge === 'l' || q.hinge === 'r') c.hinge = q.hinge; if (q.n >= 0 && q.n <= 9 && Number.isInteger(q.n)) c.n = q.n; if (q.dy >= -30 && q.dy <= 30) c.dy = +q.dy; if (q.note) c.note = String(q.note).slice(0, 200); if (q.gone) c.gone = 1; if (Number.isInteger(q.move) && Math.abs(q.move) < 9) c.move = q.move; o[k] = c; } return o; };
+  if (TYPES[q.type]) c.type = q.type; if (q.w >= 9 && q.w <= 96) c.w = +q.w; if (isDoor(q.door)) c.door = q.door; if (q.fin === 'main' || q.fin === 'accent') c.fin = q.fin; else if (q.fin && typeof q.fin === 'object') c.fin = RB.cleanFinish(q.fin); if (q.hinge === 'l' || q.hinge === 'r') c.hinge = q.hinge; if (q.n >= 0 && q.n <= 9 && Number.isInteger(q.n)) c.n = q.n; if (q.dy >= -30 && q.dy <= 30) c.dy = +q.dy; if (q.note) c.note = String(q.note).slice(0, 200); if (q.gone) c.gone = 1; for (const k of ['el', 'er']) if (RB.ENDS[q[k]]) c[k] = q[k]; if (Number.isInteger(q.move) && Math.abs(q.move) < 9) c.move = q.move; o[k] = c; } return o; };
 RB.cleanSpec = (s, group) => {
   s = s || {}; const str = (v, n) => String(v ?? '').slice(0, n), b = (v, d) => typeof v === 'boolean' ? v : d;
   const o = { name: str(s.name, 48) || 'Design', idea: str(s.idea, 400), why: (Array.isArray(s.why) ? s.why : []).slice(0, 9).map(q => str(q, 220)), door: isDoor(+s.door) ? +s.door : 3, finish: RB.cleanFinish(s.finish) };
@@ -685,7 +756,8 @@ RB.cleanSpec = (s, group) => {
   const top = c => { const n = RB.STONES.find(q => q[0] === (c && c.look)); return n ? { look: n[0], color: n[1], veins: !!n[2] } : { look: str(c && c.look, 60) || 'White quartz', color: hex(c && c.color, '#F1EFEA'), veins: !!(c && c.veins) }; }; o.counter = top(s.counter);
   o.splash = { kind: pick(s.splash && s.splash.kind, ['tile', 'slab', 'none'], 'tile'), look: str(s.splash && s.splash.look, 60), color: hex(s.splash && s.splash.color, '#EFEBE2') };
   o.handles = pick(s.handles, Object.keys(RB.HANDLES), 'Satin Nickel'); o.wallColor = hex(s.wallColor, null); o.flip = b(s.flip, false); o.preset = undefined; delete o.preset;
-  o.pull = Number.isInteger(s.pull) && s.pull >= -1 && s.pull < RB.PULLS.length ? s.pull : 1; o.pull2 = Number.isInteger(s.pull2) && s.pull2 >= 0 && s.pull2 < RB.PULLS.length ? s.pull2 : -2; o.crown = s.crown === 'none' || RB.CROWNS[s.crown] ? s.crown : 'CRS35'; o.edits = cleanEdits(s.edits);
+  o.pull = Number.isInteger(s.pull) && s.pull >= -1 && s.pull < RB.PULLS.length ? s.pull : 1; o.pull2 = Number.isInteger(s.pull2) && s.pull2 >= 0 && s.pull2 < RB.PULLS.length ? s.pull2 : -2; o.crown = s.crown === 'none' || RB.CROWNS[s.crown] ? s.crown : 'CRS35'; o.edits = cleanEdits(s.edits); o.adds = cleanAdds(s.adds, group); o.spots = cleanSpots(s.spots, o.adds); o.adds = o.adds.filter(q => o.spots[q.k]); if (group !== 'kitchen') for (const k in o.spots) if (!RB.isAdded(k)) delete o.spots[k];
+  o.ends = {}; for (const k of ['b', 'u', 't']) o.ends[k] = pick(s.ends && s.ends[k], Object.keys(RB.ENDS), 'thick');
   if (s.floor && typeof s.floor === 'object') { const k = pick(s.floor.kind, ['wood', 'tile', 'carpet', 'concrete'], null), c = hex(s.floor.color, null); if (k && c) o.floor = { kind: k, color: c }; }
   if (o.finish.kind === 'panel') o.door = 1;
   if (group === 'kitchen') {
@@ -695,7 +767,7 @@ RB.cleanSpec = (s, group) => {
     if (o.cook === 'cooktop' && o.range === 48) o.range = 36; if (o.cook !== 'range' && o.ovens === 'none') o.ovens = 'single'; o.ovenTower = o.ovens !== 'none';
     const L = Array.isArray(s.isl) ? s.isl.filter(q => q && RB.ISL[q.t]).slice(0, 12).map(q => { const [a, z] = RB.islRange(q.t); return { t: q.t, w: clamp(f3(+q.w) || a, a, z) }; }) : [];
     Object.assign(o, { island: b(s.island, false), islandSink: typeof s.islandSink === 'boolean' ? s.islandSink : null, islandW: n3(s.islandW, 36, 144), islandD: on(+s.islandD, [24, 36, 48], 24), isl: L.length ? L : null, seats: b(s.seats, true), overhang: s.islandLegs && s.islandLegs !== 'none' && RB.LEGS.includes(s.islandLegs) ? on(+s.overhang, RB.TABLE, 30) : on(+s.overhang, RB.OVER, 12), islandBack: on(s.islandBack, ['doors', 'drawers', 'shelves'], 'doors'), islandEnds: on(s.islandEnds, ['panel', 'door', 'waterfall', 'shelves'], 'panel'), islandLegs: on(s.islandLegs, RB.LEGS, 'none'), islandTop: s.islandTop && typeof s.islandTop === 'object' ? top(s.islandTop) : null });
-    Object.assign(o, { lightUnder: b(s.lightUnder, false), lightAbove: b(s.lightAbove, false), lightToe: b(s.lightToe, false), spots: cleanSpots(s.spots), lightTone: on(s.lightTone, ['warm', 'soft', 'cool'], 'warm'), rail: on(s.rail, ['none', 'LTR15', 'LTR20', 'LTR25'], 'none') });
+    Object.assign(o, { lightUnder: b(s.lightUnder, false), lightAbove: b(s.lightAbove, false), lightToe: b(s.lightToe, false), lightTone: on(s.lightTone, ['warm', 'soft', 'cool'], 'warm'), rail: on(s.rail, ['none', 'LTR15', 'LTR20', 'LTR25'], 'none') });
   }
   if (group === 'bath') Object.assign(o, { vanity: pick(s.vanity, ['standard', 'floating', 'furniture'], 'standard'), sinks: pick(+s.sinks, [1, 2], 1), linen: b(s.linen, false), tower: b(s.tower, false), basin: pick(s.basin, ['oval', 'rect'], 'oval'), mirror: pick(s.mirror, ['rect', 'round'], s.vanity === 'floating' ? 'round' : 'rect') });
   if (group === 'office') Object.assign(o, { desk: pick(s.desk, ['single', 'double'], 'single'), storage: pick(s.storage, ['bookcases', 'closed', 'mixed', 'none'], 'bookcases'), above: pick(s.above, ['shelves', 'cabinets'], 'shelves'), files: b(s.files, true), glass: b(s.glass, false) });
@@ -742,7 +814,7 @@ const isCab = c => c.kind === 'cab' && !c.filler && !c.panel && !c.corner && c.f
 const swapIn = (c, t, w, extra = {}) => {                   // rebuild a cabinet as another type or width, keeping its place, height and depth
   const q = TYPES[t][3](w, c); if (!q) return null; const keep = c.mods.filter(m => ['MD', 'MH', 'FB'].includes(m)); const n = cab(famOf(t), q.code, w, c.h, t === 'WM' ? 15 : c.fam === 'WM' ? 12 : c.d, { x: c.x, y: c.y, toe: c.toe, fin: c.fin, mods: [...q.mods, ...keep.filter(m => !q.mods.includes(m))] });
   if (t === '1DBO' || t === 'WLO') n.fronts = [{ t: 'open', x: 0, y: 0, w, h: c.h, n: 0 }];
-  for (const k of ['id', 'was', 'door', 'note', 'low', 'z', 'slot', 'hinge', 'dy', 'hood']) if (c[k] !== undefined) n[k] = c[k]; if (c.low) n.name = c.name; if (c.shelfN !== undefined) n.shelfN = c.shelfN; Object.assign(n, extra); return n;
+  for (const k of ['id', 'was', 'door', 'note', 'low', 'z', 'slot', 'hinge', 'dy', 'hood', 'spot', 'added']) if (c[k] !== undefined) n[k] = c[k]; if (c.low) n.name = c.name; if (c.shelfN !== undefined) n.shelfN = c.shelfN; Object.assign(n, extra); return n;
 };
 const lists = plan => [...Object.entries(plan.walls), ...(plan.island ? [['I', plan.island.items], ['J', plan.island.back]] : [])];
 const find = (plan, id) => { for (const [k, a] of lists(plan)) { const i = a.findIndex(c => c.id === id); if (i >= 0) return [a, i, k]; } return null; };
@@ -753,7 +825,7 @@ function resize(a, c, w) {
   const t = typeOf(c); if (!t || !fits(c, w)) return null;
   if (c.fam === 'FS') { const [x0, x1] = c.slot || [c.x, c.x + c.w]; if (w > x1 - x0 + .1) return null; const m = clamp(c.x + c.w / 2 - w / 2, x0, x1 - w); return a.map(q => q === c ? swapIn({ ...c, x: m }, t, w) : q); }
   const d = w - c.w; if (!d) return a;
-  for (const side of [1, -1]) { const n = near(a, c, side); if (!n) continue; const nw = n.w - d; let m;
+  for (const side of [1, -1]) { const n = near(a, c, side); if (!n || n.added) continue; const nw = n.w - d; let m;
     if (n.filler) { if (nw < -.01 || nw > 6) continue; m = nw < .4 ? null : { ...n, w: nw }; } else { if (!isCab(n) || n.sinkCab && !fits(n, nw) || !fits(n, nw)) continue; m = swapIn(n, typeOf(n), nw); }
     const nc = swapIn(c, t, w); if (side < 0) { nc.x = c.x - d; if (m) m.x = n.x; } else if (m) m.x = n.x + d;
     return a.flatMap(q => q === c ? [nc] : q === n ? (m ? [m] : []) : [q]); }
@@ -776,7 +848,7 @@ function edit(plan) {
     size();
     if (e.move) { for (let i = 0; i < Math.abs(e.move); i++) { const n = near(a, c, Math.sign(e.move)); if (!n || n.filler || n.sinkCab || c.sinkCab || !isCab(n)) break; if (e.move > 0) { n.x = c.x; c.x += n.w; } else { c.x = n.x; n.x = c.x + c.w; } } }
     if (e.dy && c.fam === 'FS') c.y = clamp(c.y + e.dy, 40, plan.room.ceiling - 10);
-    if (e.door) c.door = e.door; if (e.fin) { if (typeof e.fin === 'object') { c.own = e.fin; } else c.fin = e.fin; } if (e.hinge) c.hinge = e.hinge; if (e.note) c.note = e.note; if (e.n !== undefined) c.shelfN = e.n;
+    if (e.door) c.door = e.door; if (e.fin) { if (typeof e.fin === 'object') { c.own = e.fin; } else c.fin = e.fin; } if (e.hinge) c.hinge = e.hinge; if (e.el) c.el = e.el; if (e.er) c.er = e.er; if (e.note) c.note = e.note; if (e.n !== undefined) c.shelfN = e.n;
   }
   for (const [, a] of lists(plan)) { for (const s of a) if (s.kind === 'sink') { const c = a.find(q => q.sinkCab); if (c) { s.x = c.x; s.w = c.w; } } a.forEach(c => { if (c.shelfN !== undefined) c.fronts.forEach(f => { if (f.t === 'open') f.n = c.shelfN; }); c.name = c.kind === 'cab' && !c.low && !c.hood && !c.corner ? NAMES[c.fam] || c.name : c.name; }); pair(a, plan); }
 }
@@ -789,18 +861,29 @@ function pair(a, plan) {
     for (let i = 0; i < l.length; i++) { const c = l[i], n = l[i + 1]; if (n && Math.abs(c.x + c.w - n.x) < .1 && Math.abs(c.y - n.y) < .1) { set(c, 'l'); set(n, 'r'); c.pair = n.pair = 1; i++; } else { const L = plan.room.A, b = l[i - 1]; set(c, b && Math.abs(b.x + b.w - c.x) < .1 && Math.abs(b.y - c.y) < .1 ? 'r' : a.some(q => (q.kind === 'fridge' || q.kind === 'range') && Math.abs(q.x + (q.w || 0) - c.x) < 1.6) || c.x + c.w / 2 > L * .55 ? 'r' : 'l'); } }
   }
 }
-/* Finished ends: wherever the side of a cabinet shows, a 1 1/2" end runs from the wall to the face of the doors. */
+/* Finished ends: wherever the side of a cabinet shows, it gets an end panel from the wall to the face of the doors.
+   spec.ends picks the kind for base (b), wall (u) and tall (t) cabinets; el and er on one cabinet override it.
+   A corner cabinet has a side on each of its two walls. */
+const endPanel = (kind, lv, c, d, y0, h) => {
+  const base = { panel: 1, end: kind, fin: c.fin || 'main', ...(c.own ? { own: c.own } : {}) }; if (kind === 'thick') return { ...cab('PNL15', 'PNL15', 1.5, h, d + FACE, { y: y0, toe: 0 }), ...base };
+  const code = lv === 't' ? 'TEP96' : lv === 'u' ? 'WEP' + ([30, 36, 42].find(q => q >= h - .1) || 42) : 'BEP'; return { ...cab(code.replace(/\d+$/, ''), code, RB.ENDS[kind][1], h, d + FACE, { y: y0, toe: 0 }), name: { t: 'Tall end panel', u: 'Wall end panel', b: 'Base end panel' }[lv], ...base };
+};
 function finishedEnds(plan) {
+  const S = plan.spec, lvOf = c => c.low ? 'b' : level(c), SOLID = c => ['cab', 'range', 'dw', 'fridge', 'otr', 'chimney', 'hoodx'].includes(c.kind) && !['DTP', 'MAN'].includes(c.fam), A = plan.walls.A || [];
   for (const [k, a] of Object.entries(plan.walls)) {
-    const L = plan.room[k], free = FREE[k], lo = c => ['chimney', 'tv', 'fire', 'mirror', 'basin', 'seat'].includes(c.kind) ? c.x - (c.w || 0) / 2 : c.x, y0 = c => c.y || 0, y1 = c => y0(c) + (c.h || 36), solid = a.filter(c => ['cab', 'range', 'dw', 'fridge', 'otr', 'chimney', 'hoodx'].includes(c.kind) && !['DTP', 'MAN'].includes(c.fam));
-    const body = solid.filter(c => (c.kind === 'cab' && c.fam !== 'FS' && c.fam !== 'WF' && !c.panel && !c.filler && !c.corner && !['H', 'KD', 'VCT', 'VFS'].includes(c.fam)) || c.kind === 'dw').sort((p, q) => y1(q) - y0(q) - y1(p) + y0(p));
-    for (const c of body) for (const s of [-1, 1]) {
-      const x = s < 0 ? c.x : c.x + c.w; if (s < 0 ? x < 1.2 && free !== 'l' : x > L - 1.2 && free !== 'r') continue; let gap = s < 0 ? x : L - x, shut = false; if (k !== 'A' && (k === 'B') === s > 0) { gap -= c.y ? 24 : 36; if (gap < .3) continue; }     // the corner cabinet is there
+    const L = plan.room[k], free = FREE[k], lo = c => ['chimney', 'tv', 'fire', 'mirror', 'basin', 'seat'].includes(c.kind) ? c.x - (c.w || 0) / 2 : c.x, y0 = c => c.y || 0, y1 = c => y0(c) + (c.h || 36), solid = a.filter(SOLID);
+    const body = solid.filter(c => (c.kind === 'cab' && c.fam !== 'FS' && c.fam !== 'WF' && !c.panel && !c.filler && !c.corner && !['H', 'KD', 'VCT', 'VFS'].includes(c.fam)) || c.kind === 'dw').sort((p, q) => y1(q) - y0(q) - y1(p) + y0(p)), sides = body.flatMap(c => [[c, -1, c.x], [c, 1, c.x + c.w]]);
+    for (const c of A.filter(q => q.corner)) if (k === 'A') sides.push(c.corner === 'l' ? [c, 1, c.x + c.w] : [c, -1, c.x]); else if (k === (c.corner === 'l' ? 'B' : 'C')) sides.push(k === 'B' ? [c, -1, L - c.w] : [c, 1, c.w]);
+    for (const [c, s, x] of sides) {
+      if (!c.corner && (s < 0 ? x < 1.2 && free !== 'l' : x > L - 1.2 && free !== 'r')) continue; let gap = s < 0 ? x : L - x, shut = false; if (!c.corner && k !== 'A' && (k === 'B') === s > 0) { gap -= c.y ? 24 : 36; if (gap < .3) continue; }     // the corner cabinet is there
       for (const n of solid) { if (n === c) continue; const e = s < 0 ? lo(n) + n.w : lo(n), g = (e - x) * s; if (g < -.3 || y0(n) >= y1(c) - .1 || y1(n) <= y0(c) + .1) continue; if (g < .3 && y0(n) <= y0(c) + .1 && y1(n) >= y1(c) - .1 && (n.d || 24) >= c.d - 1) shut = true; gap = Math.min(gap, Math.max(0, g)); }
-      if (shut || gap < LEG - .01) continue; const w = { ...cab('PNL15', 'PNL15', LEG, y1(c) - y0(c), c.d + FACE, { x: s < 0 ? x - LEG : x, y: y0(c), toe: 0, fin: c.fin || 'main' }), panel: 1, ...(c.own ? { own: c.own } : {}) }; a.push(w); solid.push(w);
-      for (const t of a) if (t.fam === 'DTP' && Math.abs(t.y - y1(c)) < .1 && Math.abs((s < 0 ? t.x : t.x + t.w) - x) < .1) { t.w += LEG; if (s < 0) t.x -= LEG; }
-      const T = plan.top; if (T && c.y + c.h < 36) { if (s < 0 && Math.abs(T.x - x) < .1) { T.x -= LEG; T.w += LEG; } else if (s > 0 && Math.abs(T.x + T.w - x) < .1) T.w += LEG; }
+      if (shut) continue; const lv = lvOf(c), kind = c[s < 0 ? 'el' : 'er'] || (S.ends || {})[lv] || 'thick', W = RB.ENDS[kind][1]; if (!c.corner && gap > .7) (c.showsAt = c.showsAt || {})[s < 0 ? 'l' : 'r'] = { gap, kind };
+      if (!W || gap < W - .01) continue; const w = { ...endPanel(kind, lv, c, c.d, y0(c), y1(c) - y0(c)), x: s < 0 ? x - W : x, side: s }; a.push(w); solid.push(w);
+      for (const t of a) if (t.fam === 'DTP' && Math.abs(t.y - y1(c)) < .1 && Math.abs((s < 0 ? t.x : t.x + t.w) - x) < .1) { t.w += W; if (s < 0) t.x -= W; }
+      const T = plan.top; if (T && (c.y || 0) + c.h < 36) { if (s < 0 && Math.abs(T.x - x) < .1) { T.x -= W; T.w += W; } else if (s > 0 && Math.abs(T.x + T.w - x) < .1) T.w += W; }
     }
+    // the panels beside the refrigerator always stay; the one that shows can match the doors
+    if ((S.ends || {}).t === 'door') for (const c of a.filter(q => q.frs)) { const x = c.frs < 0 ? c.x : c.x + c.w, wallEnd = c.frs < 0 ? x < 1.2 && free !== 'l' : x > L - 1.2 && free !== 'r', next = solid.some(n => n !== c && y0(n) < 1 && y1(n) > 60 && Math.abs((c.frs < 0 ? n.x + n.w : n.x) - x) < .3); if (!wallEnd && !next) { c.end = 'door'; c.side = c.frs; } }
   }
 }
 /* The line that crown (what = 'crown') or light rail ('rail') follows on a wall: around every step in depth,
@@ -809,6 +892,8 @@ function finishedEnds(plan) {
 RB.trim = (plan, name, what) => {
   const K = plan.crown, a = plan.walls[name], L = plan.room[name], up = what === 'crown', free = FREE[name], corner = plan.walls.A.some(c => c.corner && c.fam === 'WDC'); if (up && !K) return [];
   const on = c => c.kind === 'cab' && !['H', 'FS', 'WF', 'MAN', 'DTP'].includes(c.fam) && (up ? Math.abs(c.y + c.h - K.y) < .1 : c.y >= 50 && c.y < 60 && c.fam !== 'WR' && !c.hood) || up && c.kind === 'fridge' && Math.abs(c.h - K.y) < .1;
+  // does the other wall carry this line on from the corner cabinet?
+  const joins = side => { const k = side === 'l' ? 'B' : 'C', x = side === 'l' ? plan.room.B - 24 : 24; return (plan.walls[k] || []).some(c => on(c) && Math.abs((side === 'l' ? c.x + c.w : c.x) - x) < .3); };
   const S = a.filter(on).sort((p, q) => p.x - q.x).map(c => ({ a: c.x, b: c.x + c.w, d: c.corner ? 12 + FACE : c.panel ? c.d : (c.kind === 'fridge' ? 24 : c.d) + FACE, c, k: c.corner })), chains = [];
   for (const s of S) { const q = chains[chains.length - 1]; if (q && s.a - q[q.length - 1].b < .3) q.push(s); else chains.push([s]); }
   const meets = x => name !== 'A' && corner && Math.abs(x - (name === 'B' ? L - 24 : 24)) < .3;
@@ -816,7 +901,7 @@ RB.trim = (plan, name, what) => {
     const P = [], put = (x, z, c, m) => P.push({ x, z, c, m }), first = q[0], last = q[q.length - 1];
     if (first.k !== 'l') { if (meets(first.a)) put(first.a, first.d, first.c, [.414, 1]); else if (first.a < 1.2 && free !== 'l') put(first.a, first.d, first.c, [0, 1]); else { put(first.a, 0, first.c, [-1, 0]); put(first.a, first.d, first.c); } }
     q.forEach((s, i) => { const p = q[i - 1]; if (p && (Math.abs(p.d - s.d) > .05 || p.c.fin !== s.c.fin || p.c.own !== s.c.own)) { put(s.a, p.d, p.d > s.d ? p.c : s.c); if (Math.abs(p.d - s.d) > .05) put(s.a, s.d, s.c); }
-      if (s.k === 'l') { put(s.a + 12 + FACE, 24, s.c, [1, .414]); put(s.b, 12 + FACE, s.c); } else if (s.k === 'r') { put(s.a, 12 + FACE, s.c); put(s.b - 12 - FACE, 24, s.c, [-1, .414]); } });
+      if (s.k === 'l') { if (!joins('l')) put(s.a, 24, s.c, [0, 1]); put(s.a + 12 + FACE, 24, s.c, joins('l') ? [1, .414] : null); put(s.b, 12 + FACE, s.c); } else if (s.k === 'r') { put(s.a, 12 + FACE, s.c); put(s.b - 12 - FACE, 24, s.c, joins('r') ? [-1, .414] : null); if (!joins('r')) put(s.b, 24, s.c, [0, 1]); } });
     if (last.k !== 'r') { if (meets(last.b)) put(last.b, last.d, last.c, [-.414, 1]); else if (last.b > L - 1.2 && free !== 'r') put(last.b, last.d, last.c, [0, 1]); else { put(last.b, last.d, last.c); put(last.b, 0, last.c, [1, 0]); } }
     const O = P.filter((p, i) => { const n = P[i + 1]; return !n || Math.hypot(n.x - p.x, n.z - p.z) > .02 || (n.m = n.m || p.m, false); });
     return O.map((p, i) => { let m = p.m; if (!m) { const u = (e, f) => { const l = Math.hypot(f.x - e.x, f.z - e.z) || 1; return [-(f.z - e.z) / l, (f.x - e.x) / l]; }, n1 = i ? u(O[i - 1], p) : u(p, O[i + 1]), n2 = O[i + 1] ? u(p, O[i + 1]) : n1, k = 1 + n1[0] * n2[0] + n1[1] * n2[1]; m = k < .01 ? n2 : [(n1[0] + n2[0]) / k, (n1[1] + n2[1]) / k]; } return [p.x, p.z, m[0], m[1], p.c]; });
@@ -872,11 +957,12 @@ function extras(plan, all, add) {
 /* The whole plan for one design, with its parts list. */
 RB.planRoom = (room, spec) => {
   if (spec.floor) room = { ...room, floorKind: spec.floor.kind, floorColor: spec.floor.color };
-  const plan = { walls: {}, errors: [], room, spec };
-  ({ kitchen, bath, office, media })[room.group](room, spec, plan); edit(plan); finishedEnds(plan); finish(plan);
+  const plan = { walls: {}, errors: [], room, spec }, E = spec.ends || {}, wide = k => RB.ENDS[E[k] || 'thick'][1]; BEND = wide('b'); UEND = wide('u'); TEND = wide('t');
+  ({ kitchen, bath, office, media })[room.group](room, spec, plan); if (room.group !== 'kitchen') addFree(plan, spec, room.group); edit(plan); finishedEnds(plan); finish(plan);
   const L = new Map(), add = (code, n, why, x = {}) => { const k = code + '|' + why + '|' + (x.note || ''); const e = L.get(k); if (e) e.qty += n; else L.set(k, { code, qty: n, name: why, page: RB.PAGE[code] || RB.PAGE[codeBase(code)], ...x }); };
   const all = [...Object.values(plan.walls).flat(), ...(plan.island ? [...plan.island.items, ...plan.island.back] : [])].filter(i => i.kind === 'cab');
-  for (const c of all) { const note = [c.own && RB.finishName(c.own), c.door && c.door !== spec.door && RB.DOORS[c.door - 1][0] + ' door', c.quote && 'by quote', c.mods.includes('MW') && `cut to ${Math.round(c.w * 8) / 8}" wide`, c.fam === 'PNL15' && `${c.h}" tall, ${c.d}" deep`, c.note].filter(Boolean).join('; '); add(c.full, c.fam === 'WF' ? c.shelfN || 2 : 1, c.name, note ? { note } : {}); }
+  for (const c of all) { const note = [c.own && RB.finishName(c.own), c.door && c.door !== spec.door && RB.DOORS[c.door - 1][0] + ' door', c.quote && 'by quote', c.mods.includes('MW') && `cut to ${Math.round(c.w * 8) / 8}" wide`, c.panel && `${Math.round(c.h * 100) / 100}" tall, ${Math.round(c.d * 100) / 100}" deep`, c.note].filter(Boolean).join('; '); add(c.full, c.fam === 'WF' ? c.shelfN || 2 : 1, c.name, note ? { note } : {}); }
+  for (const c of all) if (c.end === 'door') add('PE', c.h > 60 ? 2 : 1, 'Applied door-style panel on a finished end');
   if (plan.island) for (const e of plan.island.extras) typeof e === 'string' ? add(e, 1, NAMES[e]) : add(e[0], e[1], e[2], e[3] ? { note: e[3] } : {});
   extras(plan, all, add);
   if (plan.crown) { const ft = trimLen(plan, 'crown'); if (ft) add(plan.crown.code.replace(/^(CR.*)-[PS]$/, '$1'), Math.ceil(ft * 1.1 / 96), `Crown moulding, ${RB.CROWNS[plan.crown.code][0]} (96" lengths, estimated)`); else plan.crown = null; }
