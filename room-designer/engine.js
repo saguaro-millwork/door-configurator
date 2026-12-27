@@ -122,6 +122,8 @@ function place(L, items) {
   const need = () => (items.forEach(i => { if (i.role === 'leg') i.w = items.some(q => q.role === 'tall') ? LEG : 0; }), items.reduce((s, i) => s + (i.flex ? i.min || 0 : i.w), 0));
   while (need() > L) {                                       // too tight: drop the least important item
     const o = items.filter(i => i.opt > 1).sort((a, b) => b.opt - a.opt)[0], big = items.filter(i => i.big), f = items.find(i => i.flex && i.min), n = items.find(i => i.shrink), z = items.find(i => i.opt === 1);
+    // the counter beside the sink gives way before the dishwasher does
+    if (o && o.role === 'dw' && !items.some(i => i.role === 'range') && items.some(i => i.flex && i.min) && items.reduce((s, i) => s + (i.flex ? 0 : i.w), 0) <= L) { items.forEach(i => { if (i.flex) i.min = 0; }); continue; }
     if (o && o.opt > 4) items.splice(items.indexOf(o), 1);
     else if (big.some(i => i.big(i))) continue;
     else if (o) items.splice(items.indexOf(o), 1);
@@ -355,7 +357,7 @@ const cleanSpots = s => { const o = {}; if (s && typeof s === 'object') for (con
 
 // ---------- kitchen
 function kitchen(room, S, plan) {
-  const H = heights(room.ceiling, S.uppers === 'stacked'), two = room.shape !== 'one', win = room.window && room.window.wall === 'A' ? room.window : null, wide = room.A + (two ? room.B * .6 : 0);
+  const H = heights(room.ceiling, S.uppers === 'stacked'), two = room.shape !== 'one', win = room.window && room.window.wall === 'A' ? room.window : null, wide = room.A + (two ? { 'L-left': room.B, 'L-right': room.C, U: (room.B + room.C) / 2 }[room.shape] * .6 : 0);
   let RW = S.range === 48 ? wide >= 200 ? 48 : wide >= 150 ? 36 : 30 : S.range === 36 && room.A >= 150 ? 36 : 30;
   const mh = H.mh ? ['MH'] : [], pan = k => S.panels.includes(k), F = (near, o = {}) => ({ flex: 1, near, ...o });
   const range_ = () => app('range', RW, { shrink: null, big: i => i.w > 30 ? (i.w = i.w > 36 ? 36 : 30, true) : false }), dw = (o = 3) => app('dw', 24, { opt: o });
@@ -380,7 +382,7 @@ function kitchen(room, S, plan) {
   if (isl) plan.islandSink = true;
   const wallDw = Math.max(0, S.dws - (list ? list.filter(q => q.t === 'DW').length : 0)), keepDw = isl && wallDw > 0;
   const sinkRun = o => [F('', { min: 9, trash: 'r' }), wallDw > 1 && dw(4), sinkItem(S), wallDw > 0 && dw(), ...o];
-  const lm = ['base', 'drawer'].includes(S.micro) ? 24 : 12, mk = () => { let runs = {};
+  let swap = false; const lm = ['base', 'drawer'].includes(S.micro) ? 24 : 12, mk = () => { let runs = {};
   if (!two) runs.A = isl ? [keepDw && dw(), F('r', { min: sinkIsl ? past : 12 }), range_(), F('l', { min: lm }), leg(), ...talls(), fridge()]
     : [...sinkRun([F('r', { min: 12, flex: 1.2 })]), range_(), F('l', { min: lm }), leg(), ...talls(), fridge()];
   else {
@@ -389,7 +391,9 @@ function kitchen(room, S, plan) {
     else { runs.A = [corner('l'), ...main, leg(), ...talls(), fridge()]; runs.B = [end(), ...side, skip()]; }
   }
   const mir = room.shape === 'L-right', flip = { l: 'r', r: 'l' }, rev = a => a.filter(Boolean).reverse().map(i => ({ ...i, near: flip[i.near] || i.near, trash: flip[i.trash], corner: flip[i.corner] || i.corner }));
-  if (mir) runs = { A: rev(runs.A), C: rev(runs.B) }; else if (S.flip && !two) runs.A = rev(runs.A); return runs; };
+  if (mir) runs = { A: rev(runs.A), C: rev(runs.B) }; else if (S.flip && !two) runs.A = rev(runs.A); else if (swap) runs = { A: rev(runs.A), B: rev(runs.C), C: rev(runs.B) }; return runs; };
+  // side walls of different lengths: the refrigerator and tall cabinets go on the right, or on the left when less is lost that way
+  if (room.shape === 'U' && room.B !== room.C) { const lost = s => { swap = s; let n = 0; for (const [w, a] of Object.entries(mk())) { const all = a.filter(Boolean), it = place(room[w], a), hard = l => l.filter(i => !i.flex && i.role !== 'leg').length; n += it ? hard(all) - hard(it) : 100; } return n; }; swap = lost(true) < lost(false); }
 
   const { put, lost } = arrange(room, mk, S.spots || {}, win, S.trying); plan.unspot = lost; plan.spots = {}; for (const [w, a] of Object.entries(put)) for (const i of a || []) if (i.key) plan.spots[i.key] = { wall: w, x: i.x + i.w / 2, w: i.w };
   const kept = f => Object.values(put).some(a => a && a.some(i => i.role === 'tall' && f(i))), micro = S.micro === 'tall' && !kept(i => i.k === 'micro') || S.micro === 'island' && !(list && list.some(q => q.t === 'BMD' || q.t === 'BM')) || S.micro === 'otr' && !Object.values(put).some(a => a && a.some(i => i.role === 'range' && i.w === 30)) ? 'drawer' : S.micro, cookAs = S.cook !== 'range' && S.ovens !== 'none' && !kept(i => i.k === 'oven') ? 'range' : S.cook;     // no room for wall ovens means a range after all
@@ -616,11 +620,12 @@ function media(room, S, plan) {
 const num = (v, d, a, b) => Number.isFinite(+v) && v !== null && v !== '' ? clamp(+v, a, b) : d;
 const hex = (v, d) => /^#[0-9a-f]{6}$/i.test(v) ? v : d;
 RB.hex = hex;
+RB.SIDEMIN = 72;                                             // shortest side wall with cabinets on it
 RB.cleanRoom = r => {
   r = r || {}; const group = pick(r.group, ['kitchen', 'bath', 'office', 'media'], 'kitchen');
   const o = { group, shape: group === 'kitchen' ? pick(r.shape, ['one', 'L-left', 'L-right', 'U'], 'one') : 'one', A: num(r.A, { kitchen: 156, bath: 84, office: 132, media: 156 }[group], group === 'kitchen' ? 96 : 30, 360), ceiling: num(r.ceiling, 96, 84, 168) };
   if (group === 'office') o.A = Math.max(48, o.A); if (group === 'media') o.A = Math.max(60, o.A);
-  o.B = o.C = num(r.side, 120, 96, 300); o.depth = num(r.depth, 156, 60, 480);
+  o.B = num(r.left ?? r.side, 120, RB.SIDEMIN, 300); o.C = num(r.right ?? r.side, 120, RB.SIDEMIN, 300); o.depth = num(r.depth, 156, 60, 480);
   if (o.shape !== 'one') o.A = Math.max(o.A, 120); if (o.shape === 'U') { o.A = Math.max(o.A, 132); }
   o.wallColor = hex(r.wallColor, '#EDE8DD'); o.floorColor = hex(r.floorColor, '#B08D66'); o.floorKind = pick(r.floorKind, ['wood', 'tile', 'carpet', 'concrete'], 'wood');
   o.window = r.window && group === 'kitchen' && r.window.on ? { wall: 'A', center: num(r.window.center, o.A / 2, 30, o.A - 30), w: num(r.window.w, 42, 24, 84), y: 44, h: 38 } : null;

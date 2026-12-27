@@ -118,11 +118,12 @@ a{color:var(--acc)}
       <div class="sizes">
         <label id="lShape">Cabinet layout<select id="fShape"><option value="one">One wall</option><option value="L-left">L, corner on the left</option><option value="L-right">L, corner on the right</option><option value="U">U, three walls</option></select></label>
         <label>Main wall width<input id="fA" type="text" autocomplete="off"></label>
-        <label id="lSide">Side wall length<input id="fSide" type="text" autocomplete="off"></label>
+        <label id="lLeft">Left wall length<input id="fLeft" type="text" autocomplete="off"></label>
+        <label id="lRight">Right wall length<input id="fRight" type="text" autocomplete="off"></label>
         <label>Ceiling height<input id="fC" type="text" autocomplete="off"></label>
         <label id="lWin" class="in"><input id="fWin" type="checkbox">Window on the main wall</label>
         <label id="lWinC">Left corner to window center<input id="fWinC" type="text" autocomplete="off"></label>
-      </div><p class="note" id="sizeNote">Type sizes like 12' 6" or 150. Not sure? Leave them and we estimate from your photos.</p></section>
+      </div><p class="err" id="sizeLimit" role="status" hidden></p><p class="note" id="sizeNote">Type sizes like 12' 6" or 150. Not sure? Leave them and we estimate from your photos.</p></section>
     <section class="box" id="bS"><div class="head"><h2>Photos of your space</h2><span id="nS"></span></div><div class="pics" id="pS"></div><button class="drop" id="aS">Add photos of your space</button><input id="iS" type="file" accept="image/*" multiple hidden></section>
     <section class="box" id="bI"><div class="head"><h2>Inspiration photos</h2><span id="nI"></span></div><div class="pics" id="pI"></div><button class="drop" id="aI">Add rooms you love</button><input id="iI" type="file" accept="image/*" multiple hidden></section>
     <section class="box"><h2 id="talkH">Tell us what you want</h2><div class="rooms" id="modes"></div><div id="quiz" hidden></div><div id="log" aria-live="polite"></div><div class="chips" id="chips"></div>

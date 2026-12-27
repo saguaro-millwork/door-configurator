@@ -107,7 +107,7 @@ class View {
     for (const [x, y, z, w, h] of [[0, 19, 0, 24, 24], [0, 6, 19.5, 26, 14], [-19.5, 5, 6, 10, 16], [19.5, 5, 6, 10, 16]]) { const p = new T3.Mesh(new T3.PlaneGeometry(w, h), new T3.MeshBasicMaterial({ color: 0xffffff, side: T3.DoubleSide })); p.position.set(x, y, z); p.lookAt(0, 0, 0); es.add(p); }
     this.pm = new T3.PMREMGenerator(r); this.env0 = this.pm.fromScene(es, .03).texture;
     // lights for the moving view: a fixed spread of the same sources, with shadows drawn once per design
-    const q = this.quick = new T3.Group(); s.add(q); this.Q = []; for (let i = 0; i < 11; i++) { const l = new T3.SpotLight(0xffffff, 0, 0, 1, 1, 2); l.castShadow = i < 6; if (i < 6) { l.shadow.mapSize.set(1024, 1024); l.shadow.camera.near = 6; l.shadow.camera.far = 700; l.shadow.bias = -.0012; l.shadow.normalBias = .9; l.shadow.radius = 6; l.shadow.autoUpdate = false; } q.add(l, l.target); this.Q.push(l); }
+    const q = this.quick = new T3.Group(); s.add(q); this.Q = []; for (let i = 0; i < 12; i++) { const l = new T3.SpotLight(0xffffff, 0, 0, 1, 1, 2); l.castShadow = i < 6; if (i < 6) { l.shadow.mapSize.set(1024, 1024); l.shadow.camera.near = 6; l.shadow.camera.far = 700; l.shadow.bias = -.0012; l.shadow.normalBias = .9; l.shadow.radius = 6; l.shadow.autoUpdate = false; } q.add(l, l.target); this.Q.push(l); }
     // sample lights: each frame they stand somewhere new on the windows, lamps, ceiling, floor and walls; the frames are averaged
     this.soft = new T3.Group(); this.soft.visible = false; s.add(this.soft); this.L = [];
     for (let i = 0; i < NL; i++) { const l = new T3.SpotLight(0xffffff, 1, 0, 1.2, 1, 2); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.camera.near = 3; l.shadow.camera.far = 700; l.shadow.bias = -.0004; l.shadow.normalBias = .5; this.soft.add(l, l.target); this.L.push(l); }
@@ -262,13 +262,15 @@ class View {
   // where the light comes from. Each entry: share of samples, strength, color, a point on it, the way it faces.
   sources() {
     const { room } = this.plan, A = room.A, C = room.ceiling, fl = lin(room.floorColor), wl = lin(this.plan.spec.wallColor || room.wallColor), S = [], add = (p, e, c, at, to, o = {}) => S.push({ p, e, c, at, to, ang: 1.25, ...o });
-    const ZB = this.back - 3, day = new T3.Color(1, .985, .96), warm = new T3.Color(1, .86, .68), X = Math.max(A, 110), x0 = (A - X) / 2;
-    add(5, .62, day, (u, v) => [10 + u * A * .45, 26 + v * (C - 34), ZB], () => [A * .55, 38, 0], { key: 1 });
-    add(3, .24, day, (u, v) => [A * .55 + u * (A * .45 - 10), 26 + v * (C - 34), ZB], () => [A * .45, 42, 0], { day: 1 });
-    add(4, .36, new T3.Color(1, .98, .95), (u, v) => [A * (.18 + u * .64), C - 1, 14 + v * (ZB - 30)], q => [q[0], 0, q[2] - 1], { d: C * .75, up: 1 });
-    add(3, .42, fl.clone().lerp(new T3.Color(1, 1, 1), .12), (u, v) => [A * (.15 + u * .7), -30, 38 + v * (ZB - 50)], q => [q[0], C, q[2] - 6], { d: 92 });     // bounced light starts behind its surface, so nothing close by gets a hot spot
+    const ZB = this.back - 3, far = Math.max(1, (ZB - 30) / 165), zt = Math.max(0, ZB - 177) * .4, day = new T3.Color(1, .985, .96), warm = new T3.Color(1, .86, .68), X = Math.max(A, 110), x0 = (A - X) / 2;
+    add(5, .62, day, (u, v) => [10 + u * A * .45, 26 + v * (C - 34), ZB], () => [A * .55, 38, zt], { key: 1 });
+    add(3, .24, day, (u, v) => [A * .55 + u * (A * .45 - 10), 26 + v * (C - 34), ZB], () => [A * .45, 42, zt], { day: 1 });
+    add(4, .36 * far, new T3.Color(1, .98, .95), (u, v) => [A * (.18 + u * .64), C - 1, 14 + v * (ZB - 30)], q => [q[0], 0, q[2] - 1], { d: C * .75, up: 1 });
+    add(3, .42 * far, fl.clone().lerp(new T3.Color(1, 1, 1), .12), (u, v) => [A * (.15 + u * .7), -30, 38 + v * (ZB - 50)], q => [q[0], C, q[2] - 6], { d: 92 });     // bounced light starts behind its surface, so nothing close by gets a hot spot
     add(1, .1, wl, (u, v) => [-30, 10 + u * (C - 20), ZB - 70 + v * 65], q => [A, q[1], q[2] - 40], { d: A * .7 + 30 }); add(1, .1, wl, (u, v) => [A + 30, 10 + u * (C - 20), ZB - 70 + v * 65], q => [0, q[1], q[2] - 40], { d: A * .7 + 30 });
     const cans = this.cans; add(Math.min(4, Math.max(3, cans.length)), .2 * cans.length, warm, (u, v, i) => { const c = cans[i % cans.length], a = u * 2 * PI, r = 2.2 * Math.sqrt(v); return [c[0] + Math.cos(a) * r, C - .5, c[1] + Math.sin(a) * r]; }, q => [q[0], 0, q[2]], { ang: .78, d: C * .8, can: 1 });
+    // the open side of the room, seen when you zoom out
+    { const out = (u, v) => [A * (.15 + u * .7), ZB + 25 + v * 150], C2 = new T3.Color(1, .98, .95); add(2, 1.3, C2, (u, v) => { const [x, z] = out(u, v); return [x, C + 40, z]; }, q => [q[0], 0, q[2] + 25], { d: C + 40, ang: 1.1 }); add(2, 1.2, fl.clone().lerp(new T3.Color(1, 1, 1), .3), (u, v) => { const [x, z] = out(u, v); return [x, -60, z]; }, q => [q[0], C, q[2] + 25], { d: C + 60, ang: 1.1 }); }
     const w = room.window; if (w) add(3, .34, new T3.Color(.94, .98, 1.06), (u, v) => [w.center + (u - .5) * w.w, w.y + v * w.h, 1.6], q => [q[0], 20, 90], { d: 60 });
     if (this.plan.island) add(2, .34, new T3.Color(1, .97, .92), (u, v) => [A * (.2 + u * .6), 62 + v * 18, 30], q => [q[0], 12, 68], { d: 66 });          // light that comes back off the wall cabinets onto the working side of the island
     if (this.fireX) add(1, .14, new T3.Color(1, .5, .18), (u, v) => [this.fireX.x + (u - .5) * this.fireX.w, this.fireX.y + v * 8, this.fireX.z + 2], q => [q[0], 0, 90], { d: 40 });
@@ -279,7 +281,7 @@ class View {
     const { S } = this.sources(), take = [], bare = [], day2 = S.filter(q => q.key || q.day), cans = S.find(q => q.can);
     const put = (l, q, n, list, sh) => { const p = q.at(...list, 1), t = q.to(p); l.position.set(...p); l.target.position.set(...t); let e = q.e / n; if (q.can) { const c = this.cans, k = Math.floor(list[0] * c.length); l.position.set(c.length > 1 ? c[k][0] : c[0][0], this.plan.room.ceiling + 30, c[0][1] + 6); l.target.position.set(l.position.x, 0, c[0][1]); l.angle = .9; } else l.angle = q.up ? 1.05 : q.ang; if (q.up) { l.position.y += 50; } l.color.copy(q.c); const d = (q.d ? q.d + (q.up ? 50 : q.can ? 30 : 0) : l.position.distanceTo(l.target.position)); l.intensity = e * PI * d * d; };
     const Q = this.Q; Q.forEach(l => { l.intensity = 0; }); let i = 0, j = 6;
-    for (const q of S) { if (q.key) { put(Q[i++], q, 2, [.28, .6]); put(Q[i++], q, 2, [.75, .4]); } else if (q.day) put(Q[i++], q, 1, [.5, .55]); else if (q.up) put(Q[i++], q, 1, [.5, .4]); else if (q.can) { put(Q[i++], q, 2, [.2, .5]); put(Q[i++], q, 2, [.8, .5]); } else if (j < 11) put(Q[j++], q, 1, [.5, .5]); }
+    for (const q of S) { if (q.key) { put(Q[i++], q, 2, [.28, .6]); put(Q[i++], q, 2, [.75, .4]); } else if (q.day) put(Q[i++], q, 1, [.5, .55]); else if (q.up) put(Q[i++], q, 1, [.5, .4]); else if (q.can) { put(Q[i++], q, 2, [.2, .5]); put(Q[i++], q, 2, [.8, .5]); } else if (j < Q.length) put(Q[j++], q, 1, [.5, .5]); }
     for (let k = 0; k < 6; k++) Q[k].shadow.needsUpdate = true;
   }
   aim(n) {
@@ -339,7 +341,7 @@ class View {
   build() {
     const p = this.plan, { room, spec: s } = p, root = this.root = new T3.Group(); this.scene.add(root); const M = this.M = {}; this.mats = [];
     const mk = (n, m) => { M[n] = m; this.mats.push(m); return m; };
-    mk('main', woodMat(s.finish)); mk('accent', woodMat(s.accent)); this.back = Math.max(168, Math.min(280, room.depth || 180)); this.solids = [];
+    mk('main', woodMat(s.finish)); mk('accent', woodMat(s.accent)); this.back = Math.max(168, Math.min(280, room.depth || 180), ...['B', 'C'].filter(w => p.walls[w]).map(w => room[w] + 48 + Math.max(0, room[w] - 132) * .4)); this.solids = [];
     { const [h, mt, ro] = RB.FINISH[s.handles]; mk('metal', std(h, { metalness: mt, roughness: ro, envMapIntensity: 1 })); }
     { const br = once('steel', () => grey(canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#8c8c8c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const v = 110 + rnd() * 70 | 0; g.fillStyle = `rgba(${v},${v},${v},.35)`; g.fillRect(rnd() * w - 80, rnd() * h, 60 + rnd() * 200, 1); } }, 1, 2))); mk('steel', std('#B2B4B6', { metalness: 1, roughness: .58, roughnessMap: br, bumpMap: br, bumpScale: .01, envMapIntensity: 1.1 })); } mk('black', std('#0C0D0E', { roughness: .08, envMapIntensity: 1 })); mk('dark', std('#232120', { roughness: .5 })); mk('iron', std('#1B1B1C', { roughness: .62 })); mk('toe', std('#3B342D'));
     mk('glass', new T3.MeshPhysicalMaterial({ color: 0xdfeaec, roughness: .05, transparent: true, opacity: .22, envMapIntensity: 1 })); mk('white', std('#F4F2EE', { roughness: .12, envMapIntensity: 1 }));
@@ -387,7 +389,7 @@ class View {
     this.plane(g, D, C, 0, C / 2, D / 2, 'wall', PI / 2); this.plane(g, D, C, A, C / 2, D / 2, 'wall', -PI / 2);
     this.cur = 'ceiling'; const ce = this.plane(g, A, D, A / 2, C, D / 2, std('#FBFAF6', { roughness: 1, envMapIntensity: .4 }), 0, PI / 2); this.mats.push(ce.material); this.cur = '';
     for (const [a, b, q] of [[4.6, .55, 0], [.5, .85, 4.4]]) { this.box(g, 0, q, 0, A, a, b, 'trim'); this.box(g, 0, q, 0, b, a, D, 'trim'); this.box(g, A - b, q, 0, b, a, D, 'trim'); }
-    const n = Math.max(1, Math.round(A / 52)); for (let i = 0; i < n; i++) for (const z of [42, 104, 160]) { if (z > this.back - 6) continue; const x = A * (i + .5) / n; if (z === 42) this.cans.push([x, z]); const t = this.cyl(g, x, C - .15, z, 3.1, .3, 'y', 'trim'); t.userData.nocast = 1; const e = this.cyl(g, x, C - .32, z, 2.3, .06, 'y', 'warm'); e.userData.plain = 1; }
+    const n = Math.max(1, Math.round(A / 52)); for (let i = 0; i < n; i++) for (const z of [42, 104, 160, 220, 280]) { if (z > this.back - 6) continue; const x = A * (i + .5) / n; if (z === 42 || z > 200) this.cans.push([x, z]); const t = this.cyl(g, x, C - .15, z, 3.1, .3, 'y', 'trim'); t.userData.nocast = 1; const e = this.cyl(g, x, C - .32, z, 2.3, .06, 'y', 'warm'); e.userData.plain = 1; }
     // the wall behind you, with tall windows; seen from inside and in mirrors
     { const X = Math.max(A, 110), B = this.back, far = [], day = new T3.MeshBasicMaterial({ map: this.M.sky.map, color: new T3.Color(2.3, 2.3, 2.3) }); this.mats.push(day); const add = (...o) => far.push(...o); this.cur = 'wall'; const lit = (n, k) => { const m = this.M[n].clone(); m.emissive = m.color.clone(); m.emissiveIntensity = k; this.mats.push(m); return this.M[n + 'F'] = m; }; lit('wall', .34); lit('trim', .3); add(this.plane(g, A, C, A / 2, C / 2, B, 'wallF', PI)); this.cur = '';
       for (const t of [.24, .72]) { const W2 = Math.min(X * .34, 84), cx = A / 2 - X / 2 + X * t, y0 = 16, h = C - 26, x = cx - W2 / 2; add(this.plane(g, W2, h, cx, y0 + h / 2, B - .2, day, PI)); for (const [a, b, c2, d] of [[x - 3.2, y0 - 3.2, W2 + 6.4, 3.2], [x - 3.2, y0 + h, W2 + 6.4, 3.2], [x - 3.2, y0, 3.2, h], [x + W2, y0, 3.2, h]]) add(this.box(g, a, b, B - 1.1, c2, d, 1, 'trimF', { nocast: 1 })); for (const q of [1, 2]) add(this.box(g, x + W2 * q / 3 - .6, y0, B - .9, 1.2, h, .7, 'trimF', { nocast: 1 })); add(this.box(g, x, y0 + h * .62, B - .9, W2, 1.2, .7, 'trimF', { nocast: 1 })); }
