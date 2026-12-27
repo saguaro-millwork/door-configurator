@@ -174,9 +174,8 @@ function change(spec, hand) {
   const d = st.designs[st.sel], lost = cur ? cur.lost : 0; d.hist = [...(d.hist || []), d.spec].slice(-40); d.redo = []; d.spec = spec; if (hand) { d.preset = 0; spec.idea = ''; spec.why = []; if (!/, your version$/.test(spec.name)) spec.name = spec.name.slice(0, 34) + ', your version'; } const n = planOf(spec); if (n.lost > lost) why = `${n.lost - lost === 1 ? 'One cabinet you changed is' : 'Some cabinets you changed are'} no longer in this layout. Undo brings ${n.lost - lost === 1 ? 'it' : 'them'} back.`; save();
 }
 function changeCab(id, q) {
-  const s = cur.spec, e = { ...s.edits }, c = RB.canDo(cur, id); why = ''; if (!q) delete e[id]; else { const o = e[id] || { was: c && c.c.was }; e[id] = { ...o, ...q }; if (q.gone === 0) delete e[id].gone; for (const k of ['note', 'dy', 'move']) if (!e[id][k]) delete e[id][k]; if (Object.keys(e[id]).length < 2) delete e[id]; }
-  const spec = RB.cleanSpec({ ...s, edits: e }, st.group), n = planOf(spec); if (n.lost > cur.lost || n.errors.length > cur.errors.length) { why = 'That does not fit here, because the cabinets beside it have no room to give.'; showEdit(); return; }
-  change(spec, 1); redraw(true);
+  const r = RB.editCab(cur, id, q, spec => planOf(RB.cleanSpec(spec, st.group))); why = r.why; if (!r.plan) { showEdit(); return; }
+  const w = why; change(r.plan.spec, 1); why = w || why; redraw(true);
 }
 // an appliance was moved, or could not be
 function moved(key, r) {

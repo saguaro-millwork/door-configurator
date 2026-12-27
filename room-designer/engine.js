@@ -831,6 +831,19 @@ RB.canDo = (plan, id) => {
   return { c, type: t, types: RB.typesFor(c), widths: widths.sort((p, q) => p - q), left: mv(-1), right: mv(1), remove: ['u', 's'].includes(level(c)) && !c.low && c.fam !== 'WR' && !c.hood, open: c.fronts.some(f => f.t === 'open') && c.fam !== 'FS', hinge: c.fronts.filter(f => ['door', 'glass'].includes(f.t)).length > 0 && c.fronts.filter(f => ['door', 'glass'].includes(f.t)).every(f => Math.abs(f.w - c.w) < .5) };
 };
 
+/* One change to one cabinet: { plan, why }, or no plan and the reason. A change saved for an earlier layout can sit under the
+   same id (its `was` differs), or an earlier choice can block the new one, so a pick that does not take effect is tried again without them. */
+RB.editCab = (plan, id, q, make) => {
+  const all = plan.spec.edits || {}, c = RB.canDo(plan, id), was = c && c.c.was, live = Object.fromEntries(Object.entries(all).filter(([k, e]) => { const o = RB.canDo(plan, k); return o ? o.c.was === e.was : e.gone && (plan.gone || []).some(g => g.id === k); }));
+  const put = (from, own) => { const e = { ...from }; delete e[id]; if (q) { const o = { was: (own || {}).was || was, ...own, ...q }; if (q.gone === 0) delete o.gone; for (const k of ['note', 'dy', 'move']) if (!o[k]) delete o[k]; if (Object.keys(o).length > 1 && o.was) e[id] = o; } return e; };
+  const mine = live[id] && { ...live[id] }, fresh = mine && { ...mine }; if (fresh) for (const k of ['type', 'w', 'move']) delete fresh[k];
+  const good = n => { if (n.errors.length > plan.errors.length || n.lost > plan.lost) return false; if (!q || !(q.type || q.w)) return true; const z = RB.canDo(n, id); return !!z && (!q.type || z.type === q.type) && (!q.w || Math.abs(z.c.w - q.w) < .1); };
+  const go = e => { const n = make({ ...plan.spec, edits: e }); return good(n) ? n : null; };
+  let n = go(put(all, mine)) || go(put(live, mine)) || go(put(live, fresh)); if (n) return { plan: n, why: '' };
+  if (q && (q.type || q.w)) for (const k of Object.keys(live).filter(k => k !== id && k.slice(0, 2) === id.slice(0, 2)).reverse()) { const e = { ...live }; delete e[k]; n = go(put(e, mine)) || go(put(e, fresh)); if (n) return { plan: n, why: 'To make room, a cabinet on the same wall went back to how it was. Undo brings your change back.' }; }
+  return { plan: null, why: 'That does not fit here, because the cabinets beside it have no room to give.' };
+};
+
 // a few things that follow from the finished layout: glass doors, appliance fronts and lights
 function finish(plan) {
   const S = plan.spec, P = S.panels || [];
