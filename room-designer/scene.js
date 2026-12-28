@@ -482,7 +482,7 @@ class View {
   tone(h) { const k = 't' + h; if (!this.M[k]) { this.M[k] = std(h, { roughness: .55, envMapIntensity: .6 }); this.mats.push(this.M[k]); } return this.M[k]; }
   finOf(c) { if (!c.own) return this.M[c.fin] || this.M.main; const k = 'o' + JSON.stringify(c.own); if (!this.M[k]) { this.M[k] = woodMat(c.own); this.mats.push(this.M[k]); } return this.M[k]; }
   cabinet(g, c) {
-    const m = this.finOf(c), { w, h } = c, d = c.d + (c.flush ? .78 : 0), z0 = c.z || 0; this.cur = c.id ? 'cab:' + c.id : c.fam === 'H' ? 'hood' : c.fam === 'MAN' ? 'mantel' : c.corner ? 'corner' : 'body'; this.style = (c.own || this.plan.spec[c.fin === 'accent' ? 'accent' : 'finish']).kind === 'panel' ? 1 : c.door || this.plan.spec.door; const q = new T3.Group(); q.position.set(c.x, c.y, z0); g.add(q);
+    const m = this.finOf(c), { w, h } = c, d = c.d + (c.flush ? .78 : 0), z0 = c.z || 0; this.cur = c.id || c.pid ? 'cab:' + (c.id || c.pid) : c.fam === 'H' ? 'hood' : c.fam === 'MAN' ? 'mantel' : c.corner ? 'corner' : 'body'; this.style = (c.own || this.plan.spec[c.fin === 'accent' ? 'accent' : 'finish']).kind === 'panel' ? 1 : c.door || this.plan.spec.door; const q = new T3.Group(); q.position.set(c.x, c.y, z0); g.add(q);
     if (c.fam === 'FS') { this.box(q, 0, 0, 0, w, h, d, m, { long: 1, r: .12 }); this.decor(q, 0, h, w, Math.round(c.x + c.y)); if (this.plan.spec.lightUnder) this.glowUnder(q, 1, w - 1, 0, 8, Math.min(16, c.y - 37)); return; }
     if (c.fam === 'DTP' || c.fam === 'MAN') { this.box(q, 0, 0, 0, w, h, d + (c.fam === 'MAN' ? this.thick : 0), m, { long: 1, r: .14 }); return; }
     if (c.fam === 'WF') { const n = c.shelfN || 2; for (let i = 0; i < n; i++) { const y = 2 + i * Math.min(14, (h - 10) / Math.max(1, n - 1)); this.box(q, 0, y, 0, w, 2, 10, m, { long: 1, r: .12 }); this.decor(q, 0, y + 2, w, i + Math.round(c.x)); if (this.plan.spec.lightUnder) this.glowUnder(q, 1, w - 1, y, 8, 13); } return; }
@@ -504,19 +504,20 @@ class View {
     else this.box(q, .02, lo, 0, w - .04, h - lo, d, m);
     c.fronts.forEach(f => this.front(q, f, d, m)); if (c.hood === 'hidden') this.box(q, 2, -.3, 2, w - 4, .35, d - 3, 'steel');
   }
-  corner(g, c, m) {
-    const R = c.corner === 'r', X = (x, w) => R ? c.w - x - w : x;
-    if (c.fam === 'LS') {
-      this.box(g, X(0, 36), 4, 0, 36, 30.5, 24, m); this.box(g, X(0, 24), 4, 24, 24, 30.5, 12, m); this.box(g, X(0, 36), 0, 0, 36, 4, 21, 'toe'); this.box(g, X(0, 21), 0, 21, 21, 4, 15, 'toe');
-      this.front(g, { t: 'door', x: X(24.9, 11), y: 4.1, w: 11, h: 30, hinge: R ? 'l' : 'r', noh: 1 }, 24, m);
-      const s = new T3.Group(); s.position.set(X(24, 0), 0, R ? 24.9 : 35.9); s.rotation.y = R ? -Math.PI / 2 : Math.PI / 2; g.add(s); this.front(s, { t: 'door', x: 0, y: 4.1, w: 11, h: 30, hinge: R ? 'l' : 'r' }, 0, m); return;   // the two doors fold at the inside corner, so the handle is on the outer edge
-    }
-    const sh = new T3.Shape(); [[0, 0], [24, 0], [24, 12], [12, 24], [0, 24]].forEach(([x, z], i) => sh[i ? 'lineTo' : 'moveTo'](R ? 24 - x : x, z)); const mm = m.clone(); mm.side = T3.DoubleSide; this.mats.push(mm);
-    const solid = (y, h) => { const ge = new T3.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }), uv = ge.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 30, uv.getY(i) / 30); ge.rotateX(Math.PI / 2); ge.translate(0, y + h, 0); const o = new T3.Mesh(ge, mm); o.userData.part = this.cur; g.add(o); };
-    const see = c.mods.includes('GP') ? c.h > 45 ? c.h - 18 : 0 : c.h; if (see) solid(0, see); if (see < c.h) { // behind glass: an open box with shelves
-      const h = c.h - see, k = h > 38 ? 3 : h > 28 ? 2 : h > 16 ? 1 : 0; solid(see, .75); solid(c.h - .75, .75); for (let i = 1; i <= k; i++) solid(see + h * i / (k + 1), .6); this.box(g, 0, see, 0, 24, h, .3, m); this.box(g, X(0, .3), see, 0, .3, h, 24, m); this.box(g, X(23.25, .75), see, 0, .75, h, 12, m); this.box(g, X(0, 12), see, 23.25, 12, h, .75, m); }
-    const s = new T3.Group(), L = Math.hypot(12, 12); s.position.set(R ? 0 + 0 : 12, 0, R ? 12 : 24); s.rotation.y = R ? -Math.PI / 4 : Math.PI / 4; g.add(s);
-    const st = c.h > 45, gl = c.mods.includes('GP') ? 'glass' : 'door'; this.front(s, { t: st ? 'door' : gl, x: .9, y: .1, w: L - 1.8, h: (st ? c.h - 18 : c.h) - .2, hinge: R ? 'r' : 'l', up: 1 }, 0, m); if (st) this.front(s, { t: gl, x: .9, y: c.h - 17.9, w: L - 1.8, h: 17.7, hinge: R ? 'r' : 'l', up: 1 }, 0, m);
+  corner(g, c, m) {                                        // drawn for a left corner and mirrored for a right one
+    const R = c.corner === 'r', W = c.w, X = (x, w) => R ? W - x - w : x, low = c.fam === 'LS', D = low ? 24 : 12, easy = c.ct === 'LS' || c.ct === 'WER', open = c.ct === 'WDO', mm = m.clone(); mm.side = T3.DoubleSide; this.mats.push(mm);
+    const outline = (d, w = W) => easy ? [[0, 0], [w, 0], [w, d], [d, d], [d, w], [0, w]] : [[0, 0], [w, 0], [w, d], [d, w], [0, w]];
+    const solid = (pts, y, h, mat = mm) => { const sh = new T3.Shape(); pts.forEach(([x, z], i) => sh[i ? 'lineTo' : 'moveTo'](R ? W - x : x, z)); const ge = new T3.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }), uv = ge.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 30, uv.getY(i) / 30); ge.rotateX(Math.PI / 2); ge.translate(0, y + h, 0); const o = new T3.Mesh(ge, mat); o.userData.part = this.cur; g.add(o); };
+    // the doors: two that fold back together at the inside corner, with the handle on the outer edge, or one on the angle
+    const doors = (y, h, t) => { const f = { t, y, h, ...(low ? {} : { up: 1 }) }, s = new T3.Group(); g.add(s);
+      if (easy) { this.front(g, { ...f, x: X(D + .9, 11), w: 11, hinge: R ? 'l' : 'r', noh: 1 }, D, m); s.position.set(X(D, 0), 0, R ? D + .9 : W - .1); s.rotation.y = R ? -PI / 2 : PI / 2; this.front(s, { ...f, x: 0, w: 11, hinge: R ? 'l' : 'r' }, 0, m); }
+      else { const L = Math.hypot(W - D, W - D); s.position.set(R ? 0 : D, 0, R ? D : W); s.rotation.y = R ? -PI / 4 : PI / 4; this.front(s, { ...f, x: .9, w: L - 1.8, hinge: c.hinge || (R ? 'r' : 'l') }, 0, m); } };
+    if (low) { solid(outline(24), 4, 30.5); solid(outline(21), 0, 4, this.M.toe); doors(4.1, 30, 'door'); return; }
+    const st = c.h > 45, gl = c.mods.includes('GP') ? 'glass' : 'door', see = open ? 0 : gl === 'glass' ? st ? c.h - 18 : 0 : c.h, P = outline(open ? D + .78 : D); if (see) solid(P, 0, see);
+    if (see < c.h) { // open, or behind glass: a box with shelves
+      const h = c.h - see, k = h > 38 ? 3 : h > 28 ? 2 : h > 16 ? 1 : 0, e = open ? D + .78 : D; solid(P, see, .75); solid(P, c.h - .75, .75); for (let i = 1; i <= k; i++) solid(outline(e - (open ? .3 : 1.4), W - .1), see + h * i / (k + 1), .6); this.box(g, 0, see, 0, W, h, .3, m); this.box(g, X(0, .3), see, 0, .3, h, W, m); this.box(g, X(W - .75, .75), see, 0, .75, h, e, m); this.box(g, X(0, e), see, W - .75, e, h, .75, m);
+      if (open) for (let i = 0; i <= k; i++) this.pot(g, X(9, 0), (i ? h * i / (k + 1) + .6 : .75), 9, 2.4, Math.min(8, h / (k + 1) - 3), ['#8A6A4B', '#4D5F55', '#D9CDB8', '#2F3D4C'][i]); }
+    if (open) return; doors(.1, (st ? c.h - 18 : c.h) - .2, st ? 'door' : gl); if (st) doors(c.h - 17.9, 17.7, gl);
   }
   sink(g, c) { const [hx, hz, hw, hd] = this.hole(c); if (c.farm) { this.box(g, c.x + .6, 25.6, 24.2, c.w - 1.2, 10.5, 2.8, 'white', { r: .55 }); this.bowl(g, hx + hw / 2, hz, hw, 24.2 - hz, 9, 'white', 35.8); } else this.bowl(g, hx + hw / 2, hz, hw, hd, 9, 'steel'); this.faucet(g, c.x + c.w / 2, 36, 2.4); }
   hood(g, c, m) {
@@ -615,7 +616,7 @@ class View {
     const R = items.find(c => ['range', 'cooktop', 'rangetop'].includes(c.kind)), S = items.find(c => c.kind === 'sink'), near = (c, d) => c ? [c.x + c.w + d, c.x - d, c.x + c.w + d + 6, c.x - d - 6] : runs.map(([a]) => a + d), wood = this.tone('#B0865A');
     put(7, near(R, 13), x => { for (const [a, w, h, t] of [[-6, 11, 15, .12], [-1, 9, 12, .17]]) { const b = this.box(g, x + a, 0, 0, w, h, .8, wood, { r: .3 }); b.position.set(x + a + w / 2, 36.1 + h / 2, 2 + (a > -3 ? 1.4 : 0)); b.rotation.x = -t; } });
     put(3, near(R, 6), x => { this.lathe(g, x, 36, 8, [[.01, .1], [2.2, .1], [2.4, 3], [2.4, 6], [2.15, 6], [2.1, 1]], this.tone('#EDE8DD')); for (let i = 0; i < 4; i++) { const u = this.cyl(g, x + (i - 1.5) * .8, 43.5, 8 + (i % 2 - .5), .22, 9, 'y', wood); u.rotation.z = (1.5 - i) * .12; } });
-    put(5, near(S, 11), x => { this.pot(g, x, 36, 9, 3, 8, '#DAD2C3'); this.leaves(g, x, 43, 9, 13, 7); });
+    put(5, near(S, 11), x => { this.pot(g, x, 36, 9, 3, 8, '#DAD2C3'); this.leaves(g, x, 43, 9, this.plan.walls.A.some(c => ['WDO', 'WDG'].includes(c.ct)) ? 7 : 13, 7); });
   }
   // ---------- appliances. pan: covered with a matching cabinet front
   finA(c) { return this.M[c.fin] || this.M.main; }
@@ -676,16 +677,16 @@ class View {
     const front = (its, a, b) => { const o = [[a, D, 'e']]; for (const [x, z, w] of farms(its, a, b)) { if (x - a > .5) o.push([x, D, ''], [x, z, '']); else o[0] = [a, z, '']; if (b - x - w > .5) o.push([x + w, z, ''], [x + w, D, 'e']); else { o.push([b, z, '']); return o; } } o.push([b, D, '']); return o; };
     // does the end of a run at x show?
     const open = (wall, x, s) => { const q = room[wall]; return x > .5 && x < q - .5 && !(p.walls[wall] || []).some(c => ['cab', 'fridge', 'range'].includes(c.kind) && (c.y || 0) < 30 && !(c.kind === 'cab' && c.h < 36 && !c.panel) && (s > 0 ? c.x > x - 1 && c.x < x + 1 : c.x + c.w > x - 1 && c.x + c.w < x + 1)) || (wall === 'B' && s < 0 && x > .5) || (wall === 'C' && s > 0 && x < q - .5) ? 'e' : ''; };
-    const draw = (l, hs, uv) => this.slabOf(g, l.map(q => [q[0], q[1]]), l.map(q => q[2]), hs, uv);
+    const draw = (l, hs, uv) => { l = l.filter((q, i) => { const n = l[(i + 1) % l.length]; return Math.hypot(q[0] - n[0], q[1] - n[1]) > .02; }); return this.slabOf(g, l.map(q => [q[0], q[1]]), l.map(q => q[2]), hs, uv); }, G = RB.DIAG[0], M = RB.DIAG[1], ang = k => p.walls.A.some(c => c.corner === k && c.ct === 'DLS');
     for (const [a, b] of runs) {
       if (name === 'B' && legs.l && legs.l[0] && legs.l[0][0] === a || name === 'C' && legs.r && legs.r[0] && legs.r[0][0] === a) continue; // drawn with the main wall
-      const lf = name === 'A' && a < .3 && legs.l, rt = name === 'A' && b > L - .3 && legs.r, f = front(items, lf ? D : a, rt ? L - D : b); f[f.length - 1][2] = rt ? 's' : open(name, b, 1);
-      const main = lf ? miter ? [[0, 0, 's']] : [[0, 0, ''], [0, D, 's']] : [[a, 0, open(name, a, -1)]], back = rt ? miter ? [[L, 0, '']] : [[L, D, ''], [L, 0, '']] : [[b, 0, '']]; draw([...main, ...f, ...back], sinks(items, a, b));
+      const lf = name === 'A' && a < .3 && legs.l, rt = name === 'A' && b > L - .3 && legs.r, al = lf && ang('l'), ar = rt && ang('r'), f = front(items, al ? G : lf ? D : a, ar ? L - G : rt ? L - D : b); f[f.length - 1][2] = ar && miter ? 'e' : rt ? 's' : open(name, b, 1);
+      const main = lf ? miter ? al ? [[0, 0, 's'], [M, M, 'e']] : [[0, 0, 's']] : [[0, 0, ''], [0, D, 's']] : [[a, 0, open(name, a, -1)]], back = rt ? miter ? ar ? [[L - M, M, 's'], [L, 0, '']] : [[L, 0, '']] : [[L, D, ''], [L, 0, '']] : [[b, 0, '']]; draw([...main, ...f, ...back], sinks(items, a, b));
       // each side wall's top is its own piece, with its veins turned to follow it: at a miter they meet the main wall's veins
-      if (lf) { const q = lf[0] || [room.B - 36], its = p.walls.B || [], y = room.B - q[0], e = q.length > 1 ? front(its, q[0], room.B - D) : [[q[0], D, 'e'], [room.B - D, D, '']], z0 = miter ? 0 : D;
-        const l = e.slice(0, -1).reverse().map(([x, z], i, A) => { const k = i + 1 < A.length ? A[i + 1][2] : ''; return [z, room.B - x, k]; }); l[l.length - 1][2] = open('B', q[0], -1); draw([[0, z0, 's'], [D, D, e[e.length - 2][2]], ...l, [0, y, '']], q.length > 1 ? sinks(its, ...q).map(([x, z, w, d, o]) => [z, room.B - x - w, d, w, o]) : [], (x, z) => [z, x]); }
-      if (rt) { const q = rt[0] || [0, 36], its = p.walls.C || [], y = q[1], e = rt[0] ? front(its, D, y) : [[D, D, 'e'], [y, D, '']], z0 = miter ? 0 : D, l = e.slice(1).map(([x, z, k]) => [L - z, x, k]); l[l.length - 1][2] = open('C', y, 1);
-        draw([[L, z0, 's'], [L - D, D, e[0][2]], ...l, [L, y, '']], rt[0] ? sinks(its, ...q).map(([x, z, w, d, o]) => [L - z - d, x, d, w, o]) : [], (x, z) => [L - z, L - x]); }
+      if (lf) { const q = lf[0] || [room.B - 36], its = p.walls.B || [], y = room.B - q[0], e = q.length > 1 ? front(its, q[0], room.B - (al ? G : D)) : [[q[0], D, 'e'], [room.B - (al ? G : D), D, '']], z0 = miter ? 0 : D;
+        const l = e.slice(0, -1).reverse().map(([x, z], i, A) => { const k = i + 1 < A.length ? A[i + 1][2] : ''; return [z, room.B - x, k]; }); l[l.length - 1][2] = open('B', q[0], -1); draw([[0, z0, 's'], ...(al ? [miter ? [M, M, 'e'] : [G, D, 'e']] : []), [D, al ? G : D, e[e.length - 2][2]], ...l, [0, y, '']], q.length > 1 ? sinks(its, ...q).map(([x, z, w, d, o]) => [z, room.B - x - w, d, w, o]) : [], (x, z) => [z, x]); }
+      if (rt) { const q = rt[0] || [0, 36], its = p.walls.C || [], y = q[1], e = rt[0] ? front(its, ar ? G : D, y) : [[ar ? G : D, D, 'e'], [y, D, '']], z0 = miter ? 0 : D, l = e.slice(1).map(([x, z, k]) => [L - z, x, k]); l[l.length - 1][2] = open('C', y, 1);
+        draw([[L, z0, 's'], ...(ar ? [miter ? [L - M, M, 'e'] : [L - G, D, 'e']] : []), [L - D, ar ? G : D, e[0][2]], ...l, [L, y, '']], rt[0] ? sinks(its, ...q).map(([x, z, w, d, o]) => [L - z - d, x, d, w, o]) : [], (x, z) => [L - z, L - x]); }
     }
     this.seams(g, name);
     this.cur = ''; this.clutter(g, items, runs, name); this.cur = 'splash';
