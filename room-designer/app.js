@@ -98,7 +98,7 @@ function showQuiz(on) {
   $('quiz').hidden = !on; if (!on || $('quiz').dataset.g === st.group + JSON.stringify(st.quiz)) return; $('quiz').dataset.g = st.group + JSON.stringify(st.quiz);
   $('quiz').replaceChildren(...RB.questions(st.group).map(q => el('fieldset', {}, el('legend', { textContent: q.q }), el('div', { className: 'opts' }, ...q.o.map(([v, t]) => {
     const many = st.quiz[q.id] || [], i = el('input', { type: q.multi ? 'checkbox' : 'radio', name: 'q-' + q.id, id: `q-${q.id}-${v || 'any'}`, value: v, checked: q.multi ? many.includes(v) : (st.quiz[q.id] || '') === v });
-    i.onchange = () => { if (q.multi) st.quiz[q.id] = i.checked ? [...(st.quiz[q.id] || []), v] : (st.quiz[q.id] || []).filter(x => x !== v); else st.quiz[q.id] = v; $('quiz').dataset.g = st.group + JSON.stringify(st.quiz); save(); };
+    i.onchange = () => { if (q.multi) st.quiz[q.id] = i.checked ? [...(st.quiz[q.id] || []), v] : (st.quiz[q.id] || []).filter(x => x !== v); else st.quiz[q.id] = v; $('quiz').dataset.g = st.group + JSON.stringify(st.quiz); save(); answered(); };
     return el('label', {}, i, el('span', { textContent: t })); })))));
 }
 const err = t => { $('err').textContent = t; $('err').hidden = !t; };
@@ -139,7 +139,7 @@ $('msg').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposi
 $('stop').onclick = () => ctl && ctl.abort();
 $('go').onclick = async () => {
   if (ctl) return; if (st.designs.some(d => d.hist && d.hist.length) && !$('go').dataset.sure) { $('go').dataset.sure = 1; $('go').textContent = 'Replace the design you changed?'; setTimeout(() => { delete $('go').dataset.sure; showChat(); }, 5000); return; } delete $('go').dataset.sure; const t = $('msg').value.trim(); if (t && !asking()) { say('you', t); $('msg').value = ''; } const mine = st;
-  if (asking()) { err(''); pickd = null; st.designs = RB.quizDesigns(st.group, st.quiz).map(s => ({ spec: RB.cleanSpec(s, st.group), preset: 1 })); st.sel = 0; showChat(); save(); scroll(); await redraw(); return; }
+  if (asking()) { err(''); pickd = null; clearTimeout(later); st.designs = fromQuiz(); st.sel = 0; showChat(); save(); scroll(); await redraw(); return; }
   await ask(picKey() !== st.seen && pics.S.length + pics.I.length ? 'Looking at your photos' : 'Creating three designs, usually under a minute', async signal => {
     const first = await look(signal); if (mine !== st) return; if (first) $('busyText').textContent = 'Creating three designs, usually under a minute';
     const r = await json(RB.prompts.design(st), { signal }); if (mine !== st) return; const d = (Array.isArray(r.designs) ? r.designs : []).filter(q => q && typeof q === 'object').slice(0, 3);
@@ -153,15 +153,27 @@ const scroll = () => { if (innerWidth < 861) $('stage').scrollIntoView({ behavio
 const roomNow = () => RB.cleanRoom({ ...st.room, group: st.group });
 const planOf = spec => RB.planRoom(roomNow(), spec);
 const isEx = () => !st.designs.length;
-const specNow = () => isEx() ? RB.cleanSpec(RB.PRESETS[st.group][0], st.group) : st.designs[st.sel].spec;
+// before there are designs, the picture follows the answers: it is the first of the three designs they lead to
+const hasAns = () => asking() && Object.values(st.quiz).some(v => v && v.length);
+const fromQuiz = () => RB.quizDesigns(st.group, st.quiz).map(s => ({ spec: RB.cleanSpec(s, st.group), preset: 1 }));
+const exSpec = () => asking() ? fromQuiz()[0].spec : RB.cleanSpec(RB.PRESETS[st.group][0], st.group);
+const exName = () => hasAns() ? 'Your answers so far' : `Example ${RB.GROUPS[st.group].toLowerCase()}`;
+let later = 0;
+function answered() {
+  const old = cur ? RB.notes(cur) : [];
+  // designs nobody has changed by hand follow the answers too; one that was changed waits for the button
+  if (!isEx()) { if (!st.designs.every(d => d.preset && !(d.hist && d.hist.length))) return; const n = fromQuiz(); if (n.length !== st.designs.length) return; st.designs = n.map((d, i) => ({ ...d, pic: st.designs[i].pic })); clearTimeout(later); const g = st; later = setTimeout(() => { if (g === st && !isEx()) redraw(); }, 2500); save(); }
+  redraw(true); const add = RB.notes(cur).filter(n => !old.includes(n) && !/^This island needs about|^Washers and dryers differ/.test(n)); if (add.length && view) hint(add[0]); else $('hint').hidden = true;
+}
+const specNow = () => isEx() ? exSpec() : st.designs[st.sel].spec;
 let turn = 0;
 async function redraw(keep) {
   const me = ++turn; cur = planOf(specNow()); if (pickd && pickd.startsWith('cab:') && !RB.canDo(cur, pickd.slice(4))) pickd = null; showEdit(); const ex = isEx(); if (keep) { showCards(); showDetail(ex ? null : cur); } if (!view) { showDetail(ex ? null : cur); return; }
-  $('tag').textContent = ex ? `Example ${RB.GROUPS[st.group].toLowerCase()}` : cur.spec.name;
+  $('tag').textContent = ex ? exName() : cur.spec.name;
   if (!ex) for (let i = 0; i < st.designs.length; i++) { const d = st.designs[i], k = JSON.stringify([roomNow(), d.spec]); if (d.pic && (keep || d.key === k) || keep && i === st.sel) continue; view.keep = !!keep; view.marked = null; await view.show(planOf(d.spec)); if (me !== turn) return; const pic = await view.picture(640, 400, true, 24, 2500); if (me !== turn) return; d.pic = pic; d.key = k; showCards(); }
   const plan = cur; for (const k of ['vIF', 'vIB']) $(k).hidden = !plan.island; view.keep = !!keep; view.marked = pickd; await view.show(plan); if (me !== turn) return;
   if (!ex && keep) { const d = st.designs[st.sel], k = JSON.stringify([roomNow(), d.spec]); if (d.key !== k) { d.pic = view.thumb(); d.key = k; } }
-  $('tag').textContent = ex ? `Example ${RB.GROUPS[st.group].toLowerCase()}` : plan.spec.name; showCards(); showDetail(ex ? null : plan);
+  $('tag').textContent = ex ? exName() : plan.spec.name; showCards(); showDetail(ex ? null : plan);
 }
 
 // ---------- changing a design by hand
@@ -177,7 +189,7 @@ function setTab(k, part) { const was = tab; tab = k; if (was !== k) { showTab();
 function showEdit(part) { if (!editing()) return; if (!cur) cur = planOf(specNow()); if (!ed) ed = RB.editor($('edit'), { plan: () => cur, group: () => st.group, set: q => { why = ''; change(RB.cleanSpec({ ...cur.spec, ...q }, st.group), 1); redraw(true); }, edit: changeCab, move: moved, undo: () => step('hist', 'redo'), redo: () => step('redo', 'hist'), can: () => { const d = st.designs[st.sel]; return [!!(d && d.hist && d.hist.length), !!(d && d.redo && d.redo.length)]; }, sel: () => pickd, pick, msg: () => why }); ed.render(part); }
 // the first change to the example makes it the visitor's own design
 function change(spec, hand) {
-  if (isEx()) { st.designs = [{ spec: RB.cleanSpec(RB.PRESETS[st.group][0], st.group) }]; st.sel = 0; showChat(); }
+  if (isEx()) { st.designs = [{ spec: exSpec() }]; st.sel = 0; showChat(); }
   const d = st.designs[st.sel], lost = cur ? cur.lost : 0; d.hist = [...(d.hist || []), d.spec].slice(-40); d.redo = []; d.spec = spec; if (hand) { d.preset = 0; spec.idea = ''; spec.why = []; if (!/, your version$/.test(spec.name)) spec.name = spec.name.slice(0, 34) + ', your version'; } const n = planOf(spec); if (n.lost > lost) why = `${n.lost - lost === 1 ? 'One cabinet you changed is' : 'Some cabinets you changed are'} no longer in this layout. Undo brings ${n.lost - lost === 1 ? 'it' : 'them'} back.`; save();
 }
 function changeCab(id, q) {
