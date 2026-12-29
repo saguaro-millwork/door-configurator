@@ -25,7 +25,7 @@ RB.topRuns = (plan, name) => {
   for (const r of low) { const q = runs[runs.length - 1]; if (q && r[0] - q[1] < .3) q[1] = Math.max(q[1], r[1]); else runs.push([...r]); } return { low, runs };
 };
 // does the end of a top at x show? s: 1 for a right end, -1 for a left end
-RB.topOpen = (plan, wall, x, s) => { const q = plan.room[wall]; return x > .5 && x < q - .5 && !(plan.walls[wall] || []).some(c => ['cab', 'fridge', 'range'].includes(c.kind) && c.fam !== 'DTP' && (c.y || 0) < 30 && !(c.kind === 'cab' && c.h < 36 && !c.panel) && (s > 0 ? c.x > x - 1 && c.x < x + 1 : c.x + c.w > x - 1 && c.x + c.w < x + 1)) || (wall === 'B' && s < 0 && x > .5) || (wall === 'C' && s > 0 && x < q - .5); };
+RB.topOpen = (plan, wall, x, s) => { const q = plan.room[wall]; if (plan.pen && plan.pen.wall === wall && (wall === 'B' ? s < 0 && x < 3 : s > 0 && x > q - 3)) return true; return x > .5 && x < q - .5 && !(plan.walls[wall] || []).some(c => ['cab', 'fridge', 'range'].includes(c.kind) && c.fam !== 'DTP' && (c.y || 0) < 30 && !(c.kind === 'cab' && c.h < 36 && !c.panel) && (s > 0 ? c.x > x - 1 && c.x < x + 1 : c.x + c.w > x - 1 && c.x + c.w < x + 1)) || (wall === 'B' && s < 0 && x > .5) || (wall === 'C' && s > 0 && x < q - .5); };
 // does the end of a desk or bench top show? s: 1 right, -1 left
 RB.deskOpen = (plan, c, s) => { const wall = Object.keys(plan.walls).find(k => plan.walls[k].includes(c)) || 'A', x = s > 0 ? c.x + c.w : c.x, L = plan.room[wall]; return x > .8 && x < L - .8 && !plan.walls[wall].some(q => { if (q === c || !['cab', 'chimney'].includes(q.kind)) return false; const a = q.kind === 'chimney' ? q.x - q.w / 2 : q.x, y = q.y || 0; return y < c.y + 1 && y + q.h > c.y + 1.6 && (s > 0 ? Math.abs(a - x) < 1 : Math.abs(a + q.w - x) < 1); }); };
 RB.topLegs = plan => {                                       // side wall stretches that meet a main wall corner cabinet
@@ -34,7 +34,7 @@ RB.topLegs = plan => {                                       // side wall stretc
 };
 // the backsplash on one wall, as [from, to, bottom, top]
 RB.splashOn = (plan, name) => {
-  const p = plan, room = p.room, L = room[name], items = p.walls[name] || [], { low } = RB.topRuns(p, name), out = [], kind = p.spec.splash.kind; if (kind === 'none') return out;
+  const p = plan, room = p.room, L = room[name], items = p.walls[name] || [], { low } = RB.topRuns(p, name), out = [], kind = p.spec.splash.kind; if (kind === 'none' || room.pen === name) return out;
   const solid = items.filter(c => c.kind === 'fridge' || (c.kind === 'cab' && !c.y && c.h > 60)).map(c => [c.x, c.x + c.w]), lo = low.length ? [low[0][0], Math.max(...low.map(q => q[1]))] : [0, L], spans = []; let at = name === 'B' ? lo[0] : 0; const to = name === 'C' ? lo[1] : L; // on every stretch between tall cabinets
   for (const [a, b] of [...solid.sort((q, r) => q[0] - r[0]), [to, to]]) { if (Math.min(a, to) - at >= 3) spans.push([at, Math.min(a, to)]); at = Math.max(at, b); } if (!spans.length) return out;
   const hd = items.find(c => c.fam === 'H'), hasUp = items.some(c => c.kind === 'cab' && c.y >= 50 && c.fam !== 'H' && c.fam !== 'WR' && c.fam !== 'FS'), top = p.H.roof || p.H.top, C = room.ceiling, sheet = kind === 'slab', shelves = p.spec.uppers === 'shelves', hi = sheet ? shelves ? (C - top <= 14 ? C : top + (p.crown ? p.crown.h + p.crown.rise : 0)) : top : shelves ? 84 : hasUp ? 54 : 66, win = room.wins[name];
@@ -113,7 +113,7 @@ function layOut(pieces, U, V, turn, mates) {
    cl, cr: how it meets a corner: m miter, am miter over an angled cabinet, ab butt joint over an angled cabinet,
    sb a corner sink base, which the piece covers whole; sbo the same with its end showing. */
 RB.pieceShape = p => {
-  const d = p.th, W = p.tw, [G, M] = RB.DIAG, side = (k, f) => { const l = k === 'm' ? [[0, 0], [D, d]] : k === 'am' ? [[0, 0], [M, M], [G, d]] : k === 'ab' ? [[0, 0], [0, G], [G - D, d]] : k && k[0] === 's' ? [[0, 0], [0, G], [D, G], [G, d]] : [[0, 0], [0, d]]; return f ? l.map(([x, y]) => [W - x, y]) : l; };
+  const d = p.th, W = p.tw, X = p.ex || 0, [G, M] = RB.DIAG, side = (k, f) => { const l = k === 'm' ? [[0, 0], ...(X ? [[0, X]] : []), [D, d]] : k === 'am' ? [[0, 0], ...(X ? [[0, X]] : []), [M, X + M], [G, d]] : k === 'ab' ? [[0, 0], [0, X + G], [G - D, d]] : k && k[0] === 's' ? [[0, 0], [0, G], [D, G], [G, d]] : [[0, 0], [0, d]]; return f ? l.map(([x, y]) => [W - x, y]) : l; };
   const L = side(p.cl, 0), R = side(p.cr, 1), top = [...L, ...[...R].reverse()], e = p.ed || {}, drops = [], add = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < .1) return; const n = [-(b[1] - a[1]) / l * STRIP, (b[0] - a[0]) / l * STRIP]; drops.push([a, b, [b[0] + n[0], b[1] + n[1]], [a[0] + n[0], a[1] + n[1]]]); };
   if (e.f) { let x = L[L.length - 1][0]; const end = R[R.length - 1][0]; for (const [a, b] of p.gaps || []) if (b > x && a < end) { add([x, d], [Math.max(x, a), d]); x = Math.min(b, end); } add([x, d], [end, d]); if (p.cl && p.cl[0] === 'a') add(L[1], L[2]); if (p.cr && p.cr[0] === 'a') add(R[2], R[1]); if (p.cl && p.cl[0] === 's') { add(L[2], L[3]); if (p.cl === 'sbo') add(L[1], L[2]); } if (p.cr && p.cr[0] === 's') { add(R[3], R[2]); if (p.cr === 'sbo') add(R[2], R[1]); } }
   if (e.b) add([W, 0], [0, 0]); if (e.l) add([0, 0], [0, d]); if (e.r) add([W, d], [W, 0]); const x0 = e.l ? -STRIP : 0, x1 = W + (e.r ? STRIP : 0); return { top, drops: drops.map(q => q.map(([x, y]) => [Math.min(x1, Math.max(x0, x)), y])) };
@@ -136,8 +136,9 @@ RB.stone = plan => {
         let s = a, e = b; const off = offs(its), leg = name === 'B' ? legs.l && legs.l[0] && legs.l[0][0] === a : name === 'C' && legs.r && legs.r[0] && legs.r[0][0] === a; let l = 0, r = 0;
         if (name === 'A') { l = legs.l && a < .3; r = legs.r && b > L - .3; if (l) off.push([-1, (ang('l') ? G : D) + 6]); if (r) off.push([L - (ang('r') ? G : D) - 6, L + 1]); }
         if (leg && name === 'B') { e = sb('l') ? L - G : mt ? L : L - D; off.push([L - (ang('l') ? G : D) - 6, L + 1]); } if (leg && name === 'C') { s = sb('r') ? G : mt ? 0 : D; off.push([-1, (ang('r') ? G : D) + 6]); }
-        runs.push({ id: name, wall: name, look: S.counter.look, s, e, d: D, off, its, name: `${WALL[name]} top`, l, r, leg, w0: name === 'A' ? l && (sb('l') ? G : mt && wide('l')) : leg && name === 'C' && !sb('r') && wide('r'), w1: name === 'A' ? r && (sb('r') ? G : mt && wide('r')) : leg && name === 'B' && !sb('l') && wide('l'),
-          el: !l && !(leg && name === 'C') && RB.topOpen(plan, name, a, -1), er: !r && !(leg && name === 'B') && RB.topOpen(plan, name, b, 1), cl: name === 'A' ? l && (sb('l') ? sbk('l') : mt && kind('l')) : leg && name === 'C' && !sb('r') && kind('r'), cr: name === 'A' ? r && (sb('r') ? sbk('r') : mt && kind('r')) : leg && name === 'B' && !sb('l') && kind('l') });   // w0, w1: how deep the first and last pieces are where they reach out to an angled corner
+        const P = plan.pen, ex = P && P.wall === name ? P.over : 0, bl = P && P.wall === 'B' && l && !(mt && !sb('l')), br = P && P.wall === 'C' && r && !(mt && !sb('r')); if (bl) s -= P.over; if (br) e += P.over;     // at a butt joint the main wall's top runs on over the back of the peninsula
+        runs.push({ id: name, wall: name, ex, look: S.counter.look, s, e, d: D + ex, off, its, name: `${ex ? 'peninsula' : WALL[name]} top`, l, r, leg, w0: name === 'A' ? l && (sb('l') ? G : mt && wide('l')) : leg && name === 'C' && !sb('r') && wide('r'), w1: name === 'A' ? r && (sb('r') ? G : mt && wide('r')) : leg && name === 'B' && !sb('l') && wide('l'),
+          el: bl || !l && !(leg && name === 'C') && RB.topOpen(plan, name, a, -1), er: br || !r && !(leg && name === 'B') && RB.topOpen(plan, name, b, 1), cl: name === 'A' ? l && (sb('l') ? sbk('l') : mt && kind('l')) : leg && name === 'C' && !sb('r') && kind('r'), cr: name === 'A' ? r && (sb('r') ? sbk('r') : mt && kind('r')) : leg && name === 'B' && !sb('l') && kind('l') });   // w0, w1: how deep the first and last pieces are where they reach out to an angled corner
         // only the corner cabinet stands on that side: a short return
         for (const [on, k, side] of [[l, 'l', 'B'], [r, 'r', 'C']]) if (on && !legs[k][0] && !sb(k)) runs.push({ id: side, wall: side, look: S.counter.look, s: 0, e: mt ? 36 : 36 - D, d: D, off: [], its: [], name: `${WALL[side]} return`, leg: 1, stub: 1, [side === 'B' ? 'w1' : 'w0']: wide(k), [side === 'B' ? 'el' : 'er']: 1, [side === 'B' ? 'cr' : 'cl']: kind(k) });
       } }
@@ -151,6 +152,7 @@ RB.stone = plan => {
       if (wf && !iwood) joints.push({ kind: 'miter', wall: 'I', fall: 1, text: 'Miter joints where the island top turns down at both ends, so the veins run down to the floor' });
       if (I.legs === 'none' && I.overhang > 12) { const n = W < 36 ? 1 : Math.max(2, Math.ceil((W - 12) / 24) + 1); plan.brackets = { n, over: I.overhang }; }
     }
+    if (plan.pen && plan.pen.over > 12) { const w = R[plan.pen.wall]; plan.penBrackets = { n: Math.max(2, Math.ceil((w - 12) / 24) + 1), over: plan.pen.over }; }
   } else if (plan.top) { const t = plan.top; runs.push({ id: 'A', wall: 'A', look: S.counter.look, s: t.x - .4, e: t.x + t.w + .4, d: 22, off: offs(plan.walls.A), its: plan.walls.A, name: 'vanity top', el: t.x > 1, er: t.x + t.w < R.A - 1 }); }
   if (['office', 'media'].includes(g)) for (const c of plan.walls.A.filter(c => c.fam === 'DTP' && c.top)) runs.push({ id: 'A', wall: 'A', look: S.counter.look, s: c.x, e: c.x + c.w, d: c.d, off: [], its: plan.walls.A, name: g === 'office' ? 'desk or counter top' : 'cabinet top', el: RB.deskOpen(plan, c, -1), er: RB.deskOpen(plan, c, 1), y: c.y + c.h });
   if (g === 'laundry') for (const k in plan.walls) for (const c of plan.walls[k].filter(c => c.fam === 'DTP' && c.top)) runs.push({ id: k, wall: k, look: S.counter.look, s: c.x, e: c.x + c.w, d: c.d, off: [], its: plan.walls[k], name: 'folding counter', el: RB.deskOpen(plan, c, -1), er: RB.deskOpen(plan, c, 1), y: c.y + c.h });
@@ -169,15 +171,15 @@ RB.stone = plan => {
     const all = [...parts], mates = []; const ends = {};
     runs.forEach((r, i) => {
       const at = [r.s - r.xl, ...pick[i], r.e + r.xr], mine = [], n = at.length - 1, rows = r.d > r.V ? 2 : 1, th = r.d / rows, room = r.V - th; // room: what is left of the slab's width beside the top
-      const f = room >= strip ? 1 : 0, bk = r.isl && (rows > 1 ? f : room >= 2 * strip ? 1 : 0), cut = (w, side) => all.push({ look: r.look, w, h: strip, name: `Drop edge, ${side}`, strip: 1 });
+      const f = room >= strip ? 1 : 0, bk = (r.isl || r.ex) && (rows > 1 ? f : room >= 2 * strip ? 1 : 0), cut = (w, side) => all.push({ look: r.look, w, h: strip, name: `Drop edge, ${side}`, strip: 1 });
       const farm = r.its.filter(c => c.kind === 'sink' && c.farm).map(RB.sinkHole);
       for (let k = 0; k < n; k++) {
         const first = !k, last = k + 1 === n, l = first && r.xl ? 1 : 0, rt = last && r.xr ? 1 : 0, x0 = at[k] + (l ? strip : 0), tw = at[k + 1] - (rt ? strip : 0) - x0, nm = r.name[0].toUpperCase() + r.name.slice(1) + (n > 1 ? `, piece ${k + 1}` : '');
         for (let q = 0; q < rows; q++) {
-          const ed = { l, r: rt, f: rows > 1 ? f && q : f, b: rows > 1 ? f && !q : bk }, deep = Math.max(th, first && r.w0 || 0, last && r.w1 || 0), p = { look: r.look, w: at[k + 1] - at[k], h: deep + strip * ((ed.f ? 1 : 0) + (ed.b ? 1 : 0)), tw, th, ed, cl: first && r.cl || '', cr: last && r.cr || '', gaps: farm.map(([x, , w]) => [x - x0, x - x0 + w]), name: rows > 1 ? `${nm}, ${q ? 'seating' : 'working'} side` : nm, run: r.id };
+          const ed = { l, r: rt, f: rows > 1 ? f && q : f, b: rows > 1 ? f && !q : bk }, deep = Math.max(th, first && r.w0 ? r.w0 + (r.ex || 0) : 0, last && r.w1 ? r.w1 + (r.ex || 0) : 0), p = { look: r.look, w: at[k + 1] - at[k], h: deep + strip * ((ed.f ? 1 : 0) + (ed.b ? 1 : 0)), tw, th, ed, ex: r.ex || 0, cl: first && r.cl || '', cr: last && r.cr || '', gaps: farm.map(([x, , w]) => [x - x0, x - x0 + w]), name: rows > 1 ? `${nm}, ${q ? 'seating' : 'working'} side` : nm, run: r.id };
           all.push(p); mine.push(p);
         }
-        if (!f) cut(tw, r.isl ? 'long side' : 'front'); if (r.isl && !bk) cut(tw, 'long side');
+        if (!f) cut(tw, r.isl ? 'long side' : 'front'); if ((r.isl || r.ex) && !bk) cut(tw, 'long side');
       }
       if (r.el && !r.xl) cut(r.d, 'end'); if (r.er && !r.xr) cut(r.d, 'end');
       if (r.id === 'A') { if (r.l) ends.B = mine[0]; if (r.r) ends.C = mine[mine.length - 1]; } if (r.leg) r.near = r.id === 'B' && !r.stub ? mine[mine.length - 1] : mine[0]; if (r.wf) for (const p of parts.filter(q => q.fall)) mates.push([p, p.name.includes('left') ? mine[0] : mine[mine.length - 1]]);
@@ -189,13 +191,13 @@ RB.stone = plan => {
     for (const look of looks) { const [U, V] = usable(look), l = all.filter(p => p.look === look), st = RB.STONES.find(q => q[0] === look), vein = own && look === S.counter.look ? true : !!(st && st[2]), r = l.length ? layOut(l, U, V, !vein, vein ? mates.filter(m => l.includes(m[0])) : []) : null; if (l.length && !r) return; if (r) { groups.push({ look, l, r, vein }); c += r.c; } }
     c += pick.flat().length * 10; if (!best || c < best.c - 1) best = { c, groups, pick };
   }; go(0, []); if (!best) { notes.push('One piece is larger than a slab, so the stone shop has to plan this one.'); return plan.stone = { groups: [], joints, notes, area: 0, slabs: 0 }; }
-  runs.forEach((r, i) => best.pick[i].forEach(x => { const on = r.isl ? r.its : r.its; joints.push({ kind: 'straight', wall: r.wall, from: [x, r.isl ? plan.island.z - 1.5 : 0], to: [x, r.isl ? plan.island.z - 1.5 + r.d : r.d], text: `Straight joint in the ${r.name}, ${Math.floor(Math.round(x - (r.isl ? r.s : 0)) / 12)}' ${Math.round(x - (r.isl ? r.s : 0)) % 12}" from its left end, over the ${over(on, x)}` }); }));
+  runs.forEach((r, i) => best.pick[i].forEach(x => { const on = r.isl ? r.its : r.its; joints.push({ kind: 'straight', wall: r.wall, from: [x, r.isl ? plan.island.z - 1.5 : -(r.ex || 0)], to: [x, r.isl ? plan.island.z - 1.5 + r.d : r.d - (r.ex || 0)], text: `Straight joint in the ${r.name}, ${Math.floor(Math.round(x - (r.isl ? r.s : 0)) / 12)}' ${Math.round(x - (r.isl ? r.s : 0)) % 12}" from its left end, over the ${over(on, x)}` }); }));
   for (const r of runs) if (r.isl && r.d > r.V) { const z = plan.island.z - 1.5 + r.d / 2; joints.push({ kind: 'straight', wall: 'I', from: [r.s, z], to: [r.e, z], text: 'Straight joint along the length of the island, because it is deeper than a slab' }); }
   if (best.groups.some(q => q.l.some(p => p.strip))) notes.push('One top nearly fills its slab, so part of its drop edge is cut from another place on the slab. The stone shop should match the veins there.');
   let dropFt = 0, dropSq = 0; for (const p of best.groups.flatMap(q => q.l)) { const w = p.strip ? p.w : p.ed ? RB.dropLen(p) : 0; dropFt += w / 12; dropSq += w * strip / 144; }
   const groups = best.groups.map(({ look, l, r, vein }) => { const mine = own && look === S.counter.look, [a, b] = size(look), area = l.reduce((s, p) => s + p.w * p.h, 0) / 144; l.filter(p => !p.strip).forEach((p, i) => { p.tag = String.fromCharCode(65 + i % 26); });
     return { look: mine ? own.name || 'Your stone' : look, own: mine ? 1 : 0, l: a, w: b, how: mine ? own.l && own.w ? 'given' : listed ? listed.how : 'guess' : RB.SLABS[look] ? 'name' : 'kind', natural: mine ? !/quartz\b|porcelain|cambria|caesarstone|silestone/i.test(own.name || '') : natural(look), vein, area, n: r.slabs.length, split: r.split, slabs: r.slabs, pieces: l, used: area / (a * b / 144 * r.slabs.length) }; });
-  return plan.stone = { groups, joints, notes, drop: { ft: dropFt, sq: dropSq, w: strip }, brackets: plan.brackets || null, area: groups.reduce((s, q) => s + q.area, 0), slabs: groups.reduce((s, q) => s + q.n, 0) };
+  return plan.stone = { groups, joints, notes, drop: { ft: dropFt, sq: dropSq, w: strip }, brackets: plan.brackets || null, penBrackets: plan.penBrackets || null, area: groups.reduce((s, q) => s + q.area, 0), slabs: groups.reduce((s, q) => s + q.n, 0) };
 };
 RB.natural = natural;
 
@@ -206,6 +208,6 @@ RB.slabNote = q => q.how === 'given' ? 'the size you entered' : q.how === 'name'
 RB.stoneLines = plan => {
   const t = RB.stone(plan), S = plan.spec; if (!t || !t.groups.length) return t && t.notes.length ? t.notes : [];
   return [...t.groups.map(q => `${q.look}: ${plural(q.n, 'slab')}, ${q.l}" x ${q.w}" (${RB.slabNote(q)}). ${sq(q.area)} of pieces, ${Math.round(q.used * 100)}% of the stone used.`), `Edge profile: ${RB.EDGES[S.edge][0]}`, ...(t.drop.ft ? [`Drop edges: ${Math.round(t.drop.ft)} ft in all, ${sq(t.drop.sq)}, counted in the pieces above. Each is cut from the slab right beside its top, so the veins run on down the edge.`] : []),
-    ...t.joints.map(j => j.text), ...(t.brackets ? [`Countertop brackets: ${t.brackets.n}, for the ${t.brackets.over}" overhang, no more than 24" apart`] : []), ...(t.groups.some(q => q.vein && q.split) ? ['The two sides of a miter land on different slabs, so ask for slabs cut next to each other from the same block to carry the veins.'] : []), ...t.notes];
+    ...t.joints.map(j => j.text), ...(t.brackets ? [`Countertop brackets: ${t.brackets.n}, for the ${t.brackets.over}" overhang, no more than 24" apart`] : []), ...(t.penBrackets ? [`Countertop brackets for the peninsula: ${t.penBrackets.n}, for the ${t.penBrackets.over}" overhang, no more than 24" apart`] : []), ...(t.groups.some(q => q.vein && q.split) ? ['The two sides of a miter land on different slabs, so ask for slabs cut next to each other from the same block to carry the veins.'] : []), ...t.notes];
 };
 }
