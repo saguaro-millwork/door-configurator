@@ -244,12 +244,13 @@ RB.editor = (host, ctx) => {
     if (c.spot && plan.spots && plan.spots[c.spot]) box.append(mover(c.spot)); else if (c.sinkCab && plan.spots && plan.spots.sink) box.append(...sinkWin());
     if (c.added && plan.spots[c.spot]) {
       const a = plan.spec.adds.find(x => x.k === c.spot), g = ctx.group(), go = p => ctx.move(c.spot, RB.changeAdded(ctx.plan(), c.spot, p)), W = RB.addWidths(a.t, plan), near = (t, w) => RB.addWidths(t, plan).reduce((x, y) => Math.abs(y - w) < Math.abs(x - w) ? y : x);
-      box.append(chips(k + 'type', 'Swap it for', RB.addTypes(g, RB.addLevel(g, a.t)).map(t => [t, RB.TYPES[t][0]]), a.t, t => go({ t, w: near(t, a.w) })), chips(k + 'w', 'Width', W.map(w => [w, inch(w)]), a.w, w => go({ w })));
+      box.append(chips(k + 'type', 'Swap it for', RB.addSwaps(plan, g, a).map(t => [t, RB.TYPES[t][0]]), a.t, t => go({ t, w: near(t, a.w) })), chips(k + 'w', 'Width', W.map(w => [w, inch(w)]), a.w, w => go({ w })));
       q = { ...q, types: [], widths: [], type: null, left: 0, right: 0, remove: 0 }; all.length = 0;
     }
     if (c.hi) box.append(el('p', { className: 'note', textContent: 'It keeps the width of the cabinet under it. Its height is under ' + (RB.hasTalls(plan) ? 'Cabinet heights.' : 'Wall cabinet heights.') }));
     if (q.types.length > 1) box.append(chips(k + 'type', 'Swap it for', q.types.map(t => [t, RB.TYPES[t][0]]), q.type, t => set({ type: t })));
     if (all.length > 1) { box.append(chips(k + 'w', c.fam === 'FS' ? 'Shelf width' : 'Width', all.map(w => [w, inch(w), off.includes(w)]), c.w, w => set({ w }))); if (off.length) box.append(el('p', { className: 'note', textContent: 'Gray sizes do not fit. The cabinet beside it has no room to give, or would be too small.' })); }
+    if (c.fam === 'WF') box.append(chips(k + 'n', 'How many shelves', [1, 2, 3, 4].filter(n => n < 3 || (c.h - 10) / (n - 1) >= 9).map(n => [n, String(n)]), c.shelfN || 2, n => set({ n })));
     if (q.open) box.append(chips(k + 'n', 'Shelves inside', [0, 1, 2, 3, 4, 5, 6].filter(n => n < 2 || c.h / (n + 1) >= 6.5).map(n => [n, n ? String(n) : 'No shelves']), (c.fronts.find(f => f.t === 'open') || {}).n, n => set({ n })));
     if (c.fam === 'FS') box.append(el('div', { className: 'row' }, el('b', { textContent: 'Height on the wall' }), el('div', { className: 'ch' }, el('button', { type: 'button', id: k + 'up', textContent: 'Up 2"', onclick: () => set({ dy: Math.min(30, (e.dy || 0) + 2) }) }), el('button', { type: 'button', id: k + 'dn', textContent: 'Down 2"', onclick: () => set({ dy: Math.max(-30, (e.dy || 0) - 2) }) }))));
     if (q.hinge && !c.pair) box.append(chips(k + 'h', 'Door opens from', [['r', 'Left'], ['l', 'Right']], c.corner ? c.hinge || c.corner : (c.fronts.find(f => f.hinge) || {}).hinge, h => set({ hinge: h })));

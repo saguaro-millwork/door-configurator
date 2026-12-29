@@ -449,7 +449,7 @@ class View {
     g.add(grp); const sp = this.plan.spec, own = drawer && sp.pull >= 0 && sp.pull2 >= 0 ? sp.pull2 : sp.pull; let P = RB.PULLS[own]; if (f.t === 'false' || f.noh || !P) return; if (P[1] === 'cup' && !drawer && f.t !== 'pull') P = RB.PULLS[6];   // cup pulls go on drawers, with a round knob on the doors
     const L = P[2], zf = z + .8, put = (x, y, ax) => this.handle(g, x, y, zf, ax, P), e = Math.max(L / 2, .7), edge = P[1] === 'edge';
     if (drawer) { const y = edge ? f.y + f.h : f.y + f.h / 2; if (f.w > 33 && L < 9) { put(f.x + f.w * .25, y, 'x'); put(f.x + f.w * .75, y, 'x'); } else put(f.x + f.w / 2, y, 'x'); }
-    else if (f.t === 'pull') put(f.x + f.w / 2, f.y + f.h - (edge ? 0 : 1.6), 'x'); else if (f.t === 'lift') put(f.x + f.w / 2, f.y + (edge ? 0 : 1.6), 'x');
+    else if (f.t === 'pull' && f.up) put(f.x + f.w / 2, f.y + 2 + e, 'y'); else if (f.t === 'pull') put(f.x + f.w / 2, f.y + f.h - (edge ? 0 : 1.6), 'x'); else if (f.t === 'lift') put(f.x + f.w / 2, f.y + (edge ? 0 : 1.6), 'x');
     else put(edge ? (f.hinge === 'l' ? f.x + f.w : f.x) : f.hinge === 'l' ? f.x + f.w - 1.4 : f.x + 1.4, f.up ? f.y + 2 + e : f.mid ? f.y + Math.min(f.h * .8, 36) : f.y + f.h - 2 - e, 'y');
   }
   // one handle: its center on the door face at zf, running along x or y
