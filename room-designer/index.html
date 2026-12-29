@@ -20,11 +20,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}button:disabled{cursor:default;opacity:.55}
 header{display:flex;gap:14px;align-items:center;padding:12px max(16px,2vw);border-bottom:1px solid var(--line)}
 header img{width:52px;height:auto;display:block;flex:none}header p{color:var(--mute);font-size:15px}
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,430px);grid-template-areas:'a b' 'c c';gap:20px 24px;padding:18px max(16px,2vw) 48px;max-width:1720px;margin:0 auto}
-#left{grid-area:a}#side{grid-area:b;display:grid;gap:14px;align-content:start}#setup{display:grid;gap:18px}#detail{grid-area:c}
+#work{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,430px);gap:20px 24px}main{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding:18px max(16px,2vw) 48px;max-width:1720px;margin:0 auto}
+#side{display:grid;gap:14px;align-content:start}#setup{display:grid;gap:18px}
 /* one scroll bar: the picture stays put beside the choices, and the details come after both */
 @media(min-width:861px){#left{position:sticky;top:14px;align-self:start;display:flex;flex-direction:column;height:calc(100vh - 28px);min-height:520px;max-height:940px}#left>*{flex:none}#left #stage,#left #stage:has(~#cards[hidden]){flex:1 1 0;height:auto;min-height:260px}#cards img,#cards i{height:clamp(70px,15vh,150px);aspect-ratio:auto!important}}
-@media(max-width:860px){main{display:flex;flex-direction:column}.editing #left,#left{display:contents}#stage{position:sticky!important;top:6px;z-index:5;flex:none;box-shadow:0 0 0 6px var(--bg)}.editing #ctl{margin-top:-6px}.editing #cards{display:none}.past #stage{position:relative!important;top:0}}
+@media(max-width:860px){main{display:flex;flex-direction:column}#work,#left{display:contents}#stage{position:sticky!important;top:6px;z-index:5;flex:none;box-shadow:0 0 0 6px var(--bg)}.editing #ctl{margin-top:-6px}.editing #cards{display:none}.past #stage{position:relative!important;top:0}}
 #stage{position:relative;height:clamp(300px,60vh,720px);border-radius:10px;overflow:hidden;background:#E4DDD0;border:1px solid var(--line)}
 #stage:has(~#cards[hidden]){height:clamp(300px,calc(100vh - 184px),820px)}
 @media(max-width:860px){#stage,#stage:has(~#cards[hidden]){height:min(76vw,52vh);min-height:260px}main{padding:10px 10px 40px;gap:14px}.box{padding:14px}}
@@ -58,7 +58,7 @@ td small{display:block;color:var(--mute);font-size:14px}
 #busy{position:absolute;inset:auto 0 0;background:#1A1714e8;color:#fff;padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
 #busy button{background:none;border:1px solid #fff9;color:#fff;border-radius:6px;min-height:40px;padding:0 14px}
 #cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
-#cards button{padding:0;border:2px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden;text-align:left}
+#cards button{display:flex;flex-direction:column;justify-content:flex-start;padding:0;border:2px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden;text-align:left}
 #cards button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 #cards img,#cards i{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--soft)}
 #cards span{display:block;padding:8px 10px;font-weight:600;font-size:15px;line-height:1.25}
@@ -100,7 +100,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font
 footer{padding:18px max(16px,2vw) 30px;border-top:1px solid var(--line);color:var(--mute);font-size:15px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
 a{color:var(--acc)}
 .stone{display:grid;gap:10px}.stone p,.stone ul{margin:0}.slabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:12px}.slabs figure{margin:0}.slabs svg{display:block;width:100%;height:auto}.slabs .pc{fill:currentColor;fill-opacity:.12;stroke:currentColor}.slabs .drop{fill:currentColor;fill-opacity:.42;stroke:none}.slabs figcaption{font-size:14px}.stone .key{list-style:none;padding:0;font-size:14px}
-#low{grid-area:c;display:grid;gap:18px;align-content:start}#low #detail{grid-area:auto}#quote{margin-top:12px}
+#low{display:grid;gap:18px;align-content:start}#quote{margin-top:12px}
 .sent{display:grid;gap:12px;outline:none}#l-text{font-size:14px;line-height:1.45}
 .inside header{display:none}@media(max-width:860px){.editing #quote{display:none}}
 </style>
@@ -108,6 +108,7 @@ a{color:var(--acc)}
 <body>
 <header><img src="logo.png" alt="Saguaro Millwork"><div><h1>Design your room</h1><p id="intro">Enter your sizes, answer a few questions, and see three designs built from our cabinets.</p></div></header>
 <main>
+  <div id="work">
   <section id="left" aria-label="Your room">
     <div id="stage"><div id="tag">Loading the 3D view</div>
       <div id="what" hidden></div><div id="hint" role="status" hidden></div>
@@ -135,6 +136,7 @@ a{color:var(--acc)}
     </div>
     <section class="box" id="edit" aria-label="Change this design" hidden></section>
   </aside>
+  </div>
   <section id="detail" aria-live="polite"></section>
 </main>
 <footer><span>Room pictures are drawn to scale from Saguaro cabinet sizes. Appliances, counters, tile, sinks and decor are shown for the look only. Not a quote.</span><span>480-851-6722 · info@saguaroz.com</span></footer>
