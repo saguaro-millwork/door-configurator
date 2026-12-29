@@ -561,16 +561,17 @@ class View {
   bowl(g, x, z, w, d, dp, m, y = 34.6) { const X = x - w / 2, t = .35; this.box(g, X - t, y - dp, z - t, w + 2 * t, t, d + 2 * t, m); for (const a of [X - t, X + w]) this.box(g, a, y - dp, z - t, t, dp, d + 2 * t, m); for (const a of [z - t, z + d]) this.box(g, X - t, y - dp, a, w + 2 * t, dp, t, m); this.cyl(g, x, y - dp + t + .05, z + d * .4, 1.7, .12, 'y', 'metal'); }
   oval(g, x, z, w, d) { const o = this.lathe(g, x, 34.7, z + d / 2, [[1, 0], [.99, -1.2], [.86, -3.4], [.5, -4.9], [.01, -5.2]], 'white', 48); o.scale.set(w / 2 + .15, 1, d / 2 + .15); this.cyl(g, x, 29.7, z + d / 2, 1, .2, 'y', 'metal'); }
   // remember where solid things are, in room coordinates
-  block(name, c) { const w = c.w, d = (c.z || 0) + (c.d || 0); if (!w || !d || !['cab', 'range', 'fridge', 'dw', 'chimney', 'hoodx', 'otr'].includes(c.kind)) return; const { A, B } = this.plan.room, x = c.kind === 'chimney' ? c.x - w / 2 : c.x, y = c.y || 0, h = c.h || 36, y1 = y + h; this.solids.push(name === 'B' ? [0, y, B - x - w, d + 1, y1, B - x] : name === 'C' ? [A - d - 1, y, x, A, y1, x + w] : [x, y, 0, x + w, y1, d + 1]); }
+  block(name, c) { const w = c.w, d = (c.z || 0) + (c.d || 0); if (!w || !d || !['cab', 'range', 'fridge', 'dw', 'wd', 'chimney', 'hoodx', 'otr'].includes(c.kind)) return; const { A, B } = this.plan.room, x = c.kind === 'chimney' ? c.x - w / 2 : c.x, y = c.y || 0, h = c.h || 36, y1 = y + h; this.solids.push(name === 'B' ? [0, y, B - x - w, d + 1, y1, B - x] : name === 'C' ? [A - d - 1, y, x, A, y1, x + w] : [x, y, 0, x + w, y1, d + 1]); }
   wells(items) { for (const s of items) if (s.kind === 'sink' || s.kind === 'basin') { const a = s.kind === 'sink' ? s.x + 1 : s.x - 8, b = s.kind === 'sink' ? s.x + s.w - 1 : s.x + 8; for (const c of items) if (c.kind === 'cab' && c.y + c.h < 36 && c.x < b && c.x + c.w > a) { c.well = 1; if (s.farm) c.farm = 1; } } }
   hole(c) { return RB.sinkHole(c); }
   wall(g, items, name) {
     const p = this.plan, room = p.room, group = room.group; this.wells(items);
     for (const c of items) {
-      this.cur = { sink: 'sink', basin: 'sink', dw: c.spot || 'dw', range: 'range', cooktop: 'range', rangetop: 'range', otr: 'micro', fridge: 'fridge', mirror: 'mirror', tv: 'tv', fire: 'fire', chimney: 'surround', seat: 'seat' }[c.kind] || ''; this.block(name, c);
+      this.cur = { sink: 'sink', basin: 'sink', dw: c.spot || 'dw', range: 'range', cooktop: 'range', rangetop: 'range', otr: 'micro', fridge: 'fridge', wd: 'wd', mirror: 'mirror', tv: 'tv', fire: 'fire', chimney: 'surround', seat: 'seat' }[c.kind] || ''; this.block(name, c);
       if (c.kind === 'cab') this.cabinet(g, c); else if (c.kind === 'hoodx') this.hoodx(g, c);
       else if (c.kind === 'range') this.range(g, c); else if (c.kind === 'cooktop') this.cooktop(g, c); else if (c.kind === 'rangetop') this.rangetop(g, c); else if (c.kind === 'otr') this.otr(g, c);
       else if (c.kind === 'dw') this.washer(g, c);
+      else if (c.kind === 'wd') this.laundry(g, c);
       else if (c.kind === 'fridge') this.fridge(g, c);
       else if (c.kind === 'sink') this.sink(g, c);
       else if (c.kind === 'basin') { const [hx, hz, hw, hd] = this.hole(c); if (c.shape === 'rect') this.bowl(g, c.x, hz, hw, hd, 5.6, 'white'); else this.oval(g, c.x, hz, hw, hd); this.faucet(g, c.x, 36, 3); }
@@ -582,7 +583,7 @@ class View {
         for (const [a, b, w, h] of [[X, c.y, c.w, 1.2], [X, c.y + c.h - 1.2, c.w, 1.2], [X, c.y, 1.2, c.h], [X + c.w - 1.2, c.y, 1.2, c.h]]) this.box(g, a, b, c.z - 7, w, h, 7 + this.thick + .35, 'dark'); this.box(g, X, c.y, c.z - 7.2, c.w, c.h, .2, 'iron'); this.plane(g, c.w - 2.4, c.h * .72, c.x, c.y + 1.8 + c.h * .36, c.z - 5, m).userData.plain = 1; for (let i = 0; i < c.w / 2.2; i++) { const o = new T3.Mesh(new T3.IcosahedronGeometry(.7 + rnd() * .7, 0), rnd() < .3 ? this.M.warm : this.tone('#5F5A55')); o.userData.part = 'fire'; o.position.set(X + 2 + rnd() * (c.w - 4), c.y + 1.8, c.z - 4.2 + rnd() * 2.6); o.rotation.set(rnd() * 3, rnd() * 3, 0); g.add(o); } }
     }
     if (p.back && this.kind !== 'paint') { this.cur = 'surround'; this.clad(g, p.back.x, p.back.y, p.back.w, p.back.y1 - p.back.y, 0, []); }
-    if (group === 'kitchen') { this.tops(g, items, name); this.lights(g, name); }
+    if (RB.kit(group)) { this.tops(g, items, name); this.lights(g, name); }
     if (group === 'bath') { this.cur = 'splash'; const t = p.top; this.slab(g, t.x - .4, 0, t.w + .8, 22, items.filter(c => c.kind === 'basin').map(c => this.hole(c)), ['', t.x + t.w < room.A - 1 ? 'e' : '', 'e', t.x > 1 ? 'e' : '']); this.seams(g, name); if (p.spec.splash.kind !== 'none') { const y = p.spec.splash.kind === 'slab' ? 4 : 0; if (y) this.box(g, t.x, 36, 0, t.w, y, .75, 'stone', { s: 60 }); else { const q = room.wins.A, a = q && q.center - q.w / 2 - 3, b = q && q.center + q.w / 2 + 3, e = q && Math.max(36, q.y - 4), f = q && Math.min(84, q.y + q.h + 3); for (const [x0, x1, y0, y1] of q ? [[0, a, 36, 84], [b, room.A, 36, 84], [a, b, 36, e], [a, b, f, 84]] : [[0, room.A, 36, 84]]) if (x1 - x0 > .2 && y1 - y0 > .2) this.box(g, x0, y0, 0, x1 - x0, y1 - y0, .3, this.splashMat(x1 - x0, y1 - y0), { uv0: 1, nocast: 1 }); } } }
     if (p.crown) this.crown(g, items, name);
   }
@@ -675,6 +676,15 @@ class View {
   cooktop(g, c) { const x = c.x + .6, w = c.w - 1.2; this.box(g, x, 36, 1.2, w, .35, 21.6, 'steel', { r: .12 }); this.grates(g, x, w, 36.9, c.w > 34 ? 3 : 2); for (let i = 0; i < 5; i++) this.cyl(g, c.x + c.w / 2 + (i - 2) * 2.6, 36.8, 22, .7, 1, 'y', 'steel'); }
   rangetop(g, c) { const X = c.x + .1, W = c.w - .2; this.box(g, X, 27.4, 1, W, 8.4, 23.4, 'steel'); this.box(g, X, 28, 24, W, 8, 2.4, 'steel', { r: .5 }); this.box(g, X, 35.6, .4, W, .6, 25.6, 'steel', { r: .2 }); this.box(g, X + 1, 36.2, 1.5, W - 2, .12, 22, 'black'); this.knobs(g, c.x, c.w, 32, 26.6, c.w > 40 ? 8 : c.w > 33 ? 6 : 4); this.grates(g, X, W, 37, c.w > 40 ? 4 : c.w > 34 ? 3 : 2); }
   otr(g, c) { const { x, y, w, h, d } = c; this.box(g, x + .1, y, .1, w - .2, h - .1, d - 1.6, this.tone('#5B5D5F')); this.box(g, x + 1, y - .1, 2, w - 2, .2, d - 5, 'dark'); { this.box(g, x + .1, y + 1.5, d - 1.6, w - .2, h - 1.6, 1.5, 'steel', { r: .25 }); this.box(g, x + 1.6, y + 3.4, d - .2, w - 10, h - 5.4, .2, 'black'); this.box(g, x + w - 6.6, y + 2.4, d - .2, 5.6, h - 3.4, .2, 'black'); this.cyl(g, x + w - 7.8, y + h / 2 + .8, d + 1.2, .36, h - 5, 'y', 'steel'); } }
+  // front-loading washers and dryers
+  laundry(g, c) {
+    const col = { white: '#EDEEEE', graphite: '#4A4D50', steel: '#A9ACAE' }[this.plan.spec.wdColor], m = this.tone(col), dk = this.tone('#1B1D1F'), w = c.w, F = c.d - 1.2, one = (y, h, dry) => {
+      this.box(g, c.x, y + .8, 1, w, h - .8, F - 1, m, { r: .6 }); this.box(g, c.x + 1, y, 3, w - 2, .9, F - 5, dk); this.box(g, c.x + .5, y + h - 5.4, F, w - 1, 4.6, .45, this.tone(col === '#EDEEEE' ? '#DADCDD' : '#2C2F32'), { r: .15 });
+      this.cyl(g, c.x + w / 2, y + h - 3.1, F + .8, 1.45, .8, 'z', 'steel'); this.box(g, c.x + w - 9.5, y + h - 4.3, F + .4, 7, 2.4, .12, 'black'); if (!dry) this.box(g, c.x + 1.6, y + h - 4.8, F + .4, 7.4, 3.4, .14, m, { r: .1 });
+      const cy = y + (h - 5) / 2 + .8, ring = new T3.Mesh(new T3.TorusGeometry(8.4, 1.25, 16, 48), this.M.steel); ring.position.set(c.x + w / 2, cy, F + .5); ring.userData.part = this.cur; g.add(ring); this.cyl(g, c.x + w / 2, cy, F + .35, 8.3, .9, 'z', 'black'); this.box(g, c.x + w / 2 + (dry ? -10.4 : 8.2), cy - 2.6, F + 1, 2.2, 5.2, .9, 'steel', { r: .3 }); };
+    if (c.ped) { this.box(g, c.x, .8, 1, w, c.ped - 1, F - 1, m, { r: .4 }); this.box(g, c.x + .8, 1.8, F, w - 1.6, c.ped - 3, .5, m, { r: .3 }); this.box(g, c.x + w / 2 - 6, c.ped - 3.4, F + .5, 12, .6, .7, 'steel', { r: .2 }); }
+    if (c.what === 'stack') { one(0, 39); one(39, 39, 1); } else one(c.ped, c.h - c.ped, c.what === 'dryer');
+  }
   fridge(g, c) {
     const { x, w, h } = c, b = c.built, f = b ? 24 : c.d - 2.2, y0 = b ? 4.2 : 2, top = h - (b ? .3 : 0), T = b ? 1.1 : 2.4, D = []; this.box(g, x + .3, b ? 4 : 1, 0, w - .6, h - (b ? 4 : 1), f - .1, this.tone('#3A3B3C')); if (b) this.box(g, x + .2, 0, 0, w - .4, 4, 21, 'toe');
     // doors: [left, width, bottom, height, handle side]
@@ -708,7 +718,7 @@ class View {
   }
   // lights on a floating shelf whose underside is at y; dn and up are the open heights below and above it
   shelfLight(q, y, w, t, d, dn, up) {
-    const s = this.plan.spec, col = this.plan.room.group === 'kitchen' && s.splash.kind !== 'none' ? s.splash.color : s.wallColor || this.plan.room.wallColor, l = this.ledStrip(), wood = RB.finishHex(s.accent);
+    const s = this.plan.spec, col = RB.kit(this.plan.room.group) && s.splash.kind !== 'none' ? s.splash.color : s.wallColor || this.plan.room.wallColor, l = this.ledStrip(), wood = RB.finishHex(s.accent);
     const above = (z, h, k) => { const o = this.glow(q, -1, y + t, z, w + 2, h, 'down', col, k); o.rotation.z = PI; };
     if (s.shelfUp) { this.box(q, .5, y + t, .9, w - 1, .2, .4, l, { nocast: 1 }).userData.plain = 1; above(.4, up, 1.6); this.glow(q, 0, y + t + .03, .4, w, d - 1, 'floor', wood, .7, 1); }
     if (s.shelfDown && dn > 4) { this.strip(q, .5, y - .22, d - 3, w - 1); this.glow(q, -1, y - dn, .4, w + 2, dn, 'down', col, 1.5); }

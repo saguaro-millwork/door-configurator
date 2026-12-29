@@ -25,9 +25,9 @@ RB.topRuns = (plan, name) => {
   for (const r of low) { const q = runs[runs.length - 1]; if (q && r[0] - q[1] < .3) q[1] = Math.max(q[1], r[1]); else runs.push([...r]); } return { low, runs };
 };
 // does the end of a top at x show? s: 1 for a right end, -1 for a left end
-RB.topOpen = (plan, wall, x, s) => { const q = plan.room[wall]; return x > .5 && x < q - .5 && !(plan.walls[wall] || []).some(c => ['cab', 'fridge', 'range'].includes(c.kind) && (c.y || 0) < 30 && !(c.kind === 'cab' && c.h < 36 && !c.panel) && (s > 0 ? c.x > x - 1 && c.x < x + 1 : c.x + c.w > x - 1 && c.x + c.w < x + 1)) || (wall === 'B' && s < 0 && x > .5) || (wall === 'C' && s > 0 && x < q - .5); };
+RB.topOpen = (plan, wall, x, s) => { const q = plan.room[wall]; return x > .5 && x < q - .5 && !(plan.walls[wall] || []).some(c => ['cab', 'fridge', 'range'].includes(c.kind) && c.fam !== 'DTP' && (c.y || 0) < 30 && !(c.kind === 'cab' && c.h < 36 && !c.panel) && (s > 0 ? c.x > x - 1 && c.x < x + 1 : c.x + c.w > x - 1 && c.x + c.w < x + 1)) || (wall === 'B' && s < 0 && x > .5) || (wall === 'C' && s > 0 && x < q - .5); };
 // does the end of a desk or bench top show? s: 1 right, -1 left
-RB.deskOpen = (plan, c, s) => { const x = s > 0 ? c.x + c.w : c.x, L = plan.room.A; return x > .8 && x < L - .8 && !plan.walls.A.some(q => { if (q === c || !['cab', 'chimney'].includes(q.kind)) return false; const a = q.kind === 'chimney' ? q.x - q.w / 2 : q.x, y = q.y || 0; return y < c.y + 1 && y + q.h > c.y + 1.6 && (s > 0 ? Math.abs(a - x) < 1 : Math.abs(a + q.w - x) < 1); }); };
+RB.deskOpen = (plan, c, s) => { const wall = Object.keys(plan.walls).find(k => plan.walls[k].includes(c)) || 'A', x = s > 0 ? c.x + c.w : c.x, L = plan.room[wall]; return x > .8 && x < L - .8 && !plan.walls[wall].some(q => { if (q === c || !['cab', 'chimney'].includes(q.kind)) return false; const a = q.kind === 'chimney' ? q.x - q.w / 2 : q.x, y = q.y || 0; return y < c.y + 1 && y + q.h > c.y + 1.6 && (s > 0 ? Math.abs(a - x) < 1 : Math.abs(a + q.w - x) < 1); }); };
 RB.topLegs = plan => {                                       // side wall stretches that meet a main wall corner cabinet
   const R = plan.room, ls = k => (plan.walls.A || []).some(c => c.fam === 'LS' && c.corner === k), B = RB.topRuns(plan, 'B').runs, C = RB.topRuns(plan, 'C').runs;
   return { l: ls('l') && [B.find(r => Math.abs(r[1] - R.B + 36) < .3)], r: ls('r') && [C.find(r => Math.abs(r[0] - 36) < .3)] };
@@ -129,7 +129,7 @@ RB.stone = plan => {
   // a straight run, which may need joints: name, look, start, end, depth, off-limit stretches, what lies under it, wall, minimum distance from a mitered corner
   const runs = []; const over = (its, x) => { const c = its.find(q => q.kind === 'cab' && !q.y && q.h < 36 && x > q.x && x < q.x + q.w); return c ? c.name.toLowerCase() : 'cabinets'; };
   const offs = its => its.flatMap(c => c.kind === 'sink' ? (([x, , w]) => [[x - 3, x + w + 3]])(RB.sinkHole(c)) : c.kind === 'basin' ? (([x, , w]) => [[x - 3, x + w + 3]])(RB.sinkHole(c)) : ['cooktop', 'range', 'rangetop'].includes(c.kind) ? [[c.x - 3, c.x + c.w + 3]] : c.kind === 'dw' ? [[c.x - 1, c.x + 25]] : []);
-  if (g === 'kitchen') {
+  if (RB.kit(g)) {
     const legs = RB.topLegs(plan), mt = S.corner === 'miter' && !wood, ang = k => plan.walls.A.some(c => c.corner === k && ['DLS', 'DSB'].includes(c.ct)), sb = k => RB.sinkCorner(plan, k), sbk = k => legs[k][0] ? 'sb' : 'sbo', [G, M] = RB.DIAG, wide = k => ang(k) ? mt ? M : G : 0, kind = k => ang(k) ? mt ? 'am' : 'ab' : mt ? 'm' : '';
     for (const name of ['A', 'B', 'C']) { const its = plan.walls[name] || [], L = R[name];
       for (const [a, b] of RB.topRuns(plan, name).runs) {
@@ -153,10 +153,11 @@ RB.stone = plan => {
     }
   } else if (plan.top) { const t = plan.top; runs.push({ id: 'A', wall: 'A', look: S.counter.look, s: t.x - .4, e: t.x + t.w + .4, d: 22, off: offs(plan.walls.A), its: plan.walls.A, name: 'vanity top', el: t.x > 1, er: t.x + t.w < R.A - 1 }); }
   if (['office', 'media'].includes(g)) for (const c of plan.walls.A.filter(c => c.fam === 'DTP' && c.top)) runs.push({ id: 'A', wall: 'A', look: S.counter.look, s: c.x, e: c.x + c.w, d: c.d, off: [], its: plan.walls.A, name: g === 'office' ? 'desk or counter top' : 'cabinet top', el: RB.deskOpen(plan, c, -1), er: RB.deskOpen(plan, c, 1), y: c.y + c.h });
+  if (g === 'laundry') for (const k in plan.walls) for (const c of plan.walls[k].filter(c => c.fam === 'DTP' && c.top)) runs.push({ id: k, wall: k, look: S.counter.look, s: c.x, e: c.x + c.w, d: c.d, off: [], its: plan.walls[k], name: 'folding counter', el: RB.deskOpen(plan, c, -1), er: RB.deskOpen(plan, c, 1), y: c.y + c.h });
   // wood tops come from the shop, not from a slab
-  plan.woodTops = []; for (const r of [...runs]) { const f = r.id === 'I' ? iwood : wood; if (!f) continue; runs.splice(runs.indexOf(r), 1); if (['office', 'media'].includes(g)) continue; plan.woodTops.push({ name: r.name.replace(/^\w/, q => q.toLowerCase()), w: r.e - r.s, d: r.d, fin: f }); if (r.wf) for (const k of ['left', 'right']) plan.woodTops.push({ name: `island waterfall, ${k} end`, w: 36, d: r.d, fin: f }); }
+  plan.woodTops = []; for (const r of [...runs]) { const f = r.id === 'I' ? iwood : wood; if (!f) continue; runs.splice(runs.indexOf(r), 1); if (r.y !== undefined) continue; plan.woodTops.push({ name: r.name.replace(/^\w/, q => q.toLowerCase()), w: r.e - r.s, d: r.d, fin: f }); if (r.wf) for (const k of ['left', 'right']) plan.woodTops.push({ name: `island waterfall, ${k} end`, w: 36, d: r.d, fin: f }); }
   // slab backsplash
-  if (S.splash.kind === 'slab' && ['kitchen', 'bath'].includes(g)) {
+  if (S.splash.kind === 'slab' && (g === 'bath' || RB.kit(g))) {
     const [U, V] = usable(sideLook), put = (w, h, name) => { const n = Math.ceil((w - .01) / U), m = Math.ceil((h - .01) / V); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) parts.push({ look: sideLook, w: w / n, h: h / m, name, side: 1 }); if (n > 1) notes.push(`The backsplash on the ${name.replace('Backsplash, ', '')} is longer than a slab, so it has ${n > 2 ? n - 1 + ' joints' : 'a joint'}.`); };
     if (g === 'bath') { const t = plan.top; if (t) parts.push({ look: S.counter.look, w: t.w, h: 4, name: 'Backsplash, vanity', side: 1 }); } else for (const k of Object.keys(plan.walls)) for (const [a, b, y0, y1] of RB.splashOn(plan, k)) put(b - a, y1 - y0, `Backsplash, ${WALL[k]}`);
   }

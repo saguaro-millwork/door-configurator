@@ -1,7 +1,7 @@
 /* Room types and the starter design for each. */
 {
 const RB = globalThis.RB;
-RB.GROUPS = { kitchen: 'Kitchen', bath: 'Bath', office: 'Home office', media: 'Media wall' };
+RB.GROUPS = { kitchen: 'Kitchen', pantry: 'Pantry', laundry: 'Laundry room', bath: 'Bath', office: 'Home office', media: 'Media wall' };
 const P = (name, wood = 'Maple') => ({ kind: 'paint', name, wood }), S = (name, wood) => ({ kind: 'stain', name, wood }), N = wood => ({ kind: 'natural', name: 'Natural', wood });
 const stone = n => ({ look: RB.STONES[n][0], color: RB.STONES[n][1], veins: !!RB.STONES[n][2] }), wq = stone(2), soap = stone(13), sand = stone(0);
 RB.PRESETS = {
@@ -9,6 +9,14 @@ RB.PRESETS = {
     { name: 'Bright shaker', idea: 'White shaker cabinets with an oak island and glass doors beside the hood.', door: 3, finish: P('White Dove'), accent: S('Light Walnut', 'Oak'), accentOn: 'island', handles: 'Champagne Bronze', counter: wq, splash: { kind: 'tile', color: '#EDE9DF' }, uppers: 'glass', base: 'mixed', hood: 'tapered', sink: 'farmhouse', pantry: true, island: true, micro: 'drawer', lightUnder: true },
     { name: 'Natural oak', idea: 'Flat oak doors, drawers all along the base and open shelves by the hood.', door: 1, finish: N('Oak'), accent: N('Oak'), accentOn: 'none', handles: 'Matte Black', counter: sand, splash: { kind: 'slab', color: sand.color }, uppers: 'open', base: 'drawers', hood: 'box', sink: 'undermount', pantry: false, island: false, cook: 'cooktop', ovens: 'combo', range: 36, panels: ['fridge', 'dw'], fridge: 'bi36' },
     { name: 'Deep green classic', idea: 'Dark green lower cabinets under pale uppers, with a curved hood.', door: 5, finish: P('Alabaster'), accent: P('Pewter Green'), accentOn: 'lower', handles: 'Oil-Rubbed Bronze', counter: soap, splash: { kind: 'tile', color: '#E4DED0' }, uppers: 'doors', base: 'mixed', hood: 'curved', sink: 'farmhouse', pantry: true, island: true }],
+  pantry: [
+    { name: 'White with oak shelves', idea: 'Counters on three sides with drawers and doors below, and open oak shelves above.', door: 3, finish: P('White Dove'), accent: S('Light Walnut', 'Oak'), handles: 'Champagne Bronze', counter: wq, splash: { kind: 'none', color: '#F1EFEA' }, plan: 'counter', uppers: 'shelves', shelfRows: 3, base: 'mixed' },
+    { name: 'Tall green storage', idea: 'Tall pantry cabinets along the main wall, for the most storage.', door: 3, finish: P('Pewter Green'), accent: N('Oak'), handles: 'Matte Black', counter: wq, splash: { kind: 'none', color: '#F1EFEA' }, plan: 'tall', uppers: 'shelves', base: 'drawers' },
+    { name: 'Natural oak', idea: 'Oak cabinets with glass doors above a counter.', door: 1, finish: N('Oak'), accent: P('White Dove'), handles: 'Matte Black', counter: wq, splash: { kind: 'tile', color: '#EFECE4' }, plan: 'mixed', uppers: 'glass', base: 'drawers' }],
+  laundry: [
+    { name: 'Sage laundry', idea: 'A folding counter over the washer and dryer, a sink, and a tall broom cabinet.', door: 3, finish: P('Evergreen Fog'), accent: N('Oak'), handles: 'Champagne Bronze', counter: wq, splash: { kind: 'tile', color: '#EFECE4' }, wd: 'side', wdTop: true, basin1: true, broom: true, uppers: 'doors', base: 'mixed' },
+    { name: 'Stacked and simple', idea: 'Stacked machines leave more room for counter and cabinets.', door: 1, finish: P('White Dove'), accent: S('Light Walnut', 'Oak'), handles: 'Matte Black', counter: wq, splash: { kind: 'tile', color: '#D8DAD2' }, wd: 'stack', wdColor: 'graphite', basin1: true, broom: true, uppers: 'shelves', base: 'mixed' },
+    { name: 'Navy on pedestals', idea: 'Machines raised on pedestals, so there is less bending, with cabinets above.', door: 3, finish: P('Hale Navy'), accent: N('Oak'), handles: 'Satin Nickel', counter: wq, splash: { kind: 'tile', color: '#EFECE4' }, wd: 'ped', basin1: true, broom: false, uppers: 'doors', base: 'doors' }],
   bath: [
     { name: 'Soft sage', idea: 'A built-in shaker vanity with a drawer stack and brass handles.', door: 3, finish: P('Evergreen Fog'), handles: 'Champagne Bronze', counter: wq, splash: { kind: 'slab', color: '#F1EFEA' }, vanity: 'standard', sinks: 2, tower: true, linen: false },
     { name: 'Floating oak', idea: 'A wall-hung oak vanity that leaves the floor clear, with a linen tower.', door: 1, finish: S('Honey', 'Oak'), handles: 'Matte Black', counter: wq, splash: { kind: 'tile', color: '#D8DAD2' }, vanity: 'floating', sinks: 1, linen: true },
