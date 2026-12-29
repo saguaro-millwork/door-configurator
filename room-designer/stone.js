@@ -24,6 +24,8 @@ RB.topRuns = (plan, name) => {
 };
 // does the end of a top at x show? s: 1 for a right end, -1 for a left end
 RB.topOpen = (plan, wall, x, s) => { const q = plan.room[wall]; return x > .5 && x < q - .5 && !(plan.walls[wall] || []).some(c => ['cab', 'fridge', 'range'].includes(c.kind) && (c.y || 0) < 30 && !(c.kind === 'cab' && c.h < 36 && !c.panel) && (s > 0 ? c.x > x - 1 && c.x < x + 1 : c.x + c.w > x - 1 && c.x + c.w < x + 1)) || (wall === 'B' && s < 0 && x > .5) || (wall === 'C' && s > 0 && x < q - .5); };
+// does the end of a desk or bench top show? s: 1 right, -1 left
+RB.deskOpen = (plan, c, s) => { const x = s > 0 ? c.x + c.w : c.x, L = plan.room.A; return x > .8 && x < L - .8 && !plan.walls.A.some(q => { if (q === c || !['cab', 'chimney'].includes(q.kind)) return false; const a = q.kind === 'chimney' ? q.x - q.w / 2 : q.x, y = q.y || 0; return y < c.y + 1 && y + q.h > c.y + 1.6 && (s > 0 ? Math.abs(a - x) < 1 : Math.abs(a + q.w - x) < 1); }); };
 RB.topLegs = plan => {                                       // side wall stretches that meet a main wall corner cabinet
   const R = plan.room, ls = k => (plan.walls.A || []).some(c => c.fam === 'LS' && c.corner === k), B = RB.topRuns(plan, 'B').runs, C = RB.topRuns(plan, 'C').runs;
   return { l: ls('l') && [B.find(r => Math.abs(r[1] - R.B + 36) < .3)], r: ls('r') && [C.find(r => Math.abs(r[0] - 36) < .3)] };
@@ -117,7 +119,7 @@ RB.dropLen = p => RB.pieceShape(p).drops.reduce((s, q) => s + Math.hypot(q[1][0]
 const WALL = { A: 'main wall', B: 'left wall', C: 'right wall' };
 /* The whole takeoff, or null when the room has no stone. */
 RB.stone = plan => {
-  if (plan.stone !== undefined) return plan.stone; const S = plan.spec, R = plan.room, g = R.group; if (!['kitchen', 'bath'].includes(g) || plan.errors.length) return plan.stone = null;
+  if (plan.stone !== undefined) return plan.stone; const S = plan.spec, R = plan.room, g = R.group; if (plan.errors.length) return plan.stone = null; const wood = RB.woodTop(S), iwood = plan.island && RB.woodTop(S, 1);
   const strip = STRIP, own = S.own, listed = own && RB.findSlab(own.name), size = look => own && look === S.counter.look ? own.l && own.w ? [own.l, own.w] : listed ? listed.size : PLAIN : RB.SLABS[look] || PLAIN;
   const near = c => { const q = RB.STONES.find(e => e[1].toLowerCase() === String(c).toLowerCase()); return q ? q[0] : ''; }, sideLook = S.splash.color.toLowerCase() === S.counter.color.toLowerCase() ? S.counter.look : near(S.splash.color) || 'Backsplash stone', itop = S.islandTop ? S.islandTop.look : S.counter.look;
   const parts = [], joints = [], notes = [], usable = look => { const [l, w] = size(look); return [l - 2 * EDGE, w - 2 * EDGE]; };
@@ -125,7 +127,7 @@ RB.stone = plan => {
   const runs = []; const over = (its, x) => { const c = its.find(q => q.kind === 'cab' && !q.y && q.h < 36 && x > q.x && x < q.x + q.w); return c ? c.name.toLowerCase() : 'cabinets'; };
   const offs = its => its.flatMap(c => c.kind === 'sink' ? (([x, , w]) => [[x - 3, x + w + 3]])(RB.sinkHole(c)) : c.kind === 'basin' ? (([x, , w]) => [[x - 3, x + w + 3]])(RB.sinkHole(c)) : ['cooktop', 'range', 'rangetop'].includes(c.kind) ? [[c.x - 3, c.x + c.w + 3]] : c.kind === 'dw' ? [[c.x - 1, c.x + 25]] : []);
   if (g === 'kitchen') {
-    const legs = RB.topLegs(plan), mt = S.corner === 'miter', ang = k => plan.walls.A.some(c => c.corner === k && c.ct === 'DLS'), [G, M] = RB.DIAG, wide = k => ang(k) ? mt ? M : G : 0, kind = k => ang(k) ? mt ? 'am' : 'ab' : mt ? 'm' : '';
+    const legs = RB.topLegs(plan), mt = S.corner === 'miter' && !wood, ang = k => plan.walls.A.some(c => c.corner === k && c.ct === 'DLS'), [G, M] = RB.DIAG, wide = k => ang(k) ? mt ? M : G : 0, kind = k => ang(k) ? mt ? 'am' : 'ab' : mt ? 'm' : '';
     for (const name of ['A', 'B', 'C']) { const its = plan.walls[name] || [], L = R[name];
       for (const [a, b] of RB.topRuns(plan, name).runs) {
         let s = a, e = b; const off = offs(its), leg = name === 'B' ? legs.l && legs.l[0] && legs.l[0][0] === a : name === 'C' && legs.r && legs.r[0] && legs.r[0][0] === a; let l = 0, r = 0;
@@ -137,17 +139,20 @@ RB.stone = plan => {
         for (const [on, k, side] of [[l, 'l', 'B'], [r, 'r', 'C']]) if (on && !legs[k][0]) runs.push({ id: side, wall: side, look: S.counter.look, s: 0, e: mt ? 36 : 36 - D, d: D, off: [], its: [], name: `${WALL[side]} return`, leg: 1, stub: 1, [side === 'B' ? 'w1' : 'w0']: wide(k), [side === 'B' ? 'el' : 'er']: 1, [side === 'B' ? 'cr' : 'cl']: kind(k) });
       } }
     const Lr = legs.l, Rr = legs.r, aRuns = RB.topRuns(plan, 'A').runs, end = aRuns[aRuns.length - 1];
-    if (Lr && aRuns[0] && aRuns[0][0] < .3) joints.push({ kind: S.corner, wall: 'A', from: mt ? [0, 0] : [0, D], to: ang('l') ? mt ? [M, M] : [G, D] : [D, D], text: `${mt ? 'Miter' : 'Butt'} joint at the left corner, over the corner cabinet` });
-    if (Rr && end && end[1] > R.A - .3) joints.push({ kind: S.corner, wall: 'A', from: mt ? [R.A, 0] : [R.A, D], to: ang('r') ? mt ? [R.A - M, M] : [R.A - G, D] : [R.A - D, D], text: `${mt ? 'Miter' : 'Butt'} joint at the right corner, over the corner cabinet` });
+    if (!wood && Lr && aRuns[0] && aRuns[0][0] < .3) joints.push({ kind: S.corner, wall: 'A', from: mt ? [0, 0] : [0, D], to: ang('l') ? mt ? [M, M] : [G, D] : [D, D], text: `${mt ? 'Miter' : 'Butt'} joint at the left corner, over the corner cabinet` });
+    if (!wood && Rr && end && end[1] > R.A - .3) joints.push({ kind: S.corner, wall: 'A', from: mt ? [R.A, 0] : [R.A, D], to: ang('r') ? mt ? [R.A - M, M] : [R.A - G, D] : [R.A - D, D], text: `${mt ? 'Miter' : 'Butt'} joint at the right corner, over the corner cabinet` });
     const I = plan.island; if (I) {
       const wf = I.ends === 'waterfall', out = wf || I.ends === 'shelves' ? 1.5 : 2.5, W = I.used + 2 * out, H = I.d + 1.5 + I.overhang, X0 = I.x - out, off = offs(I.items).map(([a, b]) => [I.x + I.used - b, I.x + I.used - a]), its = I.items.map(c => ({ ...c, x: I.x + I.used - c.x - (c.w || 0) }));
-      runs.push({ id: 'I', wall: 'I', look: itop, s: X0, e: X0 + W, d: H, off, its, name: 'island top', isl: 1, wf, el: !wf, er: !wf }); if (wf) for (const k of ['left', 'right']) parts.push({ look: itop, w: 36, h: H + 2 * strip, tw: 36, th: H, ed: { b: 1, f: 1 }, name: `Island waterfall, ${k} end`, fall: 1 });
-      if (wf) joints.push({ kind: 'miter', wall: 'I', fall: 1, text: 'Miter joints where the island top turns down at both ends, so the veins run down to the floor' });
+      runs.push({ id: 'I', wall: 'I', look: itop, s: X0, e: X0 + W, d: H, off, its, name: 'island top', isl: 1, wf, el: !wf, er: !wf }); if (wf && !iwood) for (const k of ['left', 'right']) parts.push({ look: itop, w: 36, h: H + 2 * strip, tw: 36, th: H, ed: { b: 1, f: 1 }, name: `Island waterfall, ${k} end`, fall: 1 });
+      if (wf && !iwood) joints.push({ kind: 'miter', wall: 'I', fall: 1, text: 'Miter joints where the island top turns down at both ends, so the veins run down to the floor' });
       if (I.legs === 'none' && I.overhang > 12) { const n = W < 36 ? 1 : Math.max(2, Math.ceil((W - 12) / 24) + 1); plan.brackets = { n, over: I.overhang }; }
     }
   } else if (plan.top) { const t = plan.top; runs.push({ id: 'A', wall: 'A', look: S.counter.look, s: t.x - .4, e: t.x + t.w + .4, d: 22, off: offs(plan.walls.A), its: plan.walls.A, name: 'vanity top', el: t.x > 1, er: t.x + t.w < R.A - 1 }); }
+  if (['office', 'media'].includes(g)) for (const c of plan.walls.A.filter(c => c.fam === 'DTP' && c.top)) runs.push({ id: 'A', wall: 'A', look: S.counter.look, s: c.x, e: c.x + c.w, d: c.d, off: [], its: plan.walls.A, name: g === 'office' ? 'desk or counter top' : 'cabinet top', el: RB.deskOpen(plan, c, -1), er: RB.deskOpen(plan, c, 1), y: c.y + c.h });
+  // wood tops come from the shop, not from a slab
+  plan.woodTops = []; for (const r of [...runs]) { const f = r.id === 'I' ? iwood : wood; if (!f) continue; runs.splice(runs.indexOf(r), 1); if (['office', 'media'].includes(g)) continue; plan.woodTops.push({ name: r.name.replace(/^\w/, q => q.toLowerCase()), w: r.e - r.s, d: r.d, fin: f }); if (r.wf) for (const k of ['left', 'right']) plan.woodTops.push({ name: `island waterfall, ${k} end`, w: 36, d: r.d, fin: f }); }
   // slab backsplash
-  if (S.splash.kind === 'slab') {
+  if (S.splash.kind === 'slab' && ['kitchen', 'bath'].includes(g)) {
     const [U, V] = usable(sideLook), put = (w, h, name) => { const n = Math.ceil((w - .01) / U), m = Math.ceil((h - .01) / V); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) parts.push({ look: sideLook, w: w / n, h: h / m, name, side: 1 }); if (n > 1) notes.push(`The backsplash on the ${name.replace('Backsplash, ', '')} is longer than a slab, so it has ${n > 2 ? n - 1 + ' joints' : 'a joint'}.`); };
     if (g === 'bath') { const t = plan.top; if (t) parts.push({ look: S.counter.look, w: t.w, h: 4, name: 'Backsplash, vanity', side: 1 }); } else for (const k of Object.keys(plan.walls)) for (const [a, b, y0, y1] of RB.splashOn(plan, k)) put(b - a, y1 - y0, `Backsplash, ${WALL[k]}`);
   }
