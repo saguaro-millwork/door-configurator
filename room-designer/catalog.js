@@ -25,7 +25,7 @@ RB.CODES = {
   22: "AG15 AG18 AG21 AG24 AG27 AG30 AG33 AG36 AGL24 AGL30 AGL36 AGC24",
   23: "WWX3018 WWX3618 WWL3018 WWL3618 WWC306 WWC366 WWC426",
   24: "WDC2730 WDC2736 WDC2742 WSD2448 WSD2454 WSD2460 WSE2448 WSE2454 WSE2460",
-  25: "WOE930 WOE1230 WOE936 WOE1236 WOE942 WOE1242 WAE1230 WAE1236 WAE1242",
+  25: "WOE930 WOE1230 WOE936 WOE1236 WOE942 WOE1242 WAE1230 WAE1236 WAE1242 WSB3048 WSB3054 WSB3060 W2430-2D W2436-2D W2442-2D",
   26: "T1584 T1884 T2484 T1590 T1890 T2490 T1596 T1896 T2496 T2784 T3084 T3684 T2790 T3090 T3690 T2796 T3096 T3696",
   27: "OC3084 OC3384 OC3090 OC3390 OC3096 OC3396 DOC3084 DOC3384 DOC3090 DOC3390 DOC3096 DOC3396",
   28: "T1884-1D T2484-1D T3084-1D T1890-1D T2490-1D T3090-1D T1896-1D T2496-1D T3096-1D T1884-2D T2484-2D T3084-2D T1890-2D T2490-2D T3090-2D T1896-2D T2496-2D T3096-2D T1884-3D T2484-3D T3084-3D T1890-3D T2490-3D T3090-3D T1896-3D T2496-3D T3096-3D",
@@ -39,15 +39,15 @@ RB.CODES = {
   36: "VFS30 VFS36 VFS48 VFS60 VFS72 VCT1248 VCT1548 VCT1848 VB27 VB30 VB33 VB36",
   37: "FVB12 FVB15 FVB18 FVB21 FVD24 FVD27 FVD30 FVD36 FVO24 FVO30 FVO36",
   38: "VC48-1 VC54-1 VC60-1 VC54-2 VC60-2 VC72-2 VC72-D VC78-D VC84-D VT1284 VT1584 VT1884 VT2484",
-  39: "DB12 DB15 DB18 DB21 DB24 DFD18 DFD21 DFD36 D3DB12 D3DB15 D3DB18 D3DB21 D3DB24 KD24 KD27 KD30 KD33 KD36",
+  39: "DB12 DB15 DB18 DB21 DB24 DFD18 DFD21 DFD36 D3DB12 D3DB15 D3DB18 D3DB21 D3DB24 KD24 KD27 KD30 KD33 KD36 DB12FH DB15FH DB18FH DB21FH DB24FH",
   40: "HT30 HT36 HT42 HT48 HB30 HB36 HB42 HB48 HC30 HC36 HC42 HC48",
   41: "BEP WEP30 WEP36 WEP42 TEP96 REP96 DWP IBP48 IBP96 F330 F342 F3B F396 F696",
   42: "CRS35 CRR22 CRC32 FST4-B FST4-MT CRT40 CRT35 CRT26 CRT19",
   43: "ABT ABT-M ABT-C LED24 LTR15-B LTR15-MT LTR20-B LTR20-MT LTR25-B LTR25-MT",
-  44: "TKS96",
+  44: "TKS96 SCR125 SCR75 FLS75 BAT150 BAT75 OSC1 OSC75 OSC22 BSH75 QTR75 QTR50",
   45: "MAN DTP PNL15 COL-L COL-U COL-O VAL-S VAL-A",
   46: "ROT1 ROT2 CD PD TD SP PP BLP FI GD LED HDL TU FS24 FS36 FS48 FS60 FS72",
-  47: "MW MH MD FB PE NT NC XS ND GP MU H170 DOOR DF DBX SHF SKN PLY TUK"
+  47: "MW MH MD FL FR FB PE NT NC XS ND GP MU H170 VG HG DOOR DF DBX SHF SKN PLY TUK"
 };
 /* New standard sizes that are not in the printed catalog yet (Chris, 2026-12-27). They belong with page 16: short wall
    cabinets every 3" from 12 to 36" wide, 12" deep, and the same cabinets 18" deep, written like the 24" deep ones
@@ -57,6 +57,14 @@ RB.CODES[16] += ' ' + RB.NEW.join(' ');
 // single lift-up doors (page 18) also come 18" deep; the bi-fold ones do not
 RB.NEWL = [15, 18, 21, 24].flatMap(h => [24, 30, 36].map(w => 'WL' + w + h + '-18'));
 RB.CODES[18] += ' ' + RB.NEWL.join(' ');
+// page titles, and names for the pieces that are not cabinets
+RB.PAGES = { 4: 'Base with drawer', 5: 'Base with full-height doors', 6: 'Drawer bases', 7: 'More drawer bases', 8: 'Microwave and pullout bases', 9: 'Sink bases', 10: 'More sink bases', 11: 'Corner bases', 12: 'More corner bases', 13: 'Specialty drawers and extra sizes', 14: 'Base ends and corner drawers', 15: 'Wall, 30" to 42" high', 16: 'Over range and refrigerator', 17: 'Wall corner and open shelf', 18: 'Lift-up doors', 19: 'Stacked wall, 48" to 60" high', 20: 'Counter cabinets with drawers', 21: 'Microwave, easy-reach and spice', 22: 'Appliance garages', 23: 'Wine cabinets', 24: 'More corner cabinets', 25: 'Wall ends and extra sizes', 26: 'Pantry and utility', 27: 'Oven cabinets', 28: 'Pantry with drawers', 29: 'Full-height, broom and base-line pantry', 30: 'Microwave and oven with drawers', 31: 'Three-tier and hidden pantry', 32: 'Vanity sink and drawer bases', 33: 'More vanity cabinets', 34: 'Floating vanities', 35: 'More vanity bases', 36: 'Furniture-style, towers and storage', 37: 'More floating vanities', 38: 'Vanity combinations', 39: 'Desk and home office', 40: 'Wood range hoods', 41: 'Panels and fillers', 42: 'Crown moulding', 43: 'Applied bottoms and light rail', 44: 'Scribe, corners and toe kick', 45: 'Columns, valances, mantels and tops', 46: 'Interiors and accessories', 47: 'Changes and loose parts' };
+RB.ITEMS = { BEP: 'Base end panel', WEP30: 'Wall end panel, 30"', WEP36: 'Wall end panel, 36"', WEP42: 'Wall end panel, 42"', TEP96: 'Tall end panel', REP96: 'Refrigerator side panel', DWP: 'Dishwasher end panel', IBP48: 'Island back panel, 48"', IBP96: 'Island back panel, 96"', F330: 'Wall filler, 3" x 30"', F342: 'Wall filler, 3" x 42"', F3B: 'Base filler, 3"', F396: 'Tall filler, 3" x 96"', F696: 'Tall filler, 6" x 96"',
+  ABT: 'Applied bottom, plain', 'ABT-M': 'Applied bottom, machined for a light channel', 'ABT-C': 'Applied bottom with light channel', LED24: 'LED strip and driver', 'LTR15-B': 'Light rail, 1-1/2", butt joint', 'LTR15-MT': 'Light rail, 1-1/2", mitered', 'LTR20-B': 'Light rail, 2", butt joint', 'LTR20-MT': 'Light rail, 2", mitered', 'LTR25-B': 'Light rail, 2-1/2", butt joint', 'LTR25-MT': 'Light rail, 2-1/2", mitered',
+  TKS96: 'Toe kick skin', SCR125: 'Scribe, rounded, wide', SCR75: 'Scribe, rounded, narrow', FLS75: 'Scribe, square', BAT150: 'Batten, wide', BAT75: 'Batten, narrow', OSC1: 'Outside corner, 1"', OSC75: 'Outside corner, 3/4"', OSC22: 'Angled outside corner', BSH75: 'Base shoe', QTR75: 'Quarter round, 3/4"', QTR50: 'Quarter round, 1/2"',
+  MAN: 'Mantel', DTP: 'Desk or bench top', PNL15: 'Thick end panel, 1-1/2"', 'COL-L': 'Column, two sides', 'COL-U': 'Column, three sides', 'COL-O': 'Column, four sides', 'VAL-S': 'Valance, straight', 'VAL-A': 'Valance, arched',
+  ROT1: 'One roll-out tray', ROT2: 'Two roll-out trays', CD: 'Cutlery divider', PD: 'Peg or plate divider', TD: 'Vertical tray dividers', SP: 'Spice pullout', PP: 'Pantry pullout', BLP: 'Blind corner pullout', FI: 'Finished interior', GD: 'Glass-ready door frame', LED: 'Channel for LED lighting inside the cabinet', HDL: 'Handle boring to your template', TU: 'Touch-latch, no handles', FS24: 'Floating shelf, 24"', FS36: 'Floating shelf, 36"', FS48: 'Floating shelf, 48"', FS60: 'Floating shelf, 60"', FS72: 'Floating shelf, 72"',
+  MW: 'Custom width', MH: 'Custom height', MD: 'Custom depth', FL: 'Finished left side', FR: 'Finished right side', FB: 'Finished bottom', PE: 'Applied door-style panel on the side', NT: 'No toe kick', NC: 'Notch for plumbing, duct or outlet', XS: 'Extra adjustable shelf', ND: 'No doors, edges finished', GP: 'Glass door in place of a wood panel', MU: 'Divided-light door frame', H170: '170 degree hinges', VG: 'Vertical grain on slabs', HG: 'Horizontal grain on slabs', DOOR: 'Door only', DF: 'Drawer front only', DBX: 'Dovetailed drawer box', SHF: 'Adjustable shelf', SKN: 'Finished skin, 1/4"', PLY: 'Finished 3/4" sheet stock', TUK: 'Touch-up kit' };
 RB.PAGE = {};
 for (const p in RB.CODES) for (const c of RB.CODES[p].split(" ")) RB.PAGE[c] = +p;
 // name, look, catalog description

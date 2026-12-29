@@ -410,7 +410,7 @@ class View {
     // where corner i goes when the sides that show move in by o
     const at = (i, o, plain) => { const a = (i + n0 - 1) % n0, u = N[a], v = N[i], ou = kinds[a] === 'e' ? o : kinds[a] ? 0 : plain, ov = kinds[i] === 'e' ? o : kinds[i] ? 0 : plain, det = u[0] * v[1] - u[1] * v[0], p = pts[i]; return Math.abs(det) < 1e-6 ? [p[0] + u[0] * Math.max(ou, ov), p[1] + u[1] * Math.max(ou, ov)] : [p[0] + (ou * v[1] - ov * u[1]) / det, p[1] + (ov * u[0] - ou * v[0]) / det]; };
     const S = new T3.Shape(pts.map((p, i) => new T3.Vector2(...at(i, deep, b))));
-    for (const [a, e, ww, dd, o] of holes) { const q = new T3.Path(), cx = a + ww / 2, cy = e + dd / 2; if (o) q.absellipse(cx, cy, ww / 2 + b, dd / 2 + b, 0, 2 * PI, true); else { const X0 = cx - ww / 2 - b, X1 = cx + ww / 2 + b, Y0 = cy - dd / 2 - b, Y1 = cy + dd / 2 + b; q.setFromPoints([[X0, Y0], [X0, Y1], [X1, Y1], [X1, Y0]].map(k => new T3.Vector2(...k))); } S.holes.push(q); }
+    for (const [a, e, ww, dd, o, ry] of holes) { const q = new T3.Path(), cx = a + ww / 2, cy = e + dd / 2; if (o) q.absellipse(cx, cy, ww / 2 + b, dd / 2 + b, 0, 2 * PI, true); else { const X0 = cx - ww / 2 - b, X1 = cx + ww / 2 + b, Y0 = cy - dd / 2 - b, Y1 = cy + dd / 2 + b; q.setFromPoints([[X0, Y0], [X0, Y1], [X1, Y1], [X1, Y0]].map(([x, y]) => ry ? new T3.Vector2(cx + (x - cx) * Math.cos(ry) + (y - cy) * Math.sin(ry), cy - (x - cx) * Math.sin(ry) + (y - cy) * Math.cos(ry)) : new T3.Vector2(x, y))); } S.holes.push(q); }
     const ge = new T3.ExtrudeGeometry(S, { depth: h - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 28 }), n = ge.attributes.normal, p = ge.attributes.position, u = ge.attributes.uv; ge.rotateX(PI / 2); ge.translate(0, 36 - b, 0);
     for (let i = 0; i < p.count; i++) { const [a, c] = uv(p.getX(i), p.getZ(i)); Math.abs(n.getY(i)) > .5 ? u.setXY(i, ...T(a, c)) : Math.abs(n.getX(i)) > .5 ? u.setXY(i, ...T(p.getZ(i), p.getY(i))) : u.setXY(i, ...T(p.getX(i), p.getY(i))); }
     const part = this.slabM === this.M.counter2 ? 'itop' : 'counter', m = new T3.Mesh(ge, this.slabM); m.userData.part = part; g.add(m);
@@ -427,6 +427,11 @@ class View {
   }
   front(g, f, z, mat) {
     if (f.t === 'open') return;
+    if (f.t === 'wine') { // racks: crossing strips, or upright dividers
+      const w = f.w - 1.5, h = f.h - 1.5, D = z - 1.2, o = new T3.Group(); o.position.set(f.x + .75, f.y + .75, .5); g.add(o); if (f.k === 'c') { const n = Math.round(w / 5.2); for (let i = 1; i < n; i++) this.box(o, w * i / n - .25, 0, 0, .5, h, D, mat); return; }
+      const strip = (x0, y0, x1, y1) => { const L = Math.hypot(x1 - x0, y1 - y0), q = new T3.Group(); if (L < 1.5) return; q.position.set(x0, y0, 0); q.rotation.z = Math.atan2(y1 - y0, x1 - x0); o.add(q); this.box(q, 0, -.25, 0, L, .5, D, mat); };
+      if (f.k === 'x') { strip(0, 0, w, h); strip(0, h, w, 0); return; } const s = 6; for (let k = s; k < w + h; k += s) { const a = Math.max(0, k - h), b = Math.min(w, k); strip(a, k - a, b, k - b); strip(w - a, k - a, w - b, k - b); } return;
+    }
     if (f.t === 'oven' || f.t === 'micro' || f.t === 'mdraw') {
       const S = 'steel', w = f.w, h = f.h, x = f.x, y = f.y;
       if (f.pan && f.t === 'oven') { this.box(g, x, y + h - 5, z - .5, w, 5, 1.5, S, { r: .25 }); this.box(g, x + 1, y + h - 4.4, z + 1, w - 2, 3.8, .2, 'black'); return this.panelDoor(g, x, y, w, h - 5.3, z, mat, 'top'); }
@@ -495,26 +500,36 @@ class View {
       const st = this.style; if (st === 7) this.style = 3; for (const [y, k] of P) this.front(e, { t: 'door', x: .06, y: y + .06, w: d - .12, h: k - .12, noh: 1 }, 0, m); this.style = st; if (toe && !cut) this.box(e, 0, 0, 0, d, toe, .7, m); return; }
     if (c.fam === 'H') return this.hood(q, c, m);
     if (c.corner) return this.corner(q, c, m);
-    const toe = c.fam === 'KD' ? 0 : c.toe, lo = c.legs || toe, op = c.fronts.find(f => f.t === 'open'), see = op || c.fronts.some(f => f.t === 'glass');
+    const toe = c.fam === 'KD' ? 0 : c.toe, lo = c.legs || toe, op = c.fronts.find(f => f.t === 'open' || f.t === 'wine'), see = op || c.fronts.some(f => f.t === 'glass');
     if (c.legs) { for (const x of [.6, w - 2.6]) for (const z of [1, d - 2.6]) this.box(q, x, 0, z, 2, c.legs, 2, m); } else if (toe) this.box(q, .1, 0, 0, w - .2, toe, c.d - 3, 'toe');
     if (see) {
-      const y0 = op ? op.y : c.fronts.filter(f => f.t === 'glass').reduce((a, f) => Math.min(a, f.y), 1e9), n = op ? op.n : Math.max(1, Math.round((h - y0) / 13) - 1);
+      const y0 = op ? op.y : c.fronts.filter(f => f.t === 'glass').reduce((a, f) => Math.min(a, f.y), 1e9), n = op ? op.n || 0 : Math.max(1, Math.round((h - y0) / 13) - 1);
       if (y0 > lo + 1) this.box(q, 0, lo, 0, w, y0 - lo, d, m);
       const H2 = h - y0; for (const x of [0, w - .75]) this.box(q, x, y0, 0, .75, H2, d, m); this.box(q, .75, y0, 0, w - 1.5, .75, d, m); this.box(q, .75, h - .75, 0, w - 1.5, .75, d, m); this.box(q, .75, y0, 0, w - 1.5, H2, .5, m);
-      for (let i = 0; i <= n; i++) { const y = y0 + (H2 - .75) * i / (n + 1); if (i) this.box(q, .75, y, .5, w - 1.5, .75, d - 1.5, m); if (H2 / (n + 1) > 9) this.decor(q, .75, y + .75, w - 1.5, i + Math.round(c.x)); }
+      for (let i = 0; i <= n; i++) { const y = y0 + (H2 - .75) * i / (n + 1); if (i) this.box(q, .75, y, .5, w - 1.5, .75, d - 1.5, m); if (H2 / (n + 1) > 9 && !(op && op.t === 'wine')) this.decor(q, .75, y + .75, w - 1.5, i + Math.round(c.x)); }
       if (c.lit) this.inLight(q, c, .75, w - 1.5, y0, H2, n, d);
     } else if (c.well) { for (const x of [.02, w - .77]) this.box(q, x, lo, 0, .75, h - lo, d, m); this.box(q, .77, lo, 0, w - 1.54, .75, d, m); this.box(q, .77, lo, d - .75, w - 1.54, h - lo - (c.farm ? 10.6 : 0), .75, m); this.box(q, .77, lo, 0, w - 1.54, h - lo, .5, m); }
     else this.box(q, .02, lo, 0, w - .04, h - lo, d, m);
     c.fronts.forEach(f => this.front(q, f, d, m)); if (c.hood === 'hidden') this.box(q, 2, -.3, 2, w - 4, .35, d - 3, 'steel');
   }
   corner(g, c, m) {                                        // drawn for a left corner and mirrored for a right one
-    const R = c.corner === 'r', W = c.w, X = (x, w) => R ? W - x - w : x, low = c.fam === 'LS', D = low ? 24 : 12, easy = c.ct === 'LS' || c.ct === 'WER', open = c.ct === 'WDO', mm = m.clone(); mm.side = T3.DoubleSide; this.mats.push(mm);
-    const outline = (d, w = W) => easy ? [[0, 0], [w, 0], [w, d], [d, d], [d, w], [0, w]] : [[0, 0], [w, 0], [w, d], [d, w], [0, w]];
-    const solid = (pts, y, h, mat = mm) => { const sh = new T3.Shape(); pts.forEach(([x, z], i) => sh[i ? 'lineTo' : 'moveTo'](R ? W - x : x, z)); const ge = new T3.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }), uv = ge.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 30, uv.getY(i) / 30); ge.rotateX(Math.PI / 2); ge.translate(0, y + h, 0); const o = new T3.Mesh(ge, mat); o.userData.part = this.cur; g.add(o); };
+    const R = c.corner === 'r', Wm = c.w, W = Wm - (c.ext || 0), X = (x, w) => R ? Wm - x - w : x, low = c.fam === 'LS', D = low ? 24 : 12, blind = /^BB|^WBC/.test(c.ct || ''), easy = blind || ['LS', 'WER', '3DC'].includes(c.ct), open = c.ct === 'WDO', mm = m.clone(); mm.side = T3.DoubleSide; this.mats.push(mm);
+    const outline = (d, w = W) => easy ? [[0, 0], [w + Wm - W, 0], [w + Wm - W, d], [d, d], [d, w], [0, w]] : [[0, 0], [w, 0], [w, d], [d, w], [0, w]];
+    const solid = (pts, y, h, mat = mm) => { const sh = new T3.Shape(); pts.forEach(([x, z], i) => sh[i ? 'lineTo' : 'moveTo'](R ? Wm - x : x, z)); const ge = new T3.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }), uv = ge.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 30, uv.getY(i) / 30); ge.rotateX(Math.PI / 2); ge.translate(0, y + h, 0); const o = new T3.Mesh(ge, mat); o.userData.part = this.cur; g.add(o); };
     // the doors: two that fold back together at the inside corner, with the handle on the outer edge, or one on the angle
     const doors = (y, h, t) => { const f = { t, y, h, ...(low ? {} : { up: 1 }) }, s = new T3.Group(); g.add(s);
       if (easy) { this.front(g, { ...f, x: X(D + .9, 11), w: 11, hinge: R ? 'l' : 'r', noh: 1 }, D, m); s.position.set(X(D, 0), 0, R ? D + .9 : W - .1); s.rotation.y = R ? -PI / 2 : PI / 2; this.front(s, { ...f, x: 0, w: 11, hinge: R ? 'l' : 'r' }, 0, m); }
       else { const L = Math.hypot(W - D, W - D); s.position.set(R ? 0 : D, 0, R ? D : W); s.rotation.y = R ? -PI / 4 : PI / 4; this.front(s, { ...f, x: .9, w: L - 1.8, hinge: c.hinge || (R ? 'r' : 'l') }, 0, m); } };
+    if (blind || c.ct === '3DC') { // fronts on both legs: from and to are measured from the corner
+      const s = new T3.Group(); g.add(s); s.position.set(X(D, 0), 0, R ? D : W); s.rotation.y = R ? -PI / 2 : PI / 2; const two = (a, b, a2, b2, f, h1, h2) => { this.front(g, { ...f, x: X(a, b - a), w: b - a, hinge: R ? h2 : h1 }, D, m); this.front(s, { ...f, x: R ? a2 - D : W - b2, w: b2 - a2, hinge: R ? h1 : h2 }, 0, m); };
+      if (low) { solid(outline(24), 4, 30.5); solid(outline(21), 0, 4, this.M.toe); } else solid(outline(12), 0, c.h);
+      if (!low) return two(15.1, Wm - .1, 15.1, W - .1, { t: 'door', y: .1, h: c.h - .2, up: 1 }, 'l', 'r');
+      if (c.ct === '3DC') { for (const y of [4.1, 14.2, 24.3]) two(24.9, 35.9, 24.9, 35.9, { t: 'drawer', y, h: 9.9 }); return; }
+      const fh = c.ct === 'BBFH'; if (!fh) two(25, 35.9, 27.1, 35.9, { t: 'drawer', y: 28.4, h: 5.9 }); return two(25, 35.9, 27.1, 35.9, { t: 'door', y: 4.1, h: fh ? 30.2 : 24.2 }, 'l', 'r');
+    }
+    if (c.ct === 'DSB') { solid(outline(24), 4, 21); solid(outline(21), 0, 4, this.M.toe); const [cs, cw, cd] = RB.CSINK, o = new T3.Group(), f = new T3.Group(), k = Math.hypot(12, 12); o.position.set(X(cs, 0), 0, cs); o.rotation.y = R ? -PI / 4 : PI / 4; g.add(o); f.position.set(X(30, 0), 0, 30); f.rotation.y = o.rotation.y; g.add(f);
+      this.box(f, -k / 2, 25, -.75, k, 9.5, .75, m); this.box(g, X(35.25, .75), 25, 0, .75, 9.5, 24, m); this.box(g, X(0, 24), 25, 35.25, 24, 9.5, .75, m); this.front(f, { t: 'false', x: -k / 2 + .9, w: k - 1.8, y: 28.4, h: 5.9 }, 0, m); this.front(f, { t: 'door', x: -k / 2 + .9, w: k - 1.8, y: 4.1, h: 24.2, hinge: c.hinge || (R ? 'r' : 'l') }, 0, m);
+      this.cur = 'cab:' + c.id; this.bowl(o, 0, -cd / 2, cw, cd, 9, 'steel'); this.faucet(o, 0, 36, -cd / 2 - 2.4); return; }
     if (low) { solid(outline(24), 4, 30.5); solid(outline(21), 0, 4, this.M.toe); doors(4.1, 30, 'door'); return; }
     const st = c.h > 45, gl = c.mods.includes('GP') ? 'glass' : 'door', see = open ? 0 : gl === 'glass' ? st ? c.h - 18 : 0 : c.h, P = outline(open ? D + .78 : D); if (see) solid(P, 0, see);
     if (see < c.h) { // open, or behind glass: a box with shelves
@@ -633,7 +648,7 @@ class View {
   }
   glassy(o) { o.userData.keep = 1; if (this.planes.mirror) this.planes.mirror.hide.push(o); else this.shiny(this.M.mirror, 'mirror', .002, 1, { n: new T3.Vector3(0, 0, 1), d: 1.2, hide: [o] }); }
   clutter(g, items, runs, name) { // on the counter, clear of the sink and range
-    if (name !== 'A') return; const no = items.filter(c => ['sink', 'range', 'cooktop', 'rangetop'].includes(c.kind)).map(c => [c.x - 4, c.x + c.w + 4]), free = (x, w) => runs.some(([a, b]) => x - w > a + 1 && x + w < b - 1) && !no.some(([a, b]) => x + w > a && x - w < b), put = (w, list, f) => { const x = list.find(q => free(q, w)); if (x !== undefined) { no.push([x - w - 3, x + w + 3]); f(x); } };
+    if (name !== 'A') return; const no = (p => ['l', 'r'].filter(k => RB.sinkCorner(p, k)).map(k => k === 'l' ? [0, 38] : [p.room.A - 38, p.room.A]))(this.plan).concat(items.filter(c => ['sink', 'range', 'cooktop', 'rangetop'].includes(c.kind)).map(c => [c.x - 4, c.x + c.w + 4])), free = (x, w) => runs.some(([a, b]) => x - w > a + 1 && x + w < b - 1) && !no.some(([a, b]) => x + w > a && x - w < b), put = (w, list, f) => { const x = list.find(q => free(q, w)); if (x !== undefined) { no.push([x - w - 3, x + w + 3]); f(x); } };
     const R = items.find(c => ['range', 'cooktop', 'rangetop'].includes(c.kind)), S = items.find(c => c.kind === 'sink'), near = (c, d) => c ? [c.x + c.w + d, c.x - d, c.x + c.w + d + 6, c.x - d - 6] : runs.map(([a]) => a + d), wood = this.tone('#B0865A');
     put(7, near(R, 13), x => { for (const [a, w, h, t] of [[-6, 11, 15, .12], [-1, 9, 12, .17]]) { const b = this.box(g, x + a, 0, 0, w, h, .8, wood, { r: .3 }); b.position.set(x + a + w / 2, 36.1 + h / 2, 2 + (a > -3 ? 1.4 : 0)); b.rotation.x = -t; } });
     put(3, near(R, 6), x => { this.lathe(g, x, 36, 8, [[.01, .1], [2.2, .1], [2.4, 3], [2.4, 6], [2.15, 6], [2.1, 1]], this.tone('#EDE8DD')); for (let i = 0; i < 4; i++) { const u = this.cyl(g, x + (i - 1.5) * .8, 43.5, 8 + (i % 2 - .5), .22, 9, 'y', wood); u.rotation.z = (1.5 - i) * .12; } });
@@ -717,16 +732,16 @@ class View {
     const front = (its, a, b) => { const o = [[a, D, 'e']]; for (const [x, z, w] of farms(its, a, b)) { if (x - a > .5) o.push([x, D, ''], [x, z, '']); else o[0] = [a, z, '']; if (b - x - w > .5) o.push([x + w, z, ''], [x + w, D, 'e']); else { o.push([b, z, '']); return o; } } o.push([b, D, '']); return o; };
     // does the end of a run at x show?
     const open = (wall, x, s) => RB.topOpen(p, wall, x, s) ? 'e' : '';
-    const draw = (l, hs, uv) => { l = l.filter((q, i) => { const n = l[(i + 1) % l.length]; return Math.hypot(q[0] - n[0], q[1] - n[1]) > .02; }); return this.slabOf(g, l.map(q => [q[0], q[1]]), l.map(q => q[2]), hs, uv); }, G = RB.DIAG[0], M = RB.DIAG[1], ang = k => p.walls.A.some(c => c.corner === k && c.ct === 'DLS');
+    const draw = (l, hs, uv) => { l = l.filter((q, i) => { const n = l[(i + 1) % l.length]; return Math.hypot(q[0] - n[0], q[1] - n[1]) > .02; }); return this.slabOf(g, l.map(q => [q[0], q[1]]), l.map(q => q[2]), hs, uv); }, G = RB.DIAG[0], M = RB.DIAG[1], ang = k => p.walls.A.some(c => c.corner === k && ['DLS', 'DSB'].includes(c.ct)), sb = k => RB.sinkCorner(p, k);
     for (const [a, b] of runs) {
       if (name === 'B' && legs.l && legs.l[0] && legs.l[0][0] === a || name === 'C' && legs.r && legs.r[0] && legs.r[0][0] === a) continue; // drawn with the main wall
-      const lf = name === 'A' && a < .3 && legs.l, rt = name === 'A' && b > L - .3 && legs.r, al = lf && ang('l'), ar = rt && ang('r'), f = front(items, al ? G : lf ? D : a, ar ? L - G : rt ? L - D : b); f[f.length - 1][2] = ar && miter ? 'e' : rt ? 's' : open(name, b, 1);
-      const main = lf ? miter ? al ? [[0, 0, 's'], [M, M, 'e']] : [[0, 0, 's']] : [[0, 0, ''], [0, D, 's']] : [[a, 0, open(name, a, -1)]], back = rt ? miter ? ar ? [[L - M, M, 's'], [L, 0, '']] : [[L, 0, '']] : [[L, D, ''], [L, 0, '']] : [[b, 0, '']]; draw([...main, ...f, ...back], sinks(items, a, b));
+      const lf = name === 'A' && a < .3 && legs.l, rt = name === 'A' && b > L - .3 && legs.r, al = lf && ang('l'), ar = rt && ang('r'), sl = lf && sb('l'), sr = rt && sb('r'), [cs, cw, cd] = RB.CSINK, f = front(items, al ? G : lf ? D : a, ar ? L - G : rt ? L - D : b); f[f.length - 1][2] = ar && (miter || sr) ? 'e' : rt ? 's' : open(name, b, 1);
+      const main = sl ? [[0, 0, ''], [0, G, lf[0] ? 's' : 'e'], [D, G, 'e']] : lf ? miter ? al ? [[0, 0, 's'], [M, M, 'e']] : [[0, 0, 's']] : [[0, 0, ''], [0, D, 's']] : [[a, 0, open(name, a, -1)]], back = sr ? [[L - D, G, rt[0] ? 's' : 'e'], [L, G, ''], [L, 0, '']] : rt ? miter ? ar ? [[L - M, M, 's'], [L, 0, '']] : [[L, 0, '']] : [[L, D, ''], [L, 0, '']] : [[b, 0, '']]; draw([...main, ...f, ...back], [...sinks(items, a, b), ...(sl ? [[cs - cw / 2, cs - cd / 2, cw, cd, 0, PI / 4]] : []), ...(sr ? [[L - cs - cw / 2, cs - cd / 2, cw, cd, 0, -PI / 4]] : [])]);
       // each side wall's top is its own piece, with its veins turned to follow it: at a miter they meet the main wall's veins
-      if (lf) { const q = lf[0] || [room.B - 36], its = p.walls.B || [], y = room.B - q[0], e = q.length > 1 ? front(its, q[0], room.B - (al ? G : D)) : [[q[0], D, 'e'], [room.B - (al ? G : D), D, '']], z0 = miter ? 0 : D;
-        const l = e.slice(0, -1).reverse().map(([x, z], i, A) => { const k = i + 1 < A.length ? A[i + 1][2] : ''; return [z, room.B - x, k]; }); l[l.length - 1][2] = open('B', q[0], -1); draw([[0, z0, 's'], ...(al ? [miter ? [M, M, 'e'] : [G, D, 'e']] : []), [D, al ? G : D, e[e.length - 2][2]], ...l, [0, y, '']], q.length > 1 ? sinks(its, ...q).map(([x, z, w, d, o]) => [z, room.B - x - w, d, w, o]) : [], (x, z) => [z, x]); }
-      if (rt) { const q = rt[0] || [0, 36], its = p.walls.C || [], y = q[1], e = rt[0] ? front(its, ar ? G : D, y) : [[ar ? G : D, D, 'e'], [y, D, '']], z0 = miter ? 0 : D, l = e.slice(1).map(([x, z, k]) => [L - z, x, k]); l[l.length - 1][2] = open('C', y, 1);
-        draw([[L, z0, 's'], ...(ar ? [miter ? [L - M, M, 'e'] : [L - G, D, 'e']] : []), [L - D, ar ? G : D, e[0][2]], ...l, [L, y, '']], rt[0] ? sinks(its, ...q).map(([x, z, w, d, o]) => [L - z - d, x, d, w, o]) : [], (x, z) => [L - z, L - x]); }
+      if (lf && !(sl && !lf[0])) { const q = lf[0] || [room.B - 36], its = p.walls.B || [], y = room.B - q[0], e = q.length > 1 ? front(its, q[0], room.B - (al ? G : D)) : [[q[0], D, 'e'], [room.B - (al ? G : D), D, '']], z0 = sl ? G : miter ? 0 : D;
+        const l = e.slice(0, -1).reverse().map(([x, z], i, A) => { const k = i + 1 < A.length ? A[i + 1][2] : ''; return [z, room.B - x, k]; }); l[l.length - 1][2] = open('B', q[0], -1); draw([[0, z0, 's'], ...(al && !sl ? [miter ? [M, M, 'e'] : [G, D, 'e']] : []), [D, al ? G : D, e[e.length - 2][2]], ...l, [0, y, '']], q.length > 1 ? sinks(its, ...q).map(([x, z, w, d, o]) => [z, room.B - x - w, d, w, o]) : [], (x, z) => [z, x]); }
+      if (rt && !(sr && !rt[0])) { const q = rt[0] || [0, 36], its = p.walls.C || [], y = q[1], e = rt[0] ? front(its, ar ? G : D, y) : [[ar ? G : D, D, 'e'], [y, D, '']], z0 = sr ? G : miter ? 0 : D, l = e.slice(1).map(([x, z, k]) => [L - z, x, k]); l[l.length - 1][2] = open('C', y, 1);
+        draw([[L, z0, 's'], ...(ar && !sr ? [miter ? [L - M, M, 'e'] : [L - G, D, 'e']] : []), [L - D, ar ? G : D, e[0][2]], ...l, [L, y, '']], rt[0] ? sinks(its, ...q).map(([x, z, w, d, o]) => [L - z - d, x, d, w, o]) : [], (x, z) => [L - z, L - x]); }
     }
     this.seams(g, name);
     this.cur = ''; this.clutter(g, items, runs, name); this.cur = 'splash';

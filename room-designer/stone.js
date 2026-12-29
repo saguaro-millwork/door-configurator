@@ -16,6 +16,8 @@ const n1 = v => Math.round(v * 10) / 10, clamp = (v, a, b) => Math.max(a, Math.m
 // ---------- where the tops are
 // over a corner base with an angled door: how far along each wall the angled front edge starts, and where it crosses the miter line
 RB.DIAG = [36, 30.7];
+// the sink in a corner sink base: the middle of its opening from both walls, its width and depth. The main wall's top covers that whole corner in one piece.
+RB.CSINK = [22.6, 22, 16]; RB.sinkCorner = (plan, k) => (plan.walls.A || []).some(c => c.corner === k && c.ct === 'DSB');
 RB.sinkHole = c => c.kind === 'basin' ? c.shape === 'rect' ? [c.x - 9, 5.4, 18, 12.2, 0] : [c.x - 8.2, 6, 16.4, 11.6, 1] : c.farm ? [c.x + 1.8, 5, c.w - 3.6, 23, 0] : [c.x + 2.8, 4.8, c.w - 5.6, 16.4, 0];
 // the stretches of base cabinets that carry one top, and the ones that join around a corner
 RB.topRuns = (plan, name) => {
@@ -108,11 +110,12 @@ function layOut(pieces, U, V, turn, mates) {
   for (const o of orders) run([...pieces].sort(o)); let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 24; i++) run([...pieces].sort((a, b) => b.w * b.h * (.6 + rnd() * .8) - a.w * a.h * (.6 + rnd() * .8))); return best;
 }
 /* The outline of a top's piece, from the back left corner of its top, and the drop edges along it, each cut right beside the side it hangs from.
-   cl, cr: how it meets a corner: m miter, am miter over an angled cabinet, ab butt joint over an angled cabinet. */
+   cl, cr: how it meets a corner: m miter, am miter over an angled cabinet, ab butt joint over an angled cabinet,
+   sb a corner sink base, which the piece covers whole; sbo the same with its end showing. */
 RB.pieceShape = p => {
-  const d = p.th, W = p.tw, [G, M] = RB.DIAG, side = (k, f) => { const l = k === 'm' ? [[0, 0], [D, d]] : k === 'am' ? [[0, 0], [M, M], [G, d]] : k === 'ab' ? [[0, 0], [0, G], [G - D, d]] : [[0, 0], [0, d]]; return f ? l.map(([x, y]) => [W - x, y]) : l; };
+  const d = p.th, W = p.tw, [G, M] = RB.DIAG, side = (k, f) => { const l = k === 'm' ? [[0, 0], [D, d]] : k === 'am' ? [[0, 0], [M, M], [G, d]] : k === 'ab' ? [[0, 0], [0, G], [G - D, d]] : k && k[0] === 's' ? [[0, 0], [0, G], [D, G], [G, d]] : [[0, 0], [0, d]]; return f ? l.map(([x, y]) => [W - x, y]) : l; };
   const L = side(p.cl, 0), R = side(p.cr, 1), top = [...L, ...[...R].reverse()], e = p.ed || {}, drops = [], add = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < .1) return; const n = [-(b[1] - a[1]) / l * STRIP, (b[0] - a[0]) / l * STRIP]; drops.push([a, b, [b[0] + n[0], b[1] + n[1]], [a[0] + n[0], a[1] + n[1]]]); };
-  if (e.f) { let x = L[L.length - 1][0]; const end = R[R.length - 1][0]; for (const [a, b] of p.gaps || []) if (b > x && a < end) { add([x, d], [Math.max(x, a), d]); x = Math.min(b, end); } add([x, d], [end, d]); if (p.cl && p.cl[0] === 'a') add(L[1], L[2]); if (p.cr && p.cr[0] === 'a') add(R[2], R[1]); }
+  if (e.f) { let x = L[L.length - 1][0]; const end = R[R.length - 1][0]; for (const [a, b] of p.gaps || []) if (b > x && a < end) { add([x, d], [Math.max(x, a), d]); x = Math.min(b, end); } add([x, d], [end, d]); if (p.cl && p.cl[0] === 'a') add(L[1], L[2]); if (p.cr && p.cr[0] === 'a') add(R[2], R[1]); if (p.cl && p.cl[0] === 's') { add(L[2], L[3]); if (p.cl === 'sbo') add(L[1], L[2]); } if (p.cr && p.cr[0] === 's') { add(R[3], R[2]); if (p.cr === 'sbo') add(R[2], R[1]); } }
   if (e.b) add([W, 0], [0, 0]); if (e.l) add([0, 0], [0, d]); if (e.r) add([W, d], [W, 0]); const x0 = e.l ? -STRIP : 0, x1 = W + (e.r ? STRIP : 0); return { top, drops: drops.map(q => q.map(([x, y]) => [Math.min(x1, Math.max(x0, x)), y])) };
 };
 RB.dropLen = p => RB.pieceShape(p).drops.reduce((s, q) => s + Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), 0);
@@ -127,20 +130,21 @@ RB.stone = plan => {
   const runs = []; const over = (its, x) => { const c = its.find(q => q.kind === 'cab' && !q.y && q.h < 36 && x > q.x && x < q.x + q.w); return c ? c.name.toLowerCase() : 'cabinets'; };
   const offs = its => its.flatMap(c => c.kind === 'sink' ? (([x, , w]) => [[x - 3, x + w + 3]])(RB.sinkHole(c)) : c.kind === 'basin' ? (([x, , w]) => [[x - 3, x + w + 3]])(RB.sinkHole(c)) : ['cooktop', 'range', 'rangetop'].includes(c.kind) ? [[c.x - 3, c.x + c.w + 3]] : c.kind === 'dw' ? [[c.x - 1, c.x + 25]] : []);
   if (g === 'kitchen') {
-    const legs = RB.topLegs(plan), mt = S.corner === 'miter' && !wood, ang = k => plan.walls.A.some(c => c.corner === k && c.ct === 'DLS'), [G, M] = RB.DIAG, wide = k => ang(k) ? mt ? M : G : 0, kind = k => ang(k) ? mt ? 'am' : 'ab' : mt ? 'm' : '';
+    const legs = RB.topLegs(plan), mt = S.corner === 'miter' && !wood, ang = k => plan.walls.A.some(c => c.corner === k && ['DLS', 'DSB'].includes(c.ct)), sb = k => RB.sinkCorner(plan, k), sbk = k => legs[k][0] ? 'sb' : 'sbo', [G, M] = RB.DIAG, wide = k => ang(k) ? mt ? M : G : 0, kind = k => ang(k) ? mt ? 'am' : 'ab' : mt ? 'm' : '';
     for (const name of ['A', 'B', 'C']) { const its = plan.walls[name] || [], L = R[name];
       for (const [a, b] of RB.topRuns(plan, name).runs) {
         let s = a, e = b; const off = offs(its), leg = name === 'B' ? legs.l && legs.l[0] && legs.l[0][0] === a : name === 'C' && legs.r && legs.r[0] && legs.r[0][0] === a; let l = 0, r = 0;
         if (name === 'A') { l = legs.l && a < .3; r = legs.r && b > L - .3; if (l) off.push([-1, (ang('l') ? G : D) + 6]); if (r) off.push([L - (ang('r') ? G : D) - 6, L + 1]); }
-        if (leg && name === 'B') { e = mt ? L : L - D; off.push([L - (ang('l') ? G : D) - 6, L + 1]); } if (leg && name === 'C') { s = mt ? 0 : D; off.push([-1, (ang('r') ? G : D) + 6]); }
-        runs.push({ id: name, wall: name, look: S.counter.look, s, e, d: D, off, its, name: `${WALL[name]} top`, l, r, leg, w0: name === 'A' ? mt && l && wide('l') : leg && name === 'C' && wide('r'), w1: name === 'A' ? mt && r && wide('r') : leg && name === 'B' && wide('l'),
-          el: !l && !(leg && name === 'C') && RB.topOpen(plan, name, a, -1), er: !r && !(leg && name === 'B') && RB.topOpen(plan, name, b, 1), cl: name === 'A' ? l && mt && kind('l') : leg && name === 'C' && kind('r'), cr: name === 'A' ? r && mt && kind('r') : leg && name === 'B' && kind('l') });   // w0, w1: how deep the first and last pieces are where they reach out to an angled corner
+        if (leg && name === 'B') { e = sb('l') ? L - G : mt ? L : L - D; off.push([L - (ang('l') ? G : D) - 6, L + 1]); } if (leg && name === 'C') { s = sb('r') ? G : mt ? 0 : D; off.push([-1, (ang('r') ? G : D) + 6]); }
+        runs.push({ id: name, wall: name, look: S.counter.look, s, e, d: D, off, its, name: `${WALL[name]} top`, l, r, leg, w0: name === 'A' ? l && (sb('l') ? G : mt && wide('l')) : leg && name === 'C' && !sb('r') && wide('r'), w1: name === 'A' ? r && (sb('r') ? G : mt && wide('r')) : leg && name === 'B' && !sb('l') && wide('l'),
+          el: !l && !(leg && name === 'C') && RB.topOpen(plan, name, a, -1), er: !r && !(leg && name === 'B') && RB.topOpen(plan, name, b, 1), cl: name === 'A' ? l && (sb('l') ? sbk('l') : mt && kind('l')) : leg && name === 'C' && !sb('r') && kind('r'), cr: name === 'A' ? r && (sb('r') ? sbk('r') : mt && kind('r')) : leg && name === 'B' && !sb('l') && kind('l') });   // w0, w1: how deep the first and last pieces are where they reach out to an angled corner
         // only the corner cabinet stands on that side: a short return
-        for (const [on, k, side] of [[l, 'l', 'B'], [r, 'r', 'C']]) if (on && !legs[k][0]) runs.push({ id: side, wall: side, look: S.counter.look, s: 0, e: mt ? 36 : 36 - D, d: D, off: [], its: [], name: `${WALL[side]} return`, leg: 1, stub: 1, [side === 'B' ? 'w1' : 'w0']: wide(k), [side === 'B' ? 'el' : 'er']: 1, [side === 'B' ? 'cr' : 'cl']: kind(k) });
+        for (const [on, k, side] of [[l, 'l', 'B'], [r, 'r', 'C']]) if (on && !legs[k][0] && !sb(k)) runs.push({ id: side, wall: side, look: S.counter.look, s: 0, e: mt ? 36 : 36 - D, d: D, off: [], its: [], name: `${WALL[side]} return`, leg: 1, stub: 1, [side === 'B' ? 'w1' : 'w0']: wide(k), [side === 'B' ? 'el' : 'er']: 1, [side === 'B' ? 'cr' : 'cl']: kind(k) });
       } }
     const Lr = legs.l, Rr = legs.r, aRuns = RB.topRuns(plan, 'A').runs, end = aRuns[aRuns.length - 1];
-    if (!wood && Lr && aRuns[0] && aRuns[0][0] < .3) joints.push({ kind: S.corner, wall: 'A', from: mt ? [0, 0] : [0, D], to: ang('l') ? mt ? [M, M] : [G, D] : [D, D], text: `${mt ? 'Miter' : 'Butt'} joint at the left corner, over the corner cabinet` });
-    if (!wood && Rr && end && end[1] > R.A - .3) joints.push({ kind: S.corner, wall: 'A', from: mt ? [R.A, 0] : [R.A, D], to: ang('r') ? mt ? [R.A - M, M] : [R.A - G, D] : [R.A - D, D], text: `${mt ? 'Miter' : 'Butt'} joint at the right corner, over the corner cabinet` });
+    if (!wood && Lr && legs.l[0] && sb('l')) joints.push({ kind: 'butt', wall: 'A', from: [0, G], to: [D, G], text: 'Butt joint beside the corner sink base on the left' }); if (!wood && Rr && legs.r[0] && sb('r')) joints.push({ kind: 'butt', wall: 'A', from: [R.A, G], to: [R.A - D, G], text: 'Butt joint beside the corner sink base on the right' });
+    if (!wood && Lr && !sb('l') && aRuns[0] && aRuns[0][0] < .3) joints.push({ kind: S.corner, wall: 'A', from: mt ? [0, 0] : [0, D], to: ang('l') ? mt ? [M, M] : [G, D] : [D, D], text: `${mt ? 'Miter' : 'Butt'} joint at the left corner, over the corner cabinet` });
+    if (!wood && Rr && !sb('r') && end && end[1] > R.A - .3) joints.push({ kind: S.corner, wall: 'A', from: mt ? [R.A, 0] : [R.A, D], to: ang('r') ? mt ? [R.A - M, M] : [R.A - G, D] : [R.A - D, D], text: `${mt ? 'Miter' : 'Butt'} joint at the right corner, over the corner cabinet` });
     const I = plan.island; if (I) {
       const wf = I.ends === 'waterfall', out = wf || I.ends === 'shelves' ? 1.5 : 2.5, W = I.used + 2 * out, H = I.d + 1.5 + I.overhang, X0 = I.x - out, off = offs(I.items).map(([a, b]) => [I.x + I.used - b, I.x + I.used - a]), its = I.items.map(c => ({ ...c, x: I.x + I.used - c.x - (c.w || 0) }));
       runs.push({ id: 'I', wall: 'I', look: itop, s: X0, e: X0 + W, d: H, off, its, name: 'island top', isl: 1, wf, el: !wf, er: !wf }); if (wf && !iwood) for (const k of ['left', 'right']) parts.push({ look: itop, w: 36, h: H + 2 * strip, tw: 36, th: H, ed: { b: 1, f: 1 }, name: `Island waterfall, ${k} end`, fall: 1 });
