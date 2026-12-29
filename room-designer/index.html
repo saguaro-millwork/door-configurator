@@ -22,8 +22,8 @@ header{display:flex;gap:14px;align-items:center;padding:12px max(16px,2vw);borde
 header img{width:52px;height:auto;display:block;flex:none}header p{color:var(--mute);font-size:15px}
 main{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,430px);grid-template-areas:'a b' 'c b';grid-template-rows:auto 1fr;gap:20px 24px;padding:18px max(16px,2vw) 48px;max-width:1720px;margin:0 auto}
 #left{grid-area:a}#side{grid-area:b;display:grid;gap:14px;align-content:start}#setup{display:grid;gap:18px}#detail{grid-area:c}
-@media(min-width:861px){.editing #side{position:sticky;top:14px;align-self:start}.editing #edit{max-height:calc(100vh - 100px);overflow-y:auto;overscroll-behavior:contain;padding-top:0}}
-@media(max-width:860px){main{display:flex;flex-direction:column}.editing #left{display:contents}.editing #stage{position:sticky;top:6px;z-index:5;flex:none;box-shadow:0 0 0 6px var(--bg)}.editing #ctl{margin-top:-6px}.editing #cards{display:none}}
+@media(min-width:861px){#side{position:sticky;top:14px;align-self:start}#setup,#edit{max-height:calc(100vh - 100px);overflow-y:auto}#edit{padding-top:0}#setup{padding-right:6px}}
+@media(max-width:860px){main{display:flex;flex-direction:column}.editing #left,#left{display:contents}#stage{position:sticky!important;top:6px;z-index:5;flex:none;box-shadow:0 0 0 6px var(--bg)}.editing #ctl{margin-top:-6px}.editing #cards{display:none}.past #stage{position:relative!important;top:0}}
 #stage{position:relative;height:clamp(300px,60vh,720px);border-radius:10px;overflow:hidden;background:#E4DDD0;border:1px solid var(--line)}
 #stage:has(~#cards[hidden]){height:clamp(300px,calc(100vh - 184px),820px)}
 @media(max-width:860px){#stage,#stage:has(~#cards[hidden]){height:min(76vw,52vh);min-height:260px}main{padding:10px 10px 40px;gap:14px}.box{padding:14px}}
@@ -98,7 +98,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font
 .acts{display:flex;flex-wrap:wrap;gap:10px}
 footer{padding:18px max(16px,2vw) 30px;border-top:1px solid var(--line);color:var(--mute);font-size:15px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
 a{color:var(--acc)}
-.stone{display:grid;gap:10px}.stone p,.stone ul{margin:0}.slabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:12px}.slabs figure{margin:0}.slabs svg{display:block;width:100%;height:auto}.slabs .pc{fill:currentColor;fill-opacity:.12;stroke:currentColor}.slabs figcaption{font-size:14px}.stone .key{list-style:none;padding:0;font-size:14px}
+.stone{display:grid;gap:10px}.stone p,.stone ul{margin:0}.slabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:12px}.slabs figure{margin:0}.slabs svg{display:block;width:100%;height:auto}.slabs .pc{fill:currentColor;fill-opacity:.12;stroke:currentColor}.slabs .drop{fill:currentColor;fill-opacity:.42;stroke:none}.slabs figcaption{font-size:14px}.stone .key{list-style:none;padding:0;font-size:14px}
 #low{grid-area:c;display:grid;gap:18px;align-content:start}#low #detail{grid-area:auto}#quote{margin-top:12px}
 .sent{display:grid;gap:12px;outline:none}#l-text{font-size:14px;line-height:1.45}
 .inside header{display:none}@media(max-width:860px){.editing #quote{display:none}}
@@ -137,6 +137,6 @@ a{color:var(--acc)}
   <section id="detail" aria-live="polite"></section>
 </main>
 <footer><span>Room pictures are drawn to scale from Saguaro cabinet sizes. Appliances, counters, tile, sinks and decor are shown for the look only. Not a quote.</span><span>480-851-6722 · info@saguaroz.com</span></footer>
-<script src="site.js?v=d4345d6c"></script><script src="three.min.js?v=ac4679b1"></script><script src="catalog.js?v=e0bd549f"></script><script src="engine.js?v=5a248c81"></script><script src="stone.js?v=a7b85489"></script><script src="scene.js?v=0992dd83"></script><script src="brain.js?v=d62a9b8b"></script><script src="quiz.js?v=462e59e8"></script><script src="options.js?v=3a7c8f3d"></script><script src="lead.js?v=9f8b9412"></script><script src="app.js?v=fb638688"></script>
+<script src="site.js?v=d4345d6c"></script><script src="three.min.js?v=ac4679b1"></script><script src="catalog.js?v=e0bd549f"></script><script src="engine.js?v=91304fe9"></script><script src="stone.js?v=18f562b0"></script><script src="scene.js?v=8a99a034"></script><script src="brain.js?v=d62a9b8b"></script><script src="quiz.js?v=18929ddb"></script><script src="options.js?v=fc9a7461"></script><script src="lead.js?v=9f8b9412"></script><script src="app.js?v=07abd8a4"></script>
 </body>
 </html>

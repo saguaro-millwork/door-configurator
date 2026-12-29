@@ -116,6 +116,11 @@ RB.notes = plan => {
       if (over.length) n.push(over.some(c => c.kind === 'fridge') ? `The refrigerator covers part of ${on}. Move the window or the refrigerator.` : `A cabinet covers part of ${on}. Move the window, or try another layout.`); else if (plan.spots.range && plan.spots.range.wall === k && Math.abs(plan.spots.range.x - w.center) < (plan.spots.range.w + w.w) / 2) n.push(`The range is in front of ${on}. Move the window or the range.`); }
     if (all.length && !all.some(c => c.kind === 'fridge')) n.push('The refrigerator does not fit on these walls. Try another layout.');
   }
+  if (r.group !== 'kitchen' && r.wins.A) {
+    if (plan.beside) n.push(`The cabinets stand to the ${plan.beside} of the window on the main wall.`);
+    if (plan.winHit) n.push('This design covers part of the window on the main wall. Move the window, make it smaller, or try another layout.');
+    if (plan.winOut) n.push(r.group === 'bath' ? 'The window takes the place of a mirror or wall cabinet above the vanity.' : 'What would hang in front of the window on the main wall was left out.');
+  }
   if (r.group === 'bath') {
     if (s.sinks === 2 && plan.sinks < 2) n.push('Two sinks do not fit on this wall, so one is shown.');
     if (s.linen && !has(['VT'])) n.push('The linen cabinet does not fit beside the vanity, so it was left out.');

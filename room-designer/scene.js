@@ -562,7 +562,7 @@ class View {
     }
     if (p.back && this.kind !== 'paint') { this.cur = 'surround'; this.clad(g, p.back.x, p.back.y, p.back.w, p.back.y1 - p.back.y, 0, []); }
     if (group === 'kitchen') { this.tops(g, items, name); this.lights(g, name); }
-    if (group === 'bath') { this.cur = 'splash'; const t = p.top; this.slab(g, t.x - .4, 0, t.w + .8, 22, items.filter(c => c.kind === 'basin').map(c => this.hole(c)), ['', t.x + t.w < room.A - 1 ? 'e' : '', 'e', t.x > 1 ? 'e' : '']); this.seams(g, name); if (p.spec.splash.kind !== 'none') { const y = p.spec.splash.kind === 'slab' ? 4 : 0; if (y) this.box(g, t.x, 36, 0, t.w, y, .75, 'counter', { s: 60 }); else this.box(g, 0, 36, 0, room.A, 48, .3, this.splashMat(room.A, 48), { uv0: 1, nocast: 1 }); } }
+    if (group === 'bath') { this.cur = 'splash'; const t = p.top; this.slab(g, t.x - .4, 0, t.w + .8, 22, items.filter(c => c.kind === 'basin').map(c => this.hole(c)), ['', t.x + t.w < room.A - 1 ? 'e' : '', 'e', t.x > 1 ? 'e' : '']); this.seams(g, name); if (p.spec.splash.kind !== 'none') { const y = p.spec.splash.kind === 'slab' ? 4 : 0; if (y) this.box(g, t.x, 36, 0, t.w, y, .75, 'counter', { s: 60 }); else { const q = room.wins.A, a = q && q.center - q.w / 2 - 3, b = q && q.center + q.w / 2 + 3, e = q && Math.max(36, q.y - 4), f = q && Math.min(84, q.y + q.h + 3); for (const [x0, x1, y0, y1] of q ? [[0, a, 36, 84], [b, room.A, 36, 84], [a, b, 36, e], [a, b, f, 84]] : [[0, room.A, 36, 84]]) if (x1 - x0 > .2 && y1 - y0 > .2) this.box(g, x0, y0, 0, x1 - x0, y1 - y0, .3, this.splashMat(x1 - x0, y1 - y0), { uv0: 1, nocast: 1 }); } } }
     if (p.crown) this.crown(g, items, name);
   }
   crown(g, items, name) {                                    // the chosen profile, mitered around each run of cabinets
@@ -676,7 +676,7 @@ class View {
     // the front edge from a to b as [x, z, kind of the side to the next point], stepping back behind an apron sink
     const front = (its, a, b) => { const o = [[a, D, 'e']]; for (const [x, z, w] of farms(its, a, b)) { if (x - a > .5) o.push([x, D, ''], [x, z, '']); else o[0] = [a, z, '']; if (b - x - w > .5) o.push([x + w, z, ''], [x + w, D, 'e']); else { o.push([b, z, '']); return o; } } o.push([b, D, '']); return o; };
     // does the end of a run at x show?
-    const open = (wall, x, s) => { const q = room[wall]; return x > .5 && x < q - .5 && !(p.walls[wall] || []).some(c => ['cab', 'fridge', 'range'].includes(c.kind) && (c.y || 0) < 30 && !(c.kind === 'cab' && c.h < 36 && !c.panel) && (s > 0 ? c.x > x - 1 && c.x < x + 1 : c.x + c.w > x - 1 && c.x + c.w < x + 1)) || (wall === 'B' && s < 0 && x > .5) || (wall === 'C' && s > 0 && x < q - .5) ? 'e' : ''; };
+    const open = (wall, x, s) => RB.topOpen(p, wall, x, s) ? 'e' : '';
     const draw = (l, hs, uv) => { l = l.filter((q, i) => { const n = l[(i + 1) % l.length]; return Math.hypot(q[0] - n[0], q[1] - n[1]) > .02; }); return this.slabOf(g, l.map(q => [q[0], q[1]]), l.map(q => q[2]), hs, uv); }, G = RB.DIAG[0], M = RB.DIAG[1], ang = k => p.walls.A.some(c => c.corner === k && c.ct === 'DLS');
     for (const [a, b] of runs) {
       if (name === 'B' && legs.l && legs.l[0] && legs.l[0][0] === a || name === 'C' && legs.r && legs.r[0] && legs.r[0][0] === a) continue; // drawn with the main wall

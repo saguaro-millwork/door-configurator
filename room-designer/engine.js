@@ -417,7 +417,7 @@ function addUppers(plan, wall, S, H, x0, x1, block, out, endL, endR) {
 function addFree(plan, S, g) {
   plan.spots = {}; plan.unspot = []; const a = plan.walls.A, L = plan.room.A, H = { wall: 30, ...plan.H }; if (!a || !(S.adds || []).length) return; const mid = c => ['chimney', 'tv', 'fire', 'mirror', 'basin', 'seat'].includes(c.kind);
   for (const q of S.adds) { const s = (S.spots || {})[q.k], lv = RB.addLevel(g, q.t); if (!s || !lv) continue; const y0 = lv === 'u' ? H.top - H.wall : 0, y1 = lv === 'u' ? H.top : lv === 't' ? H.top : 36;
-    const T = plan.top, busy = a.filter(c => !['seat', 'basin'].includes(c.kind)).map(c => [mid(c) ? c.x - c.w / 2 : c.x, mid(c) ? c.x + c.w / 2 : c.x + (c.w || 0), c.y || 0, (c.y || 0) + (c.h || 36)]).concat(plan.back ? [[plan.back.x, plan.back.x + plan.back.w, 0, plan.back.y1]] : []).filter(c => c[2] < y1 - .1 && c[3] > y0 + .1).sort((p, r) => p[0] - r[0]);
+    const T = plan.top, busy = a.filter(c => !['seat', 'basin'].includes(c.kind)).map(c => [mid(c) ? c.x - c.w / 2 : c.x, mid(c) ? c.x + c.w / 2 : c.x + (c.w || 0), c.y || 0, (c.y || 0) + (c.h || 36)]).concat(plan.back ? [[plan.back.x, plan.back.x + plan.back.w, 0, plan.back.y1]] : [], plan.room.wins.A ? [plan.room.wins.A].map(q => [q.center - q.w / 2 - 3, q.center + q.w / 2 + 3, q.y - 4, q.y + q.h + 3]) : []).filter(c => c[2] < y1 - .1 && c[3] > y0 + .1).sort((p, r) => p[0] - r[0]);
     let x = 0, best = null, most = 0; for (const [b, e] of [...busy, [L, L]]) { const free = b - x; most = Math.max(most, free); if (free >= q.w - .01) { const l = g === 'bath' && lv === 'b' ? [T.x - q.w, T.x + T.w].filter(p => p >= x - .1 && p + q.w <= b + .1) : [x, b - q.w, clamp(s.x - q.w / 2, x, b - q.w)]; for (let p of l) { if (p - x < 3) p = x; if (b - p - q.w < 3) p = b - q.w; const c = Math.abs(p + q.w / 2 - s.x); if (!best || c < best[0] - .01) best = [c, p]; } } x = Math.max(x, e); }
     const c = best && buildAdd(q, lv, H, g, best[1], y0); if (!c) { plan.unspot.push({ key: q.k, t: 'free', most }); continue; }
     if (S.accentOn === (lv === 't' ? 'tall' : lv === 'b' ? 'lower' : '')) c.fin = 'accent'; a.push(c); plan.spots[q.k] = { wall: 'A', x: c.x + c.w / 2, w: c.w, h: c.h, y: y0, lv };
@@ -623,7 +623,7 @@ function bath(room, S, plan) {
   const tower = S.tower && cs.length === 2 && S.vanity === 'standard';
   if (tower) out.push(cab('VCT', 'VCT1548', 15, 48, 12, { x: (cs[0] + cs[1]) / 2 - 7.5, y: 36 }));
   const mw = Math.min(30, cs.length === 2 ? (cs[1] - cs[0]) - (tower ? 21 : 9) : Math.max(24, W - 14));
-  cs.forEach(c => out.push({ kind: 'mirror', x: c, w: cs.length === 1 ? Math.min(40, Math.max(24, W - 12)) : mw, y: 43, h: 34, round: S.mirror === 'round' }));
+  cs.forEach(c => out.push({ kind: 'mirror', x: c, w: Math.min(cs.length === 1 ? Math.min(40, Math.max(24, W - 12)) : mw, 2 * Math.min(c, L - c) - 1), y: 43, h: 34, round: S.mirror === 'round' }));
   plan.top = { x: x0, w: W, y: 34.5, d: 22 }; plan.H = H; plan.sinks = cs.length;
 }
 
@@ -722,7 +722,7 @@ function media(room, S, plan) {
     ws.forEach(w => { out.push({ ...cab('WL', 'WL' + w + '15', w, 15, 16, { x, y: 9, mods: ['MD'], fin: low }), low: 1, name: 'Lift-up cabinet, hung low as a floating console' }); x += w; });
     if (tallW && !S.flip) out.push({ ...T, x, fin });
     out.push({ ...cab('DTP', 'DTP', s, 1.5, 17, { x: cx, y: 24, fin: 'accent' }), top: 1 });
-    const tx = cx + Math.min(s / 2, s - tvw / 2 - 4); out.push({ kind: 'tv', x: tx, y: 33, w: tvw, h: tvh, size: tv });
+    const tx = clamp(cx + Math.min(s / 2, s - tvw / 2 - 4), Math.min(L / 2, tvw / 2 + 1), Math.max(L / 2, L - tvw / 2 - 1)); out.push({ kind: 'tv', x: tx, y: 33, w: tvw, h: tvh, size: tv });
     const w = [72, 60, 48, 36].find(q => q <= s - 6), y = 33 + tvh + 9; if (w && y < room.ceiling - 14) out.push(cab('FS', 'FS' + w, w, 2, 10, { x: tx - w / 2, y, fin: 'accent' }));
   }
   plan.H = H; plan.layout = layout;
@@ -740,12 +740,12 @@ RB.SIDEMIN = 72;                                             // shortest side wa
 RB.WINKEYS = { A: 'window', B: 'windowLeft', C: 'windowRight' };
 const winSpan = (o, k) => { const cabs = k === 'A' || o.group === 'kitchen' && [k === 'B' ? 'L-left' : 'L-right', 'U'].includes(o.shape); return { cabs, len: k === 'A' ? o.A : cabs ? o[k] : clamp(o.depth, 168, 280) }; };
 RB.winLimits = (o, k, q = {}) => {
-  const { cabs, len } = winSpan(o, k), low = cabs ? 40 : 8, w = [18, Math.min(120, Math.floor(len - 14))], h = [12, Math.floor(o.ceiling - 5 - low)], hh = num(q.h, 38, ...h), ww = num(q.w, 42, ...w);
+  const { cabs, len } = winSpan(o, k), low = k === 'A' ? { office: 34, media: 20 }[o.group] || 40 : cabs ? 40 : 8, w = [18, Math.min(120, Math.floor(len - 14))], h = [12, Math.floor(o.ceiling - 5 - low)], hh = num(q.h, 38, ...h), ww = num(q.w, 42, ...w);
   return { w, h, y: [low, Math.floor(o.ceiling - 5 - hh)], from: [ww / 2 + 5, len - ww / 2 - 5], len, cabs };
 };
 const cleanWin = (o, k, q) => {
-  if (!q || !q.on || k === 'A' && o.group !== 'kitchen') return null;
-  const l = RB.winLimits(o, k, q), w = num(q.w, 42, ...l.w), h = num(q.h, 38, ...l.h), from = q.mid ? l.len / 2 : num(q.from ?? q.center, l.cabs && k !== 'A' ? Math.min(l.len * .62, l.len - 30) : l.len / 2, ...l.from);
+  if (!q || !q.on) return null;
+  const l = RB.winLimits(o, k, q), w = num(q.w, 42, ...l.w), h = num(q.h, 38, ...l.h), from = q.mid ? l.len / 2 : num(q.from ?? q.center, k === 'A' && o.group === 'media' ? l.len - w / 2 - 8 : l.cabs && k !== 'A' ? Math.min(l.len * .62, l.len - 30) : l.len / 2, ...l.from);
   return { on: 1, mid: q.mid ? 1 : 0, wall: k, from, center: k === 'B' ? l.len - from : from, w, h, y: num(q.y, 44, ...l.y) };
 };
 RB.cleanRoom = r => {
@@ -1055,10 +1055,24 @@ RB.centerSink = (plan, wall) => {
 RB.sinkNote = plan => { const o = sinkOff(plan); if (o === null || Math.abs(o) <= .3) return ''; const w = plan.spec.spots.sink.wall; return `The sink is ${inWords(Math.abs(o))} ${o < 0 ? 'left' : 'right'} of the middle of the window, as close as it fits. ${offWhy(plan, w)}`; };
 // short wall cabinets and lift-ups come 18" deep as a standard size with a code of their own (RB.NEW, RB.NEWL), open ones do not (they are 3/4" deeper), so the list shows that instead of a custom depth
 const std18 = c => c.d === 18 && !c.flush && RB.PAGE[c.code + '-18'] ? [c.code + '-18', ...c.mods.filter(m => m !== 'MD')].join('-') : c.full;
+/* A bath, office or media wall with a window on its main wall. Wall cabinets, shelves and mirrors in front of the glass are left out.
+   When the layout puts something bigger there (a tall cabinet, the TV, a fireplace), it is built again in the longer stretch beside the window. */
+function besideWin(fn, room, S, plan) {
+  const win = room.wins.A, L = room.A, go = r => { const p = { walls: {}, errors: plan.errors, room: r, spec: S }; fn(r, S, p); return p; };
+  const mid = c => ['chimney', 'tv', 'fire', 'mirror', 'basin', 'seat'].includes(c.kind), hit = c => { if (['basin', 'seat'].includes(c.kind)) return false; const a = mid(c) ? c.x - c.w / 2 : c.x, y = c.kind === 'chimney' ? 0 : c.y || 0; return a < win.center + win.w / 2 + 3 && a + c.w > win.center - win.w / 2 - 3 && y < win.y + win.h + 3 && y + (c.h || 36) > win.y - 4; };
+  let p = go(room); if (win) {
+    const soft = c => c.kind === 'mirror' || c.kind === 'cab' && (c.y || 0) > 30, l = win.center - win.w / 2 - 5, r = L - win.center - win.w / 2 - 5, len = f3(Math.max(l, r));
+    if (p.walls.A.some(c => hit(c) && !soft(c)) && len >= { media: 60, office: 48, bath: 24 }[room.group]) {
+      const left = l >= r, by = left ? 0 : L - len; p = go({ ...room, A: len }); p.walls.A = p.walls.A.filter(c => !c.filler || (left ? c.x < len / 2 : c.x > len / 2)); for (const c of p.walls.A) { if ('x' in c) c.x += by; if (c.slot) c.slot = c.slot.map(q => q + by); } for (const k of ['back', 'top']) if (p[k]) p[k].x += by; p.beside = left ? 'left' : 'right';
+    }
+    const n = p.walls.A.length; p.walls.A = p.walls.A.filter(c => !(soft(c) && hit(c))); p.winOut = n - p.walls.A.length; p.winHit = p.walls.A.some(hit);
+  }
+  Object.assign(plan, p, { room });
+}
 function planOnce(room, spec) {
   if (spec.floor) room = { ...room, floorKind: spec.floor.kind, floorColor: spec.floor.color };
   const plan = { walls: {}, errors: [], room, spec }, E = spec.ends || {}, wide = k => RB.ENDS[E[k] || 'thick'][1]; BEND = wide('b'); UEND = wide('u'); TEND = wide('t');
-  ({ kitchen, bath, office, media })[room.group](room, spec, plan); if (room.group !== 'kitchen') addFree(plan, spec, room.group); edit(plan); secondRow(plan); finishedEnds(plan); joinPanels(plan); notches(plan); finish(plan);
+  room.group === 'kitchen' ? kitchen(room, spec, plan) : besideWin({ bath, office, media }[room.group], room, spec, plan); if (room.group !== 'kitchen') addFree(plan, spec, room.group); edit(plan); secondRow(plan); finishedEnds(plan); joinPanels(plan); notches(plan); finish(plan);
   // an open cabinet has no doors, so it is made 3/4" deeper: its front edges line up with the doors beside it
   for (const c of [...Object.values(plan.walls).flat(), ...(plan.island ? [...plan.island.items, ...plan.island.back] : [])]) if (c.kind === 'cab' && c.mods.includes('ND') && (c.corner || c.fronts.length) && c.fronts.every(f => f.t === 'open')) { c.flush = 1; const n = c.low ? 'Open cubby, hung low as a floating console' : { '1DB': 'Low open cubby', WL: 'Open wall cubby', W: 'Open wall cabinet', TFH: 'Open tall bookcase' }[c.fam]; if (n) c.name = n + (c.hi ? ', second row' : ''); }
   // what the list calls a cabinet that differs from its catalog size
