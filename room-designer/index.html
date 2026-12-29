@@ -20,9 +20,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}button:disabled{cursor:default;opacity:.55}
 header{display:flex;gap:14px;align-items:center;padding:12px max(16px,2vw);border-bottom:1px solid var(--line)}
 header img{width:52px;height:auto;display:block;flex:none}header p{color:var(--mute);font-size:15px}
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,430px);grid-template-areas:'a b' 'c b';grid-template-rows:auto 1fr;gap:20px 24px;padding:18px max(16px,2vw) 48px;max-width:1720px;margin:0 auto}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,430px);grid-template-areas:'a b' 'c c';gap:20px 24px;padding:18px max(16px,2vw) 48px;max-width:1720px;margin:0 auto}
 #left{grid-area:a}#side{grid-area:b;display:grid;gap:14px;align-content:start}#setup{display:grid;gap:18px}#detail{grid-area:c}
-@media(min-width:861px){#side{position:sticky;top:14px;align-self:start}#setup,#edit{max-height:calc(100vh - 100px);overflow-y:auto}#edit{padding-top:0}#setup{padding-right:6px}}
+/* one scroll bar: the picture stays put beside the choices, and the details come after both */
+@media(min-width:861px){#left{position:sticky;top:14px;align-self:start;display:flex;flex-direction:column;height:calc(100vh - 28px);min-height:520px;max-height:940px}#left>*{flex:none}#left #stage,#left #stage:has(~#cards[hidden]){flex:1 1 0;height:auto;min-height:260px}#cards img,#cards i{height:clamp(70px,15vh,150px);aspect-ratio:auto!important}}
 @media(max-width:860px){main{display:flex;flex-direction:column}.editing #left,#left{display:contents}#stage{position:sticky!important;top:6px;z-index:5;flex:none;box-shadow:0 0 0 6px var(--bg)}.editing #ctl{margin-top:-6px}.editing #cards{display:none}.past #stage{position:relative!important;top:0}}
 #stage{position:relative;height:clamp(300px,60vh,720px);border-radius:10px;overflow:hidden;background:#E4DDD0;border:1px solid var(--line)}
 #stage:has(~#cards[hidden]){height:clamp(300px,calc(100vh - 184px),820px)}
@@ -137,6 +138,6 @@ a{color:var(--acc)}
   <section id="detail" aria-live="polite"></section>
 </main>
 <footer><span>Room pictures are drawn to scale from Saguaro cabinet sizes. Appliances, counters, tile, sinks and decor are shown for the look only. Not a quote.</span><span>480-851-6722 · info@saguaroz.com</span></footer>
-<script src="site.js?v=d4345d6c"></script><script src="three.min.js?v=ac4679b1"></script><script src="catalog.js?v=e0bd549f"></script><script src="engine.js?v=91304fe9"></script><script src="stone.js?v=18f562b0"></script><script src="scene.js?v=8a99a034"></script><script src="brain.js?v=d62a9b8b"></script><script src="quiz.js?v=18929ddb"></script><script src="options.js?v=fc9a7461"></script><script src="lead.js?v=9f8b9412"></script><script src="app.js?v=07abd8a4"></script>
+<script src="site.js?v=d4345d6c"></script><script src="three.min.js?v=ac4679b1"></script><script src="catalog.js?v=e0bd549f"></script><script src="engine.js?v=91304fe9"></script><script src="stone.js?v=18f562b0"></script><script src="scene.js?v=8a99a034"></script><script src="brain.js?v=d62a9b8b"></script><script src="quiz.js?v=18929ddb"></script><script src="options.js?v=34db1d14"></script><script src="lead.js?v=9f8b9412"></script><script src="app.js?v=19d2ad8f"></script>
 </body>
 </html>
