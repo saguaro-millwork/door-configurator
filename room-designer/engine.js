@@ -403,12 +403,13 @@ RB.stepBy = (plan, key, dir) => { const c = plan.spots && plan.spots[key]; if (!
    In a kitchen the base cabinets around it resize to make room. In the other rooms it goes in open wall space. */
 RB.levelOfCab = c => c.low ? 'b' : level(c);
 RB.isAdded = k => /^x\d{1,2}$/.test(k);
-RB.LEVELS = { b: 'Base cabinet', u: 'Wall cabinet', t: 'Tall cabinet' };
+RB.LEVELS = { b: 'Base cabinet', u: 'Wall cabinet', t: 'Tall cabinet', s: 'Floating shelf' };
 const ADDB = { kitchen: ['3DB', 'B', 'BFH', '2DB', '4DB', '5DB', 'BR', 'BO', 'BWPD', 'BWP', 'BSP', 'BTD', 'BUP', 'BKB'], bath: ['VDB', 'VB', 'VBFH', 'V2DB', 'VH', 'VHD'], office: ['D3DB', 'DFD', 'DB', 'DBFH'], media: ['B', 'BFH', '3DB', '2DB', '4DB', 'BO'] };
-RB.addTypes = (g, lv) => lv === 'u' ? ['W', 'WG', 'WO', 'WOS', 'WSP', 'WBL'] : lv === 't' ? ['T', 'TFH', 'T3D', 'T2D', 'T1D', 'T3T', 'TB', 'TBL', 'TG', 'TO'] : ADDB[g];
-RB.addLevel = (g, t) => ['b', 'u', 't'].find(l => RB.addTypes(g, l).includes(t));
+RB.addTypes = (g, lv) => lv === 's' ? g === 'kitchen' ? [] : ['FS'] : lv === 'u' ? ['W', 'WG', 'WO', 'WOS', 'WSP', 'WBL'] : lv === 't' ? ['T', 'TFH', 'T3D', 'T2D', 'T1D', 'T3T', 'TB', 'TBL', 'TG', 'TO'] : ADDB[g];
+RB.addLevel = (g, t) => ['b', 'u', 't', 's'].find(l => RB.addTypes(g, l).includes(t));
 RB.addWidths = t => { const [a, z] = TYPES[t][2]; return range(a, z); };
 const buildAdd = (q, lv, H, g, x, y) => {
+  if (lv === 's') return { ...shelf(q.w), x, y, spot: q.k, added: 1 };
   const d = lv === 'u' ? 12 : { bath: 21, media: 18 }[g] || 24, t = q.t, tall = H.tall || 84, wh = lv === 'u' ? H.wall || 30 : 0, like = lv === 'u' ? { code: 'W30' + Math.min(42, wh), h: wh } : { code: 'T24' + tall, h: H.top }, c = TYPES[t][3](q.w, like); if (!c) return null;
   const mods = [...c.mods, ...(d === 24 || d === 12 || g === 'bath' ? [] : ['MD'])];
   return { ...cab(famOf(t), c.code, q.w, lv === 'u' ? wh : lv === 't' ? H.top : g === 'office' ? 28.5 : 34.5, d, { x, y, mods }), spot: q.k, added: 1 };
@@ -426,9 +427,16 @@ function addUppers(plan, wall, S, H, x0, x1, block, out, endL, endR) {
     out.push(c); block.push([c.x, c.x + c.w, 'add']); plan.spots[q.k] = { wall, x: c.x + c.w / 2, w: c.w, h: c.h, y: 54, lv: 'u' }; }
 }
 // other rooms: the open place on the wall nearest to where it was asked for
+// a shelf the visitor adds: the open wall nearest the spot they picked, at a usual height, or above the shelves already there
+function freeShelf(plan, q, s, H, g) {
+  const a = plan.walls.A, L = plan.room.A, mid = c => ['chimney', 'tv', 'fire', 'mirror', 'basin'].includes(c.kind), w0 = plan.room.wins.A; let best = null, most = 0;
+  const all = a.filter(c => !['seat', 'basin'].includes(c.kind)).map(c => [mid(c) ? c.x - c.w / 2 : c.x, mid(c) ? c.x + c.w / 2 : c.x + (c.w || 0), c.y || 0, (c.y || 0) + (c.h || 36)]).concat(w0 ? [[w0.center - w0.w / 2 - 3, w0.center + w0.w / 2 + 3, w0.y - 4, w0.y + w0.h + 3]] : []);
+  [50, 64, 78, 57, 71, 85, 92, 36, 43].forEach((y, i) => { if (y > plan.room.ceiling - 10) return; let x = 0; for (const [b, e] of [...all.filter(c => c[2] < y + 11 && c[3] > y - 9).sort((p, r) => p[0] - r[0]), [L, L]]) { const free = b - x; most = Math.max(most, free); if (free >= q.w - .01) { const p = clamp(s.x - q.w / 2, x, b - q.w), c = Math.abs(p + q.w / 2 - s.x) + i * 3; if (!best || c < best[0] - .01) best = [c, p, y]; } x = Math.max(x, e); } });
+  if (!best) { plan.unspot.push({ key: q.k, t: 'free', most }); return; } const c = buildAdd(q, 's', H, g, best[1], best[2]); a.push(c); plan.spots[q.k] = { wall: 'A', x: c.x + c.w / 2, w: c.w, h: 6, y: c.y, lv: 's' };
+}
 function addFree(plan, S, g) {
   plan.spots = {}; plan.unspot = []; const a = plan.walls.A, L = plan.room.A, H = { wall: 30, ...plan.H }; if (!a || !(S.adds || []).length) return; const mid = c => ['chimney', 'tv', 'fire', 'mirror', 'basin', 'seat'].includes(c.kind);
-  for (const q of S.adds) { const s = (S.spots || {})[q.k], lv = RB.addLevel(g, q.t); if (!s || !lv) continue; const y0 = lv === 'u' ? H.top - H.wall : 0, y1 = lv === 'u' ? H.top : lv === 't' ? H.top : 36;
+  for (const q of S.adds) { const s = (S.spots || {})[q.k], lv = RB.addLevel(g, q.t); if (!s || !lv) continue; if (lv === 's') { freeShelf(plan, q, s, H, g); continue; } const y0 = lv === 'u' ? H.top - H.wall : 0, y1 = lv === 'u' ? H.top : lv === 't' ? H.top : 36;
     const T = plan.top, busy = a.filter(c => !['seat', 'basin'].includes(c.kind)).map(c => [mid(c) ? c.x - c.w / 2 : c.x, mid(c) ? c.x + c.w / 2 : c.x + (c.w || 0), c.y || 0, (c.y || 0) + (c.h || 36)]).concat(plan.back ? [[plan.back.x, plan.back.x + plan.back.w, 0, plan.back.y1]] : [], plan.room.wins.A ? [plan.room.wins.A].map(q => [q.center - q.w / 2 - 3, q.center + q.w / 2 + 3, q.y - 4, q.y + q.h + 3]) : []).filter(c => c[2] < y1 - .1 && c[3] > y0 + .1).sort((p, r) => p[0] - r[0]);
     let x = 0, best = null, most = 0; for (const [b, e] of [...busy, [L, L]]) { const free = b - x; most = Math.max(most, free); if (free >= q.w - .01) { const l = g === 'bath' && lv === 'b' ? [T.x - q.w, T.x + T.w].filter(p => p >= x - .1 && p + q.w <= b + .1) : [x, b - q.w, clamp(s.x - q.w / 2, x, b - q.w)]; for (let p of l) { if (p - x < 3) p = x; if (b - p - q.w < 3) p = b - q.w; const c = Math.abs(p + q.w / 2 - s.x); if (!best || c < best[0] - .01) best = [c, p]; } } x = Math.max(x, e); }
     const c = best && buildAdd(q, lv, H, g, best[1], y0); if (!c) { plan.unspot.push({ key: q.k, t: 'free', most }); continue; }
@@ -694,6 +702,15 @@ function office(room, S, plan) {
   if (TW || S.above === 'cabinets') crownFor(plan, H, room, S); plan.H = H;
 }
 
+// floating shelves on one side of the TV, one above the other, over a cabinet top at height y
+function sideShelves(out, S, room, bx, s, y) {
+  const o = [72, 60, 48, 36, 24].find(q => q <= s) || 18, n = S.shelves || 3, lo = y + 14 + (n < 3 ? 6 : 0), top = Math.min(room.ceiling - 14, y > 30 ? 82 : 78), gap = n > 1 ? Math.min(y > 30 ? 14 : 17, (top - lo) / (n - 1)) : 0;
+  for (let q = 0; q < n; q++) out.push({ ...shelf(o), x: bx + (s - o) / 2, y: lo + q * gap, slot: [bx, bx + s] });
+}
+// one floating shelf over the TV, on the wall or on the front of a fireplace wall
+function topShelf(out, room, x, most, z) {
+  const t = out.find(c => c.kind === 'tv'), w = [72, 60, 48, 36, 24].find(q => q <= most), y = t.y + t.h + (z ? 5 : 9); if (w && y < room.ceiling - (z ? 9 : 13)) out.push({ ...shelf(w), x: x - w / 2, y, ...(z && { z }) });
+}
 function media(room, S, plan) {
   const L = room.A, H = heights(room.ceiling, S), out = plan.walls.A = [];
   let tv = S.tv; while (tv > 43 && tv * .872 + 10 > L) tv = { 85: 75, 75: 65, 65: 55, 55: 43 }[tv];
@@ -703,18 +720,21 @@ function media(room, S, plan) {
   if (layout === 'towers') {
     let c = Math.max(Math.ceil((tvw + 8) / 6) * 6, 60), side = f3((L - c) / 2); if (side < 18) { side = 18; c = f3(L - 36); } if (side > 66) side = 66; let sl = S.sideL || side, sr = S.sideR || side; const minC = Math.ceil((tvw + 6) / 3) * 3; if (L - sl - sr < minC) { sl = Math.min(sl, Math.max(18, f3(L - minC - Math.min(sr, side)))); sr = Math.min(sr, Math.max(18, f3(L - minC - sl))); }
     const kind = { open: 'open', mixed: 'glass', closed: 'closed' }[S.storage] || 'open';
-    const tw = towers(sl, H, kind, S, seat), tr = towers(sr, H, kind, S, seat).reverse(), sum = a => a.reduce((s, t) => s + t.w, 0), TW = sum(tw), TR = sum(tr); c = f3(L - TW - TR); if (c > 126) c = 126; plan.sides = [TW, TR];
+    const shelfy = ['shelves', 'none'].includes(S.storage), bench = shelfy && S.shelfBase === 'bench', bases = q => fill(Math.min(q, 72), range(15, 36), 30, 24).map(w => cab('B', 'B' + w, w, 34.5, seat, { mods: ['MD'] }));
+    const tw = shelfy ? bases(sl) : towers(sl, H, kind, S, seat), tr = (shelfy ? bases(sr) : towers(sr, H, kind, S, seat)).reverse(), sum = a => a.reduce((s, t) => s + t.w, 0), TW = sum(tw), TR = sum(tr); c = f3(L - TW - TR); if (c > 126) c = 126; plan.sides = [TW, TR];
     let x = (L - c - TW - TR) / 2; const lead = x;
-    tw.forEach(t => { out.push({ ...t, x, fin }); x += t.w; }); const cx = x;
+    const over = (bx, s, y) => { if (y > 30) out.push({ ...cab('DTP', 'DTP', s, 1.5, seat + 1, { x: bx, y: 34.5, fin: 'accent' }), top: 1 }); if (S.storage === 'shelves') sideShelves(out, S, room, bx, s, y); };
+    if (!bench) tw.forEach(t => { out.push({ ...t, x, fin: shelfy ? low : fin }); x += t.w; }); else x += TW; const cx = x; if (shelfy) over(lead, TW, bench ? sit : 36);
+    if (bench) { const all = TW + c + TR, m = Math.ceil(all / 36), w = all / m, k = code('1DB', w); for (let i = 0; i < m; i++) out.push(cab('1DB', k.code, w, 12 + kick, seat, { x: lead + i * w, mods: [...k.mods, 'MD'], fin: low })); out.push({ ...cab('DTP', 'DTP', all, 1.5, seat + 1, { x: lead, y: 12 + kick, fin: 'accent' }), top: 1 }); }
     const cw = c - 2 * TEND, nn = Math.ceil(cw / 36), lw = cw / nn, lc = code('1DB', lw); x += TEND;
-    for (let i = 0; i < nn; i++) { out.push(cab('1DB', lc.code, lw, 12 + kick, seat, { x, mods: [...lc.mods, 'MD'], fin: low })); x += lw; }
-    out.push({ ...cab('DTP', 'DTP', cw, 1.5, seat + 1, { x: cx + TEND, y: 12 + kick, fin: 'accent' }), top: 1 });
-    plan.back = { x: cx + TEND, w: cw, y: sit, y1: S.bridge && [24, 18, 15].find(q => H.top - sit - q >= tvh + 14) ? H.top - [24, 18, 15].find(q => H.top - sit - q >= tvh + 14) : room.ceiling }; x = cx + c; tr.forEach(t => { out.push({ ...t, x, fin }); x += t.w; });
-    if (lead >= .4 && lead < 6) for (const fx of [0, L - lead]) out.push({ ...cab('F396', lead <= 3 ? 'F396' : 'F696', lead, H.top, seat, { x: fx, fin }), filler: 1 });
+    if (!bench) for (let i = 0; i < nn; i++) { out.push(cab('1DB', lc.code, lw, 12 + kick, seat, { x, mods: [...lc.mods, 'MD'], fin: low })); x += lw; }
+    if (!bench) out.push({ ...cab('DTP', 'DTP', cw, 1.5, seat + 1, { x: cx + TEND, y: 12 + kick, fin: 'accent' }), top: 1 });
+    plan.back = { x: cx + TEND, w: cw, y: sit, y1: S.bridge && [24, 18, 15].find(q => H.top - sit - q >= tvh + 14) ? H.top - [24, 18, 15].find(q => H.top - sit - q >= tvh + 14) : room.ceiling }; x = cx + c; if (shelfy) over(x, TR, bench ? sit : 36); if (!bench) tr.forEach(t => { out.push({ ...t, x, fin: shelfy ? low : fin }); x += t.w; });
+    if (!shelfy && lead >= .4 && lead < 6) for (const fx of [0, L - lead]) out.push({ ...cab('F396', lead <= 3 ? 'F396' : 'F696', lead, H.top, seat, { x: fx, fin }), filler: 1 });
     const free = H.top - sit, bh = [24, 18, 15].find(q => free - q >= tvh + 14);
     if (S.bridge && bh) { const q = code2('WL', lw, bh, ''); for (let i = 0; i < nn; i++) { const b = cab('WL', q.code, lw, bh, seat, { x: cx + TEND + i * lw, y: H.top - bh, mods: [...q.mods, 'MD'], fin }), t = { doors: 'WLD', glass: 'WLG', open: 'WLO' }[S.over]; out.push(t && swapIn(b, t, lw) || b); } plan.tvTop = H.top - bh; }
-    const hi = plan.tvTop || Math.min(H.top, 78); out.push({ kind: 'tv', x: cx + c / 2, y: sit + Math.max(8, (hi - sit - tvh) / 2), w: tvw, h: tvh, size: tv });
-    crownFor(plan, H, room, S);
+    const hi = plan.tvTop || Math.min(H.top, 78); out.push({ kind: 'tv', x: cx + c / 2, y: sit + Math.max(8, (hi - sit - tvh) / 2), w: tvw, h: tvh, size: tv }); if (S.shelfTop && !plan.tvTop) topShelf(out, room, cx + c / 2, cw - 4, 0);
+    if (!shelfy || plan.tvTop) crownFor(plan, H, room, S);
   } else if (layout === 'fireplace') {
     const fw = S.fire && S.fire + 12 > L - 36 ? [84, 72, 60, 50, 42].find(q => q + 12 <= L - 36) : S.fire, most = L - 36;
     let c = Math.max(66, fw + 12, Math.min(f3(L - 48), Math.ceil((tvw + 10) / 6) * 6)); if (S.build) c = Math.max(S.build, fw + 8, 48); c = Math.min(c, f3(most));
@@ -722,22 +742,24 @@ function media(room, S, plan) {
     const x0 = mid ? mid - c / 2 - each : (L - c - ends[0] - ends[1]) / 2, m = x0 + ends[0] + c / 2; plan.sides = ends; plan.build = c;
     [[x0, ends[0]], [x0 + ends[0] + c, ends[1]]].forEach(([sx, sw], k) => { const ws = fill(sw, range(15, 36), 30, 24), s = ws.reduce((a, b) => a + b, 0); if (k) ws.reverse(); const bx = k ? sx : sx + sw - s; let x = bx; ws.forEach(w => { out.push(cab('B', 'B' + w, w, 34.5, seat, { x, mods: ['MD'], fin: low })); x += w; });
       out.push({ ...cab('DTP', 'DTP', s, 1.5, seat + 1, { x: bx, y: 34.5, fin: 'accent' }), top: 1 });
-      if (S.storage !== 'closed') { const o = [72, 60, 48, 36, 24].find(q => q <= s) || 18; const n = S.shelves || 3, top = Math.min(room.ceiling - 14, 82), gap = n > 1 ? Math.min(14, (top - 50) / (n - 1)) : 0; for (let q = 0; q < n; q++) out.push({ ...shelf(o), x: bx + (s - o) / 2, y: 50 + (n < 3 ? 6 : 0) + q * gap, slot: [bx, bx + s] }); }
+      if (S.storage !== 'closed') { if (S.storage !== 'none') sideShelves(out, S, room, bx, s, 36); }
       else { const uw = fill(s, range(15, 36), 30, 24); let u = bx; uw.forEach(w => { out.push(cab('W', 'W' + w + H.wall, w, H.wall, 12, { x: u, y: H.top - H.wall, fin })); u += w; }); crownFor(plan, H, room, S); } });
     const Z = S.storage === 'closed' && RB.CROWNS[S.crown] ? Math.max(14, Math.ceil(12.8 + RB.CROWNS[S.crown][2] + .5)) : 14;   // deep enough for the crown beside it to end against its side
     out.push({ kind: 'chimney', x: m, w: c, d: Z, h: room.ceiling });
     if (fw) out.push({ kind: 'fire', x: m, w: Math.min(fw, c - 6), y: 10, h: 20, z: Z });
     const mw = Math.min(S.mantelW || c, c + 12, 2 * Math.min(m, L - m)); plan.mantelMost = Math.min(c + 12, Math.floor(2 * Math.min(m, L - m))); if (S.mantel) out.push({ ...cab('MAN', 'MAN', mw, S.mantelH, S.mantelD, { x: m - mw / 2, y: 36, fin: 'accent' }), z: Z, ...(S.mantelFin && { own: S.mantelFin }) });
-    const tw = Math.min(tvw, c - 6); out.push({ kind: 'tv', x: m, y: Math.min(S.mantel ? 41 + S.mantelH : fw ? 42 : 40, room.ceiling - tw * .562 - 3), w: tw, h: tw * .562, z: Z, size: tv }); plan.fire = fw;
+    const tw = Math.min(tvw, c - 6); out.push({ kind: 'tv', x: m, y: Math.min(S.mantel ? 41 + S.mantelH : fw ? 42 : 40, room.ceiling - tw * .562 - 3), w: tw, h: tw * .562, z: Z, size: tv }); plan.fire = fw; if (S.shelfTop) topShelf(out, room, m, c - 6, Z);
   } else {
-    const tallW = S.storage !== 'none' && L >= tvw + 40 ? 24 : 0, T = tallW ? towers(24, H, { open: 'open', mixed: 'glass', closed: 'closed' }[S.storage] || 'open', S, 16)[0] : null;
+    const tallW = !['none', 'shelves'].includes(S.storage) && L >= tvw + 40 && fill(Math.min(f3(L - 30), 144), [30, 36], 36).reduce((a, b) => a + b, 0) >= tvw ? 24 : 0, T = tallW ? towers(24, H, { open: 'open', mixed: 'glass', closed: 'closed' }[S.storage] || 'open', S, 16)[0] : null;
     let run = L - tallW - 6, c = Math.min(f3(run), 144); const ws = fill(c, [30, 36], 36), s = ws.reduce((a, b) => a + b, 0);
     const tot = s + tallW + (tallW ? 0 : 0); let x = (L - tot) / 2; if (tallW && S.flip) { out.push({ ...T, x, fin }); x += 24; } const cx = x;
     ws.forEach(w => { out.push({ ...cab('WL', 'WL' + w + '15', w, 15, 16, { x, y: 9, mods: ['MD'], fin: low }), low: 1, name: 'Lift-up cabinet, hung low as a floating console' }); x += w; });
     if (tallW && !S.flip) out.push({ ...T, x, fin });
     out.push({ ...cab('DTP', 'DTP', s, 1.5, 17, { x: cx, y: 24, fin: 'accent' }), top: 1 });
-    const tx = clamp(cx + Math.min(s / 2, s - tvw / 2 - 4), Math.min(L / 2, tvw / 2 + 1), Math.max(L / 2, L - tvw / 2 - 1)); out.push({ kind: 'tv', x: tx, y: 33, w: tvw, h: tvh, size: tv });
-    const w = [72, 60, 48, 36].find(q => q <= s - 6), y = 33 + tvh + 9; if (w && y < room.ceiling - 14) out.push(cab('FS', 'FS' + w, w, 2, 10, { x: tx - w / 2, y, fin: 'accent' }));
+    const each = (s - tvw) / 2 - 5, one = s - tvw - 9, sideS = S.storage === 'shelves' ? each >= 24 ? 2 : one >= 24 ? 1 : 0 : 0; plan.sideS = sideS;
+    if (sideS === 2) { sideShelves(out, S, room, cx, each, 25.5); sideShelves(out, S, room, cx + s - each, each, 25.5); } else if (sideS) sideShelves(out, S, room, S.flip ? cx : cx + s - one, one, 25.5);
+    const tx = sideS === 1 ? S.flip ? cx + s - tvw / 2 - 2 : cx + tvw / 2 + 2 : clamp(cx + Math.min(s / 2, s - tvw / 2 - 4), Math.min(L / 2, tvw / 2 + 1), Math.max(L / 2, L - tvw / 2 - 1)); out.push({ kind: 'tv', x: tx, y: 33, w: tvw, h: tvh, size: tv });
+    if (S.shelfTop) topShelf(out, room, tx, sideS ? tvw - 2 : s - 6, 0);
   }
   plan.H = H; plan.layout = layout;
 }
@@ -838,7 +860,7 @@ RB.cleanSpec = (s, group) => {
   if (['office', 'media'].includes(group)) Object.assign(o, { upH: pick(+s.upH, [0, ...RB.WALLH], 0), upTop: pick(+s.upTop, [0, ...RB.TOPH], 0), upOne: b(s.upOne, false), upGlass: b(s.upGlass, true) });
   if (group === 'bath') Object.assign(o, { vanity: pick(s.vanity, ['standard', 'separate', 'floating', 'furniture'], 'standard'), sinks: pick(+s.sinks, [1, 2], 1), linen: b(s.linen, false), tower: b(s.tower, false), basin: pick(s.basin, ['oval', 'rect'], 'oval'), mirror: pick(s.mirror, ['rect', 'round'], s.vanity === 'floating' ? 'round' : 'rect') });
   if (group === 'office') Object.assign(o, { desk: pick(s.desk, ['single', 'double'], 'single'), storage: pick(s.storage, ['bookcases', 'closed', 'mixed', 'none'], 'bookcases'), above: pick(s.above, ['shelves', 'cabinets'], 'shelves'), files: b(s.files, true), glass: b(s.glass, false) });
-  if (group === 'media') Object.assign(o, { layout: pick(s.layout, ['towers', 'floating', 'fireplace'], 'towers'), storage: pick(s.storage, ['open', 'mixed', 'closed', 'none'], 'open'), tv: pick(+s.tv, [55, 65, 75, 85], 65), bridge: b(s.bridge, false), over: pick(s.over, ['lift', 'doors', 'glass', 'open'], 'lift'), mantel: b(s.mantel, true), mantelW: +s.mantelW ? clamp(Math.round(+s.mantelW * 4) / 4 || 0, 24, 180) : 0, mantelH: clamp(Math.round((+s.mantelH || 6) * 4) / 4, 2, 14), mantelD: clamp(Math.round((+s.mantelD || 8) * 4) / 4, 4, 16), mantelFin: s.mantelFin ? RB.cleanFinish(s.mantelFin) : null, fire: s.fire === 0 ? 0 : pick(+s.fire, [42, 50, 60, 72, 84], 60), build: s.build ? clamp(f3(+s.build) || 0, 48, 144) : 0, shelves: pick(+s.shelves, [1, 2, 3, 4, 5], 0), sideL: s.sideL ? clamp(f3(+s.sideL) || 0, 18, 72) : 0, sideR: s.sideR ? clamp(f3(+s.sideR) || 0, 18, 72) : 0 });
+  if (group === 'media') Object.assign(o, { layout: pick(s.layout, ['towers', 'floating', 'fireplace'], 'towers'), storage: pick(s.storage, ['open', 'mixed', 'closed', 'shelves', 'none'], 'open'), shelfBase: pick(s.shelfBase, ['counter', 'bench'], 'counter'), shelfTop: b(s.shelfTop, s.layout === 'floating'), tv: pick(+s.tv, [55, 65, 75, 85], 65), bridge: b(s.bridge, false), over: pick(s.over, ['lift', 'doors', 'glass', 'open'], 'lift'), mantel: b(s.mantel, true), mantelW: +s.mantelW ? clamp(Math.round(+s.mantelW * 4) / 4 || 0, 24, 180) : 0, mantelH: clamp(Math.round((+s.mantelH || 6) * 4) / 4, 2, 14), mantelD: clamp(Math.round((+s.mantelD || 8) * 4) / 4, 4, 16), mantelFin: s.mantelFin ? RB.cleanFinish(s.mantelFin) : null, fire: s.fire === 0 ? 0 : pick(+s.fire, [42, 50, 60, 72, 84], 60), build: s.build ? clamp(f3(+s.build) || 0, 48, 144) : 0, shelves: pick(+s.shelves, [1, 2, 3, 4, 5], 0), sideL: s.sideL ? clamp(f3(+s.sideL) || 0, 18, 72) : 0, sideR: s.sideR ? clamp(f3(+s.sideR) || 0, 18, 72) : 0 });
   if (group === 'media') { const k = s.surround && RB.SURROUND[s.surround.kind] ? s.surround.kind : o.layout === 'fireplace' ? 'plaster' : 'paint', c = RB.SURROUND[k][1]; o.surround = { kind: k, color: k === 'paint' ? '' : hex(s.surround && s.surround.color, c[0][1]) }; if (k === 'plaster') o.surround.style = RB.PLASTER[s.surround && s.surround.style] ? s.surround.style : 'marmorino'; if (k === 'shiplap') Object.assign(o.surround, { board: pick(+(s.surround && s.surround.board), RB.LAPS, 6), dir: pick(s.surround && s.surround.dir, ['h', 'v'], 'h') }); }
   return o;
 };
@@ -955,7 +977,7 @@ function edit(plan) {
     if (e.type && RB.typesFor(c).includes(e.type)) { const n = swapIn(c, e.type, c.w); if (n) { if (sc) n.sinkCab = 1; put(a.map(q => q === c ? n : q)); } }
     size();
     if (e.move) { for (let i = 0; i < Math.abs(e.move); i++) { const n = near(a, c, Math.sign(e.move)); if (!n || n.filler || n.sinkCab || c.sinkCab || !isCab(n)) break; if (e.move > 0) { n.x = c.x; c.x += n.w; } else { c.x = n.x; n.x = c.x + c.w; } } }
-    if (e.dy && c.fam === 'FS') c.y = clamp(c.y + e.dy, 40, plan.room.ceiling - 10);
+    if (e.dy && c.fam === 'FS') c.y = clamp(c.y + e.dy, Math.min(c.y, 30), plan.room.ceiling - 10);
     if (e.door) c.door = e.door; if (e.fin) { if (typeof e.fin === 'object') { c.own = e.fin; } else c.fin = e.fin; } if (e.hinge) c.hinge = e.hinge; if (e.el) c.el = e.el; if (e.er) c.er = e.er; if (e.note) c.note = e.note; if (e.light) c.light = e.light; if (e.under) c.under = e.under; if (e.xs) c.xs = e.xs; if (e.n !== undefined) c.shelfN = e.n;
   }
   for (const [, a] of lists(plan)) { for (const s of a) if (s.kind === 'sink') { const c = a.find(q => q.sinkCab); if (c) { s.x = c.x; s.w = c.w; } } a.forEach(c => { if (c.shelfN !== undefined) c.fronts.forEach(f => { if (f.t === 'open') f.n = c.shelfN; }); c.name = c.kind === 'cab' && !c.low && !c.hood && !c.corner ? c.fam === 'WL' && !/^WL/.test(c.code) ? NAMES.W : NAMES[c.fam] || c.name : c.name; }); pair(a, plan); }

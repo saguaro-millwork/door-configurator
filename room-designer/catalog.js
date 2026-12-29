@@ -182,10 +182,10 @@ RB.DOORS = [
 ];
 // Door levels from the Saguaro Collection Catalog, by door model (1-110): each door's starting level (M Mesa, R Ridge, S Summit).
 // Doors in RB.MELAMINE also come in melamine at Desert. The Saguaro Collection is the doors shown as numbers 1-8.
-RB.LEVELS = 'MRMMMMRRRRRRRRRRRRRRMMMMMMMMMMMMMSSSSSSSMMMMMMMMMMMMMMMMMMMMMMMMMMSSMMMMMMMSRSMMMRRMRRSRRSRSSSMMMMMMMMMMRRMRMS';
+RB.DOORLEVELS = 'MRMMMMRRRRRRRRRRRRRRMMMMMMMMMMMMMSSSSSSSMMMMMMMMMMMMMMMMMMMMMMMMMMSSMMMMMMMSRSMMMRRMRRSRRSRSSSMMMMMMMMMMRRMRMS';
 RB.MELAMINE = [1, 3];
 RB.LEVEL_ORDER = ['Desert', 'Mesa', 'Ridge', 'Summit'];
-RB.levelOf = n => ({ M: 'Mesa', R: 'Ridge', S: 'Summit' })[RB.LEVELS[n - 1]] || 'Mesa';
+RB.levelOf = n => ({ M: 'Mesa', R: 'Ridge', S: 'Summit' })[RB.DOORLEVELS[n - 1]] || 'Mesa';
 RB.levelMin = n => RB.MELAMINE.includes(n) ? 'Desert' : RB.levelOf(n);
 RB.levelText = n => (RB.DOORS[n - 1] || [])[4] <= 8 ? `Saguaro Collection, from ${RB.levelOf(n)} level${RB.MELAMINE.includes(n) ? ', or Desert in melamine' : ''}` : `${RB.levelOf(n)} level and up`;
 // name, code, color on Alder, Maple, Oak

@@ -30,7 +30,7 @@ const OWN = {
     { id: 'layout', q: 'Which layout?', o: [ANY, ['towers', 'Tall cabinets each side'], ['fireplace', 'Fireplace under the TV'], ['floating', 'Floating console']] },
     { id: 'surround', q: 'What should go around the fireplace and TV?', o: [ANY, ['stack', 'Stacked stone'], ['stone', 'Natural stone'], ['shiplap', 'Wood shiplap'], ['plaster', 'Plaster'], ['tile', 'Large tile']] },
     { id: 'tv', q: 'How big is the TV?', o: [ANY, ['55', '55 inch'], ['65', '65 inch'], ['75', '75 inch'], ['85', '85 inch']] },
-    { id: 'storage', q: 'How should storage look?', o: [ANY, ['open', 'Open shelves'], ['mixed', 'Glass doors'], ['closed', 'Hide everything']] },
+    { id: 'storage', q: 'How should storage look?', o: [ANY, ['shelves', 'Floating shelves'], ['open', 'Open bookcases'], ['mixed', 'Glass doors'], ['closed', 'Hide everything']] },
     { id: 'must', q: 'What must it have?', multi: 1, o: [['bridge', 'Cabinets above the TV']] }]
 };
 RB.questions = g => [...OWN[g], ...COMMON];
@@ -70,7 +70,7 @@ RB.quizDesigns = (g, a) => {
     if (g === 'kitchen') { const lights = Array.isArray(a.light) ? a.light : []; for (const [k] of RB.questions(g).find(q => q.id === 'light').o) s[k] = lights.includes(k); s.range = +s.range; Object.assign(s, APPS[s.apps]); delete s.apps; if (s.micro === 'otr') { if (one('range') && s.range > 30) s.micro = 'drawer'; else s.range = 30; } if (s.cook === 'cooktop' && s.range === 48) s.cook = 'rangetop'; if (s.ovenTower && !s.ovens) s.ovens = s.micro ? 'single' : 'combo'; if (s.islandSink) s.island = true; else delete s.islandSink; s.hood = { modern: 'box', trad: 'curved', farm: 'tapered', shaker: 'tapered' }[style] || ['tapered', 'box', 'curved'][i]; s.accentOn = i === 1 ? 'none' : s.island ? 'island' : i === 2 ? 'lower' : 'none'; if (i === 1 && s.base === 'drawers') s.splash = { kind: 'slab', color: counter.color }; }
     if (g === 'bath') { if (s.tower) { if (!one('sinks')) s.sinks = 2; if (!one('vanity')) s.vanity = 'standard'; } s.accentOn = i === 2 && s.linen ? 'tall' : 'none'; s.splash.kind = i === 0 ? 'slab' : 'tile'; }
     // with nothing picked, the first media wall is the one the page opens with
-    if (g === 'media' && i === 0 && ['', 'towers'].includes(one('layout')) && !one('surround')) { const d = RB.PRESETS.media[0]; s.bridge = true; s.over = d.over; s.crown = d.crown; s.sideL = d.sideL; s.sideR = d.sideR; if (!one('tv')) s.tv = d.tv; if (!one('color')) Object.assign(s, { finish: d.finish, accent: d.accent }); if (!one('style')) s.door = d.door; if (!one('metal')) s.handles = d.handles; }
+    if (g === 'media' && i === 0 && ['', 'towers'].includes(one('layout')) && !one('surround')) { const d = RB.PRESETS.media[0]; s.bridge = one('storage') !== 'shelves'; s.over = d.over; s.crown = d.crown; s.sideL = d.sideL; s.sideR = d.sideR; if (!one('tv')) s.tv = d.tv; if (!one('color')) Object.assign(s, { finish: d.finish, accent: d.accent }); if (!one('style')) s.door = d.door; if (!one('metal')) s.handles = d.handles; }
     if (g === 'media') { s.surround = { kind: s.surround }; if (one('surround') && !one('layout')) s.layout = 'fireplace'; if (s.bridge && !one('layout')) s.layout = 'towers'; s.splash = { kind: 'slab', color: tile }; }
     if (g === 'office' || g === 'media') s.accentOn = 'none';
     s.name = `${s.finish.kind === 'natural' ? 'Natural ' + s.finish.wood.toLowerCase() : s.finish.name} ${RB.DOORS[s.door - 1][1].toLowerCase()}`;
@@ -135,6 +135,8 @@ RB.notes = plan => {
     if (plan.layout !== s.layout) n.push('This wall is too short for that layout, so a floating console is shown.');
     if (plan.layout === 'fireplace' && s.fire && plan.fire < s.fire) n.push(plan.fire ? `A ${s.fire} inch fireplace needs a wider buildout, so ${plan.fire} inches is shown.` : 'This buildout is too narrow for a fireplace.');
     if (plan.layout === 'fireplace' && s.build && Math.abs(plan.build - s.build) > 3) n.push(`The buildout is shown ${Math.round(plan.build)} inches wide so the sides still fit.`);
+    if (plan.layout === 'floating' && s.storage === 'shelves' && !plan.sideS) n.push('There is no room for shelves beside this TV. A smaller TV or a wider wall makes room.');
+    if (s.shelfTop && !(plan.walls.A || []).some(c => c.fam === 'FS' && !c.added && c.y > (((plan.walls.A || []).find(q => q.kind === 'tv') || {}).y || 0) + 24 && Math.abs(c.x + c.w / 2 - (((plan.walls.A || []).find(q => q.kind === 'tv') || {}).x || 0)) < 2)) n.push('There is no room for a shelf above the TV here.');
     if (plan.sides) ['sideL', 'sideR'].forEach((k, i) => { if (s[k] && Math.abs(plan.sides[i] - s[k]) > 3) n.push(`The ${i ? 'right' : 'left'} side is shown ${Math.round(plan.sides[i])} inches wide, because ${s[k]} does not fit this wall.`); });
     const tv = Object.values(plan.walls).flat().find(c => c.kind === 'tv'); if (tv && tv.size !== s.tv) n.push(`A ${s.tv} inch TV does not fit this wall, so a ${tv.size} inch TV is shown.`);
     if (s.bridge && plan.layout !== 'towers') n.push('Cabinets above the TV need tall cabinets each side, so they were left out.');
