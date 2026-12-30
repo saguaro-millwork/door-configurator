@@ -83,11 +83,13 @@ const CSS = `
 #guide .gsw[aria-checked=false] i{background:var(--mute)}#guide .gsw[aria-checked=false] i::after{left:3px;background:var(--card)}
 #guide.off{position:static;padding:0;margin:0}#guide.off .gcard{display:flex;padding:4px 12px;min-height:44px}#guide.off :is(.gchar,.gtext,.gbtn,.gtop b,.gtop>span){display:none}#guide.off .gsay,#guide.off .gtop{flex:1}#guide.off .gsw{margin:0;width:100%;min-height:44px;justify-content:space-between}
 .editing #guide:not(.off){position:static}.editing #guide:not(.off) .gcard{grid-template-columns:66px minmax(0,1fr);padding:8px 12px 8px 8px}.editing #guide .gchar{width:66px}.editing #guide .gtext{min-height:0}
-#guide.dock.dock.dock{position:fixed;top:var(--gt,8px);left:auto;right:16px;bottom:auto;width:min(330px,calc(100vw - 32px));z-index:20;margin:0;padding:0;background:none;pointer-events:none}
-#guide.dock.dock.dock .gcard{grid-template-columns:minmax(0,1fr);gap:12px;padding:0;border:0;background:none;box-shadow:none}
-#guide.dock.dock.dock .gsay{background:var(--card);border:1px solid var(--line);border-radius:12px 4px 12px 12px;padding:8px 10px;box-shadow:0 4px 18px #0004;pointer-events:auto}#guide.dock.dock.dock .gtext{min-height:0}
-#guide.dock.dock.dock .gchar{width:58px;height:58px;justify-self:end;border-radius:50%;background:var(--card);border:1px solid var(--line);box-shadow:0 2px 10px #0004;pointer-events:auto;overflow:hidden;padding:3px 5px 0}#guide.dock.shut .gsay{display:none}
-@media(min-width:600px){#guide.dock.dock.dock{width:400px}#guide.dock.dock.dock .gcard{grid-template-columns:minmax(0,1fr) 58px}#guide.dock.dock.dock .gchar{order:2;grid-column:2}#guide.dock.dock.dock .gsay{border-radius:12px 4px 12px 12px;grid-column:1;grid-row:1}}
+#guide.dock.dock.dock{position:absolute;top:auto;left:auto;right:8px;bottom:8px;width:min(410px,calc(100% - 16px));height:auto;z-index:4;margin:0;padding:0;background:none;pointer-events:none}
+#guide.dock.dock.dock .gcard{grid-template-columns:minmax(0,1fr) 62px;gap:8px;align-items:end;padding:0;border:0;background:none;box-shadow:none}
+#guide.dock.dock.dock .gsay{grid-column:1;grid-row:1;align-self:end;background:var(--card);border:1px solid var(--line);border-radius:12px 12px 4px 12px;padding:8px 10px;box-shadow:0 4px 18px #0004;pointer-events:auto;max-height:calc(var(--gs,300px) - 18px);overflow:auto;overscroll-behavior:contain}#guide.dock.dock.dock .gtext{min-height:0}
+#guide.dock.dock.dock .gchar{grid-column:2;grid-row:1;width:62px;height:62px;justify-self:end;border-radius:50%;background:var(--card);border:1px solid var(--line);box-shadow:0 2px 10px #0004;pointer-events:auto;overflow:hidden;padding:3px 5px 0}#guide.dock.shut .gsay{display:none}
+#guide .gx{display:none}#guide.dock .gx{display:block;flex:none;width:32px;height:32px;margin:-4px -6px -4px 0;border:0;background:none;font-size:20px;line-height:1;color:var(--ink)}
+@media(max-width:860px){#guide.dock.dock.dock{right:6px;bottom:6px;width:calc(100% - 12px);max-width:410px}#guide.dock.dock.dock .gsay{padding:6px 9px}#guide.dock.dock.dock .gtext{font-size:13.5px}#guide.dock.dock.dock .gbtn button{min-height:36px;font-size:13.5px;padding:0 10px}}
+.nopic #stage#stage#stage{overflow:visible}.nopic #stage#stage>#guide{visibility:visible}.nopic #guide.dock.dock.dock{bottom:auto;top:3px;right:4px}.nopic #guide.dock.dock.dock .gcard{align-items:start;grid-template-columns:minmax(0,1fr) 40px}.nopic #guide.dock.dock.dock .gchar{width:40px;height:40px;padding:2px 3px 0}.nopic #guide.dock.dock.dock .gsay{margin-top:48px}.nopic.g-docked #mini#mini{right:52px}
 .g-docked #hint{left:10px;right:80px;transform:none;max-width:none}
 @media(max-width:860px){.nopic #guide#guide:not(.dock){top:62px}#guide{top:calc(var(--ph) + 12px);margin:0;padding:0;background:none}#guide .gcard{grid-template-columns:70px minmax(0,1fr);gap:4px 10px;padding:8px 10px 8px 6px;box-shadow:0 0 0 5px var(--bg)}#guide .gchar{width:70px}#guide .gtext{font-size:14px;line-height:1.32;min-height:2.64em}#guide .gsay{gap:4px}#guide .gtop>span{font-size:13px}#guide .gbtn button{min-height:40px;padding:0 11px}}
 .g-here{outline:3px solid var(--acc);outline-offset:7px;border-radius:6px}.box .g-here{outline-offset:6px}
@@ -181,21 +183,23 @@ document.head.append(el('style', { textContent: CSS }));
 let me = pickOne(Object.keys(WHO).filter(k => k !== kept.last)), on = !kept.off, at = 'hello', phase = 'ask', tip = 0, timer = 0, mood = 0, pressed = 0, made = false, pend = 0;
 const face = el('button', { type: 'button', className: 'gchar gd' }), name = el('b'), count = el('span'), text = el('div', { className: 'gtext' }), btns = el('div', { className: 'gbtn' }), swT = el('span'), sw = el('button', { type: 'button', className: 'gsw' }, swT, el('i'));
 sw.setAttribute('role', 'switch'); text.setAttribute('role', 'status');
-const root = el('section', { id: 'guide' }, el('div', { className: 'gcard' }, face, el('div', { className: 'gsay' }, el('div', { className: 'gtop' }, name, count, sw), text, btns)));
+const gx = el('button', { type: 'button', className: 'gx', textContent: '\u00d7', onclick: () => { bubble(0); face.focus({ preventScroll: true }); } }); gx.setAttribute('aria-label', 'Fold this message away'); gx.title = 'Fold this message away';
+const root = el('section', { id: 'guide' }, el('div', { className: 'gcard' }, face, el('div', { className: 'gsay' }, el('div', { className: 'gtop' }, name, count, sw, gx), text, btns)));
 root.setAttribute('aria-label', 'Your guide'); $('tabs').after(root);
 const MOODS = ['happy', 'wave', 'talk', 'think', 'rope', 'pencil', 'hat', 'dance', 'spin', 'nap', 'tape', 'come'];
 function act(m, ms, then) { clearTimeout(mood); face.classList.remove(...MOODS); if (m) face.classList.add(...m.split(' ')); if (ms) mood = setTimeout(() => then ? then() : act(rest()), ms); }
 const rest = () => phase === 'work' ? 'think' : phase === 'ask' && at === 'sizes' ? 'tape' : '';
 function say(t, m) { text.textContent = t; if (root.classList.contains('dock')) bubble(1); act(m || (rest() + ' talk').trim(), Math.min(4200, 700 + t.length * 38)); }
-// on a phone, once the designs show, the guide sits in the lower corner of the picture. It can't use the bottom of the screen: inside the website's frame that spot can be
-// under the browser's own bar. Its message opens below the picture for a while, then folds away; a tap on the guide brings it back, a tap elsewhere folds it
+// once the designs show, the guide sits in the lower right corner of the picture, with its message beside it, inside the picture (Chris, 2026-12-30). The bottom of the screen
+// can't be used: inside the website's frame that spot can be under a phone browser's own bar. The message folds away after a while; a press on the guide brings it back
 let fold = 0; const small = () => innerWidth < 861;
 function bubble(v, ms = 9000) { clearTimeout(fold); root.classList.toggle('shut', !v); face.setAttribute('aria-expanded', !!v); if (v) fold = setTimeout(() => bubble(0), Math.max(ms, text.textContent.length * 90)); }
-function dock() { const d = on && small() && ['work', 'done', 'edit'].includes(phase); if (d === root.classList.contains('dock')) return; root.classList.toggle('dock', d); document.body.classList.toggle('g-docked', d); place(); if (d) bubble(1); else { clearTimeout(fold); root.classList.remove('shut'); face.removeAttribute('aria-expanded'); } }
-const place = () => { if (root.classList.contains('dock')) root.style.setProperty('--gt', Math.max(8, Math.round(innerWidth >= 600 ? $('stage').getBoundingClientRect().top + 60 : $('stage').getBoundingClientRect().bottom - (document.body.classList.contains('nopic') ? -8 : 64))) + 'px'); };
-new ResizeObserver(place).observe($('stage')); addEventListener('scroll', place, { passive: true });
+function dock() { const d = on && ['work', 'done', 'edit'].includes(phase); if (d === root.classList.contains('dock')) return; root.classList.toggle('dock', d); document.body.classList.toggle('g-docked', d); if (d) $('stage').append(root); else $('tabs').after(root); if (d) bubble(1); else { clearTimeout(fold); root.classList.remove('shut'); face.removeAttribute('aria-expanded'); } }
+new ResizeObserver(() => root.style.setProperty('--gs', $('stage').clientHeight + 'px')).observe($('stage')); for (const t of ['pointerdown', 'dblclick', 'wheel', 'keydown']) root.addEventListener(t, e => { if (root.classList.contains('dock')) e.stopPropagation(); });
 addEventListener('pointerdown', e => { if (root.classList.contains('dock') && !root.contains(e.target)) bubble(0); }, true);
-addEventListener('resize', () => { dock(); place(); });
+addEventListener('resize', dock);
+// Start over: back to the first step
+document.addEventListener('start-over', () => setTimeout(() => { if (!on) return; made = false; pend = 0; phase = 'ask'; dock(); go('room'); }, 60));
 const button = (t, f, main) => el('button', { type: 'button', textContent: t, className: main ? 'main' : '', onclick: f });
 function dress() { face.innerHTML = WHO[me].svg; name.textContent = WHO[me].name; face.setAttribute('aria-label', `${WHO[me].name}, your guide. Press for a trick.`); kept.last = me; keep(); }
 

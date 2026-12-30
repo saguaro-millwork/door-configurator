@@ -178,7 +178,7 @@ function answered() {
 const specNow = () => isEx() ? exSpec() : st.designs[st.sel].spec;
 let turn = 0;
 async function redraw(keep) {
-  const me = ++turn; cur = planOf(specNow()); markQuiz(); if (pickd && pickd.startsWith('cab:') && !RB.canDo(cur, pickd.slice(4))) pickd = null; showEdit(); const ex = isEx(); if (keep) { showCards(); showDetail(ex ? null : cur); } if (!view) { showDetail(ex ? null : cur); return; }
+  const me = ++turn; cur = planOf(specNow()); markQuiz(); if (pickd && pickd.startsWith('cab:') && !RB.canDo(cur, pickd.slice(4))) { pickd = null; if (view) view.mark(null); } showEdit(); const ex = isEx(); if (keep) { showCards(); showDetail(ex ? null : cur); } if (!view) { showDetail(ex ? null : cur); return; }
   $('tag').textContent = ex ? exName() : cur.spec.name;
   if (!ex) for (let i = 0; i < st.designs.length; i++) { const d = st.designs[i], k = JSON.stringify([roomNow(), d.spec]); if (d.pic && (keep || d.key === k) || keep && i === st.sel) continue; view.keep = !!keep; view.marked = null; await view.show(planOf(d.spec)); if (me !== turn) return; const pic = await view.picture(640, 400, true, 24, 2500); if (me !== turn) return; d.pic = pic; d.key = k; showCards(); }
   const plan = cur; for (const k of ['vIF', 'vIB']) $(k).hidden = !plan.island; view.keep = !!keep; view.marked = pickd; await view.show(plan); if (me !== turn) return;
@@ -196,11 +196,16 @@ function showTab() {
 // fold the room picture away to see more options, like the Hide button on the door page
 $('mini').onclick = () => fold(!document.body.classList.contains('nopic'));
 function fold(v) { document.body.classList.toggle('nopic', v); const b = $('mini'); b.textContent = v ? '▾ Show the room' : '▴ Hide'; b.setAttribute('aria-expanded', !v); b.setAttribute('aria-label', v ? 'Show the room picture' : 'Hide the room picture to see more options'); past(); }
-for (const t of ['pointerdown', 'dblclick', 'wheel', 'keydown']) $('mini').addEventListener(t, e => e.stopPropagation());
+for (const b of ['mini', 'totop']) for (const t of ['pointerdown', 'dblclick', 'wheel', 'keydown']) $(b).addEventListener(t, e => e.stopPropagation());
+// on the website the page sits in a frame, and the iPhone's own tap at the top only scrolls what is around the frame. So phones get a button, on the picture, which stays in view
+$('totop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+addEventListener('scroll', () => document.body.classList.toggle('down', scrollY > 500), { passive: true });
 const past = () => document.body.classList.toggle('past', $('detail').getBoundingClientRect().top < innerHeight * .55);
 addEventListener('scroll', past, { passive: true });
 function setTab(k, part) { const was = tab; tab = k; if (was !== k) { showTab(); if (k !== 'edit' && pickd) { pickd = null; if (view) view.mark(null); } if (innerWidth > 860) scrollTo({ top: 0 }); } showEdit(part); past(); }
-function showEdit(part) { if (!editing()) return; if (!cur) cur = planOf(specNow()); if (!ed) ed = RB.editor($('edit'), { plan: () => cur, group: () => st.group, set: (q, say) => { why = say || ''; change(RB.cleanSpec({ ...cur.spec, ...q }, st.group), 1); if (why) tell('edit', why); redraw(true); }, no: t => tell('edit', t), edit: changeCab, move: moved, undo: () => step('hist', 'redo'), redo: () => step('redo', 'hist'), can: () => { const d = st.designs[st.sel]; return [!!(d && d.hist && d.hist.length), !!(d && d.redo && d.redo.length)]; }, sel: () => pickd, pick, msg: () => why }); ed.render(part); }
+function showEdit(part) { if (!editing()) return; if (!cur) cur = planOf(specNow()); if (!ed) ed = RB.editor($('edit'), { plan: () => cur, group: () => st.group, set: (q, say) => { why = say || ''; const id = pickd && pickd.startsWith('cab:') && pickd.slice(4), was = id && RB.canDo(cur, id); change(RB.cleanSpec({ ...cur.spec, ...q }, st.group), 1); if (why) tell('edit', why);
+  // the cabinets are numbered in order, so after a new layout the same number can be another cabinet: then nothing stays selected
+  if (was) { const now = RB.canDo(planOf(specNow()), id); if (!now || now.c.fam !== was.c.fam || Math.abs(now.c.x - was.c.x) > 6 || Math.abs((now.c.y || 0) - (was.c.y || 0)) > 6) { pickd = null; if (view) view.mark(null); } } redraw(true); }, no: t => tell('edit', t), edit: changeCab, move: moved, undo: () => step('hist', 'redo'), redo: () => step('redo', 'hist'), can: () => { const d = st.designs[st.sel]; return [!!(d && d.hist && d.hist.length), !!(d && d.redo && d.redo.length)]; }, sel: () => pickd, pick, msg: () => why }); ed.render(part); }
 // the first change to the example makes it the visitor's own design
 function change(spec, hand) {
   let guard = '';
@@ -273,7 +278,7 @@ RB.lead = async () => { const plan = cur, s = plan.spec, q = RB.questions(st.gro
 // ---------- keep work in this browser
 const idb = fn => new Promise((ok, no) => { const o = indexedDB.open('saguaro-room', 1); o.onupgradeneeded = () => o.result.createObjectStore('s'); o.onerror = () => no(o.error); o.onsuccess = () => { const t = o.result.transaction('s', 'readwrite'), q = fn(t.objectStore('s')); t.oncomplete = () => { ok(q.result); o.result.close(); }; t.onerror = () => no(t.error); }; });
 // a design opened from a link has a place of its own, so it never replaces other work in this browser
-let timer, slot = 'now', first = null, mine = [], open = 0; const write = () => { clearTimeout(timer); timer = 0; idb(s => s.put({ v: 1, st: { ...st, designs: st.designs.map(({ spec, preset, hist, redo }) => ({ spec, preset, hist, redo })) }, S: pics.S.map(p => p.blob), I: pics.I.map(p => p.blob), msg: $('msg').value }, slot)).catch(() => {}); }, save = now => { clearTimeout(timer); if (SITE) showMine(); if (now === 1) write(); else timer = setTimeout(write, 300); }; addEventListener('pagehide', () => { if (timer) write(); });
+let timer, slot = 'now', first = null, mine = [], open = 0; const write = () => { clearTimeout(timer); timer = 0; idb(s => s.put({ v: 1, st: { ...st, designs: st.designs.map(({ spec, preset, hist, redo }) => ({ spec, preset, hist, redo })) }, S: pics.S.map(p => p.blob), I: pics.I.map(p => p.blob), msg: $('msg').value }, slot)).catch(() => {}); }, save = now => { clearTimeout(timer); showOver(); if (SITE) showMine(); if (now === 1) write(); else timer = setTimeout(write, 300); }; addEventListener('pagehide', () => { if (timer) write(); });
 const load = g => { const d = [{ spec: RB.cleanSpec(g.s, g.g) }]; st = { ...fresh(g.g), room: { ...START[g.g], depth: 180, ...g.r }, quiz: {}, designs: d }; for (const k in g.r) st.touched[k] = 1; pickd = null; why = ''; };
 const same = m => m && m.g === st.group && JSON.stringify([m.r, m.s]) === JSON.stringify([st.room, specNow()]);
 // designs the visitor keeps by name, in this browser only
@@ -295,8 +300,18 @@ function showMine() {
   h.replaceChildren(...[link, box].filter(Boolean)); if (fid) { const n = $(fid); if (n) n.focus({ preventScroll: true }); }
 }
 $('msg').addEventListener('input', save);
-function showAll() { showSizes(); showPics(); showChat(); showCards(); }
-const wipe = el('button', { className: 'send', textContent: 'Start over', onclick: () => { if (wipe.dataset.sure) { if (ctl) ctl.abort(); [...pics.S, ...pics.I].forEach(p => URL.revokeObjectURL(p.url)); pics = { S: [], I: [] }; st = fresh(st.group); pickd = null; why = ''; $('msg').value = ''; wipe.textContent = 'Start over'; delete wipe.dataset.sure; showAll(); redraw(); save(); } else { wipe.dataset.sure = 1; wipe.textContent = SITE ? 'Clear answers and designs?' : 'Clear photos and designs?'; setTimeout(() => { delete wipe.dataset.sure; wipe.textContent = 'Start over'; }, 4000); } } }); $('send').after(wipe);
+function showAll() { showOver(); showSizes(); showPics(); showChat(); showCards(); }
+// Start over (Chris, 2026-12-30): asks first, clears the room, answers and designs, and goes back to the first step. Saved designs stay
+let overAsk = false;
+function showOver() {
+  const h = $('over'), some = st.designs.length || Object.keys(st.quiz || {}).length || Object.keys(st.touched || {}).length; h.hidden = !some; if (!some) overAsk = false;
+  const B = (id, t, f, c = 'x') => el('button', { type: 'button', id, className: c, textContent: t, onclick: f });
+  h.replaceChildren(...(overAsk ? [el('p', { textContent: `Start over? This clears your room, answers and designs.${mine.length ? ' Your saved designs stay.' : ''}` }), el('div', { className: 'acts' }, B('o-yes', 'Yes, start over', startOver), B('o-no', 'Keep my design', () => { overAsk = false; showOver(); $('o-go').focus(); }))] : [B('o-go', 'Start over', () => { overAsk = true; showOver(); $('o-no').focus({ preventScroll: true }); })]));
+}
+function startOver() {
+  if (ctl) ctl.abort(); [...pics.S, ...pics.I].forEach(p => URL.revokeObjectURL(p.url)); pics = { S: [], I: [] }; st = { ...fresh('kitchen'), mode: st.mode }; pickd = null; why = ''; cur = null; open = 0; mineName = null; overAsk = false; if (ed) ed.reset(); if (view) view.mark(null); $('msg').value = ''; err('');
+  fold(false); setTab('setup'); showAll(); redraw(); save(); showOver(); scrollTo({ top: 0 }); document.dispatchEvent(new Event('start-over'));
+}
 
 showAll();
 showTab();

@@ -812,6 +812,9 @@ function topShelf(out, room, x, most, z) {
   const t = out.find(c => c.kind === 'tv'), w = [72, 60, 48, 36, 24].find(q => q <= most), y = t.y + t.h + (z ? 5 : 9); if (w && y < room.ceiling - (z ? 9 : 13)) out.push({ ...shelf(w), x: x - w / 2, y, ...(z && { z }) });
 }
 RB.TVS = [55, 65, 75, 77, 83, 85, 98, 100, 115];           // screen sizes sold, corner to corner
+/* Fireplace widths, and heights from real linear models. 12": Dimplex IgniteXL shows 11 3/4" of glass, 50 to 100" wide, and Heat & Glo Mezzo 12 1/2", 36 to 72" wide.
+   16": Dimplex Ignite Bold, 16 1/8", 50 to 100" wide. (Maker's pages, December 2026.) */
+RB.FIRES = [36, 42, 50, 60, 72, 84, 100]; RB.FIREH = { 12: 'Slim, 12"', 16: 'Medium, 16"', 20: 'Tall, 20"' };
 /* What stands on each side of a fireplace wall: floating shelves, tall cabinets (these three), wall cabinets ('closed') or low cabinets only ('none').
    Designs saved before 2026-12-30 have 'open' or 'mixed' there, which always drew floating shelves, and still do. */
 RB.TALLBY = { tallopen: 'open', tallglass: 'mixed', tallclosed: 'closed' };
@@ -842,11 +845,10 @@ function media(room, S, plan) {
     const hi = plan.tvTop || Math.min(H.top, 78); out.push({ kind: 'tv', x: cx + c / 2, y: sit + Math.max(8, (hi - sit - tvh) / 2), w: tvw, h: tvh, size: tv }); if (S.shelfTop && !plan.tvTop) topShelf(out, room, cx + c / 2, cw - 4, 0);
     if (!shelfy || plan.tvTop) crownFor(plan, H, room, S);
   } else if (layout === 'fireplace') {
-    const fw = S.fire && S.fire + 12 > L - 39 ? [84, 72, 60, 50, 42].find(q => q + 12 <= L - 39) : S.fire, most = L - 39;
+    const fw = S.fire && S.fire + 12 > L - 39 ? [100, 84, 72, 60, 50, 42, 36].find(q => q + 12 <= L - 39) : S.fire, most = L - 39;
     let c = Math.max(66, fw + 12, Math.min(f3(L - 48), Math.ceil((tvw + 10) / 6) * 6)); if (S.build) c = Math.max(S.build, fw + 8, 48); c = Math.min(c, f3(most));
     const each = Math.min(f3((L - c - 2 * WALL2) / 2), 72), mid = 0, ends = [S.sideL, S.sideR].map(q => q ? Math.min(q, f3(L - c - 18)) : each); while (ends[0] + ends[1] > L - c - 2 * WALL2) ends[ends[1] >= ends[0] ? 1 : 0] -= 3;
     if (!S.build) { const g = (L - c - ends[0] - ends[1]) / 2; if (g < 4.6) c += 2 * g - 3; }                    // the wall around the fire takes the odd inches, so both fillers are 1 1/2"
-   
     const x0 = mid ? mid - c / 2 - each : (L - c - ends[0] - ends[1]) / 2, m = x0 + ends[0] + c / 2; plan.sides = ends; plan.build = c;
     [[x0, ends[0]], [x0 + ends[0] + c, ends[1]]].forEach(([sx, sw], k) => { const tall = by ? towers(sw, H, { open: 'open', mixed: 'glass', closed: 'closed' }[by], S, seat) : null; if (tall && tall.length) { if (k) tall.reverse(); const s = tall.reduce((a, t) => a + t.w, 0), bx = k ? sx : sx + sw - s, g = k ? L - bx - s : bx; let x = bx; tall.forEach(t => { out.push({ ...t, x, fin }); x += t.w; }); if (g >= .2 && g <= 6.01) out.push(filler(g, H.top, seat, { x: k ? bx + s : 0, fin })); crownFor(plan, H, room, S); return; }
       const ws = fill(sw, range(15, 36), 30, 24), s = ws.reduce((a, b) => a + b, 0); if (k) ws.reverse(); const bx = k ? sx : sx + sw - s; let x = bx; ws.forEach(w => { out.push(cab('B', 'B' + w, w, 34.5, seat, { x, mods: ['MD'], fin: low })); x += w; });
@@ -855,9 +857,11 @@ function media(room, S, plan) {
       else { const uw = fill(s, range(15, 36), 30, 24); let u = bx; uw.forEach(w => { out.push(cab('W', 'W' + w + H.wall, w, H.wall, 12, { x: u, y: H.top - H.wall, fin })); u += w; }); crownFor(plan, H, room, S); } });
     const Z = 24;                                              // From Chris, 2026-12-30: the wall around the fireplace comes out past the door faces of the cabinets beside it (18.8"). 24" is my pick, about 5" past them
     out.push({ kind: 'chimney', x: m, w: c, d: Z, h: room.ceiling });
-    if (fw) out.push({ kind: 'fire', x: m, w: Math.min(fw, c - 6), y: 10, h: 20, z: Z });
-    const mw = Math.min(S.mantelW || c, c + 12, 2 * Math.min(m, L - m)); plan.mantelMost = Math.min(c + 12, Math.floor(2 * Math.min(m, L - m))); if (S.mantel) out.push({ ...cab('MAN', 'MAN', mw, S.mantelH, S.mantelD, { x: m - mw / 2, y: 36, fin: 'accent' }), z: Z, ...(S.mantelFin && { own: S.mantelFin }) });
-    { const lo = Math.max(S.mantel ? 38 + S.mantelH : 0, fw ? 34 : 0), room4 = room.ceiling - lo - 3; while (tv > 43 && (tv * .872 > c - 6 || tv * .49 > room4)) tv = less(tv); } const tw = tv * .872; out.push({ kind: 'tv', x: m, y: Math.min(S.mantel ? 41 + S.mantelH : fw ? 42 : 40, room.ceiling - tw * .562 - 3), w: tw, h: tw * .562, z: Z, size: tv }); plan.fire = fw; if (S.shelfTop) topShelf(out, room, m, c - 6, Z);
+    // the top of the fireplace is always 12" below the bottom of the mantel, for heat (Chris, 2026-12-30). A slim one sits higher, so the mantel stays at counter height
+    const fh = S.fireH, my = fw ? Math.max(36, 20 + fh) : 36;
+    if (fw) out.push({ kind: 'fire', x: m, w: Math.min(fw, c - 6), y: my - 12 - fh, h: fh, z: Z });
+    const mw = Math.min(S.mantelW || c, c + 12, 2 * Math.min(m, L - m)); plan.mantelMost = Math.min(c + 12, Math.floor(2 * Math.min(m, L - m))); if (S.mantel) out.push({ ...cab('MAN', 'MAN', mw, S.mantelH, S.mantelD, { x: m - mw / 2, y: my, fin: 'accent' }), z: Z, ...(S.mantelFin && { own: S.mantelFin }) });
+    { const lo = Math.max(S.mantel ? my + 2 + S.mantelH : 0, fw ? my : 0), room4 = room.ceiling - lo - 3; while (tv > 43 && (tv * .872 > c - 6 || tv * .49 > room4)) tv = less(tv); } const tw = tv * .872; out.push({ kind: 'tv', x: m, y: Math.min(S.mantel ? my + 5 + S.mantelH : fw ? my + 4 : 40, room.ceiling - tw * .562 - 3), w: tw, h: tw * .562, z: Z, size: tv }); plan.fire = fw; if (S.shelfTop) topShelf(out, room, m, c - 6, Z);
   } else {
     const tallW = !['none', 'shelves'].includes(S.storage) && L >= tvw + 40 && fill(Math.min(f3(L - 30), 144), [30, 36], 36).reduce((a, b) => a + b, 0) >= tvw ? 24 : 0, T = tallW ? towers(24, H, { open: 'open', mixed: 'glass', closed: 'closed' }[S.storage] || 'open', S, 16)[0] : null;
     let run = L - tallW - 6, c = Math.min(f3(run), 144); const ws = fill(c, [30, 36], 36), s = ws.reduce((a, b) => a + b, 0);
@@ -903,7 +907,7 @@ RB.cleanRoom = r => {
   { const k = group === 'kitchen'; if (o.shape !== 'one') o.A = Math.max(o.A, k ? 120 : 60); if (o.shape === 'U') o.A = Math.max(o.A, k ? 132 : 84); }
   // an angled wall cuts a corner of the room at 45 degrees. Wall lengths are the straight parts beside it. cl, cr: how far it reaches along each wall's line
   o.ang = ['l', 'r'].filter(e => String(r.ang || '').includes(e) && pen !== (e === 'l' ? 'B' : 'C')).join(''); o.angCab = !RB.kit(group) || r.angCab === 'bare' ? 'bare' : 'run'; const on = o.angCab === 'run'; o.angMin = o.ang && (o.ang.includes('l') && ['L-left', 'U'].includes(o.shape) || o.ang.includes('r') && ['L-right', 'U'].includes(o.shape)) ? on ? 36 : 60 : on ? 24 : 18; o.angW = num(r.angW, Math.max(o.angMin, on ? 48 : 36), o.angMin, 96); for (const e of o.ang) o['c' + e] = o['x' + e] = o.angW / Math.SQRT2;     // angMin: cabinets on both sides of the angle need room to open
-  o.wallColor = hex(r.wallColor, '#EDE8DD'); o.floorColor = hex(r.floorColor, '#B08D66'); o.floorKind = pick(r.floorKind, ['wood', 'tile', 'carpet', 'concrete'], 'wood');
+  o.wallColor = hex(r.wallColor, '#EDE8DD'); o.floorColor = hex(r.floorColor, '#B08D66'); o.floorKind = pick(noCon(r.floorKind), ['wood', 'tile', 'carpet'], 'wood');
   if (['pantry', 'laundry'].includes(group) && (r.penGone || ['B', 'C'].includes(r.pen))) o.penGone = 1;       // Chris: only kitchens have peninsulas
   o.wins = {}; for (const k in RB.WINKEYS) o.wins[k] = cleanWin(o, k, r.wins ? r.wins[k] : r[RB.WINKEYS[k]]);
   return o;
@@ -936,6 +940,8 @@ RB.pucks = (w, shelf) => shelf ? Math.max(1, Math.ceil(w / 48 - .01)) : 1;
 RB.LAPS = [3, 4, 5, 6];
 // the wood a top is made of, or null when it is stone
 RB.woodTop = (s, isl) => isl && s.islandTop ? s.islandTop.fin || null : s.topKind === 'wood' ? s.topFin || s.accent : null;
+// concrete floors were taken out (Chris, 2026-12-30); a design saved with one shows tile in the same color
+const noCon = k => k === 'concrete' ? 'tile' : k;
 RB.FLOORSIZE = { wood: [['2.25', '2-1/4"'], ['3.25', '3-1/4"'], ['5', '5"'], ['7', '7"'], ['9', '9"']], tile: [['12x12', '12 x 12'], ['12x24', '12 x 24'], ['24x24', '24 x 24'], ['24x48', '24 x 48'], ['6x24', 'Plank 6 x 24'], ['6x36', 'Plank 6 x 36'], ['8x36', 'Plank 8 x 36'], ['8x48', 'Plank 8 x 48']] };
 RB.FLOORDIR = { h: 'Horizontal, along the main wall', v: 'Vertical, toward the main wall', d: '45 degrees' };
 // name, catalog code letters, needs a quote
@@ -960,7 +966,7 @@ RB.cleanSpec = (s, group) => {
   o.handles = pick(s.handles, Object.keys(RB.HANDLES), 'Satin Nickel'); o.wallColor = hex(s.wallColor, null); o.flip = b(s.flip, false); o.preset = undefined; delete o.preset;
   o.pull = Number.isInteger(s.pull) && s.pull >= -1 && s.pull < RB.PULLS.length ? s.pull : 1; o.pull2 = Number.isInteger(s.pull2) && s.pull2 >= 0 && s.pull2 < RB.PULLS.length ? s.pull2 : -2; o.crown = s.crown === 'none' || RB.CROWNS[s.crown] ? s.crown : 'CRS35'; o.crownUp = b(s.crownUp, false); o.edge = RB.EDGES[s.edge] ? s.edge : 'mitered'; o.corner = pick(s.corner, ['miter', 'butt'], 'miter'); o.joints = b(s.joints, true); { const q = s.own, n3 = (v, a, z) => +v >= a && +v <= z ? Math.round(+v * 10) / 10 : 0; o.own = q && typeof q === 'object' ? { name: str(q.name, 60).trim(), l: n3(q.l, 40, 160), w: n3(q.w, 20, 100) } : null; } o.edits = cleanEdits(s.edits); o.adds = cleanAdds(s.adds, group); o.spots = cleanSpots(s.spots, o.adds); o.adds = o.adds.filter(q => o.spots[q.k]); if (!RB.kit(group)) for (const k in o.spots) if (!RB.isAdded(k)) delete o.spots[k];
   o.ends = {}; for (const k of ['b', 'u', 't']) o.ends[k] = pick(s.ends && s.ends[k], Object.keys(RB.ENDS), 'thick');
-  if (s.floor && typeof s.floor === 'object') { const k = pick(s.floor.kind, ['wood', 'tile', 'carpet', 'concrete'], null), c = hex(s.floor.color, null); if (k && c) { o.floor = { kind: k, color: c }; const z = RB.FLOORSIZE[k]; if (z) { if (z.some(q => q[0] === s.floor.size)) o.floor.size = s.floor.size; if (RB.FLOORDIR[s.floor.dir]) o.floor.dir = s.floor.dir; } } }
+  if (s.floor && typeof s.floor === 'object') { const k = pick(noCon(s.floor.kind), ['wood', 'tile', 'carpet'], null), c = hex(s.floor.color, null); if (k && c) { o.floor = { kind: k, color: c }; const z = RB.FLOORSIZE[k]; if (z) { if (z.some(q => q[0] === s.floor.size)) o.floor.size = s.floor.size; if (RB.FLOORDIR[s.floor.dir]) o.floor.dir = s.floor.dir; } } }
   if (o.finish.kind === 'panel') o.door = 1;
   if (RB.kit(group)) {
     const on = (v, l, d) => pick(v, l, d), n3 = (v, a, b) => v ? clamp(f3(+v) || 0, a, b) : 0;
@@ -982,7 +988,7 @@ RB.cleanSpec = (s, group) => {
   if (['office', 'media'].includes(group)) Object.assign(o, { upH: pick(+s.upH, [0, ...RB.WALLH], 0), upTop: pick(+s.upTop, [0, ...RB.TOPH], 0), upOne: b(s.upOne, false), upGlass: b(s.upGlass, true) });
   if (group === 'bath') Object.assign(o, { vanity: pick(s.vanity, ['standard', 'separate', 'floating', 'furniture'], 'standard'), sinks: pick(+s.sinks, [1, 2], 1), linen: b(s.linen, false), tower: b(s.tower, false), basin: pick(s.basin, ['oval', 'rect'], 'oval'), mirror: pick(s.mirror, ['rect', 'round'], s.vanity === 'floating' ? 'round' : 'rect') });
   if (group === 'office') Object.assign(o, { desk: pick(s.desk, ['single', 'double'], 'single'), storage: pick(s.storage, ['bookcases', 'closed', 'mixed', 'none'], 'bookcases'), above: pick(s.above, ['shelves', 'cabinets'], 'shelves'), files: ['all', 'mix'].includes(s.files) ? s.files : b(s.files, true), glass: b(s.glass, false) });
-  if (group === 'media') Object.assign(o, { layout: pick(s.layout, ['towers', 'floating', 'fireplace'], 'towers'), storage: pick(s.storage, ['open', 'mixed', 'closed', 'shelves', 'none', 'tallopen', 'tallglass', 'tallclosed'], 'open'), shelfBase: pick(s.shelfBase, ['counter', 'bench'], 'counter'), shelfTop: b(s.shelfTop, s.layout === 'floating'), tv: pick(+s.tv, RB.TVS, 65), bridge: b(s.bridge, false), over: pick(s.over, ['lift', 'doors', 'glass', 'open'], 'lift'), mantel: b(s.mantel, true), mantelW: +s.mantelW ? clamp(Math.round(+s.mantelW * 4) / 4 || 0, 24, 180) : 0, mantelH: clamp(Math.round((+s.mantelH || 6) * 4) / 4, 2, 14), mantelD: clamp(Math.round((+s.mantelD || 8) * 4) / 4, 4, 16), mantelFin: s.mantelFin ? RB.cleanFinish(s.mantelFin) : null, fire: s.fire === 0 ? 0 : pick(+s.fire, [42, 50, 60, 72, 84], 60), build: s.build ? clamp(f3(+s.build) || 0, 48, 144) : 0, shelves: pick(+s.shelves, [1, 2, 3, 4, 5], 0), sideL: s.sideL ? clamp(f3(+s.sideL) || 0, 18, 72) : 0, sideR: s.sideR ? clamp(f3(+s.sideR) || 0, 18, 72) : 0 });
+  if (group === 'media') Object.assign(o, { layout: pick(s.layout, ['towers', 'floating', 'fireplace'], 'towers'), storage: pick(s.storage, ['open', 'mixed', 'closed', 'shelves', 'none', 'tallopen', 'tallglass', 'tallclosed'], 'open'), shelfBase: pick(s.shelfBase, ['counter', 'bench'], 'counter'), shelfTop: b(s.shelfTop, s.layout === 'floating'), tv: pick(+s.tv, RB.TVS, 65), bridge: b(s.bridge, false), over: pick(s.over, ['lift', 'doors', 'glass', 'open'], 'lift'), mantel: b(s.mantel, true), mantelW: +s.mantelW ? clamp(Math.round(+s.mantelW * 4) / 4 || 0, 24, 180) : 0, mantelH: clamp(Math.round((+s.mantelH || 6) * 4) / 4, 2, 14), mantelD: clamp(Math.round((+s.mantelD || 8) * 4) / 4, 4, 16), mantelFin: s.mantelFin ? RB.cleanFinish(s.mantelFin) : null, fire: s.fire === 0 ? 0 : pick(+s.fire, RB.FIRES, 60), fireH: pick(+s.fireH, Object.keys(RB.FIREH).map(Number), 20), build: s.build ? clamp(f3(+s.build) || 0, 48, 144) : 0, shelves: pick(+s.shelves, [1, 2, 3, 4, 5], 0), sideL: s.sideL ? clamp(f3(+s.sideL) || 0, 18, 72) : 0, sideR: s.sideR ? clamp(f3(+s.sideR) || 0, 18, 72) : 0 });
   if (group === 'media') { const k = s.surround && RB.SURROUND[s.surround.kind] ? s.surround.kind : o.layout === 'fireplace' ? 'plaster' : 'paint', c = RB.SURROUND[k][1]; o.surround = { kind: k, color: k === 'paint' ? '' : hex(s.surround && s.surround.color, c[0][1]) }; if (k === 'plaster') o.surround.style = RB.PLASTER[s.surround && s.surround.style] ? s.surround.style : 'marmorino'; if (k === 'shiplap') Object.assign(o.surround, { board: pick(+(s.surround && s.surround.board), RB.LAPS, 6), dir: pick(s.surround && s.surround.dir, ['h', 'v'], 'h') }); }
   return o;
 };
@@ -1259,6 +1265,30 @@ RB.runs = (plan, what) => {
   const out = []; for (const [k, a] of lists(plan)) { if (k === 'I' || k === 'J') { if (what !== 'toe') continue; } const ok = what === 'toe' ? c => (c.kind === 'cab' && !c.y && (c.notch || c.toe && !c.panel && !c.legs && c.d > 10)) || c.kind === 'dw' : what === 'above' ? c => c.kind === 'cab' && c.y + c.h > (plan.H.hi ? plan.H.roof - .1 : 80) && c.y >= 50 && c.fam !== 'FS' && c.fam !== 'WF' && c.fam !== 'H' : c => c.kind === 'cab' && c.y >= 50 && c.y < 60 && !['H', 'FS', 'WR'].includes(c.fam) && !c.hood && !c.filler;
     for (const c of a.filter(ok).sort((p, q) => p.x - q.x)) { const q = out[out.length - 1]; if (q && q[0] === k && Math.abs(q[2] - c.x) < .3 && Math.abs(q[4] - (what === 'above' ? c.y + c.h : c.y)) < .3) { q[2] = c.x + c.w; q[3] = Math.max(q[3], c.d); } else out.push([k, c.x, c.x + c.w, c.d, what === 'above' ? c.y + c.h : c.y]); } } return out;
 };
+/* The toe kick skin of one wall, 'I' (island) or 'J' (its back): runs of { pts: [x, z, the cabinet it passes], h, like: the cabinet whose color it has }.
+   It turns with a corner cabinet, and at an angled wall it stops on the bisector, where the next wall's piece meets it. */
+RB.skin = (plan, name) => {
+  const SK = 2.8, L = plan.room[name], bent = RB.bentAt(plan.room, name) || '', on = c => c.kind === 'dw' || c.kind === 'cab' && !c.y && (c.notch || c.toe && !c.panel && !c.legs && c.d > 10 && c.fam !== 'KD'), color = a => { const w = {}; for (const c of a) if (c.kind === 'cab' && !c.filler && !c.panel) { const k = JSON.stringify(c.own || c.fin); (w[k] = w[k] || { c, n: 0 }).n += c.w; } return (Object.values(w).sort((p, q) => q.n - p.n)[0] || {}).c; };
+  const isl = name === 'I' || name === 'J', a = ((isl ? plan.island && (name === 'I' ? plan.island.items : plan.island.back) : plan.walls[name]) || []).filter(on).sort((p, q) => p.x - q.x), out = [], low = c => c.h < 40, room = isl ? a : Object.values(plan.walls).flat().filter(on);
+  const runs = []; for (const c of a) { const r = runs[runs.length - 1], e = r && r[r.length - 1]; if (e && c.x - e.x - e.w < .4) r.push(c); else runs.push([c]); }
+  for (const r of runs) {
+    const f = r[0], l = r[r.length - 1], z = c => c.notch ? c.notch + 3 - SK : (c.kind === 'dw' ? 24 : c.d) - SK, pts = []; let turn = 0;
+    if (f.corner === 'l') { turn = 1; pts.push([z(f), f.w - (f.ext || 0), f]); if (RB.square(f)) pts.push([z(f), z(f), f]); else pts.push([f.w - (f.ext || 0), z(f), f]); }
+    else if (f.wedge === 'l' && bent.includes('l')) { turn = 1; pts.push([z(f) * TAN, z(f), f]); }
+    else { turn = !isl && Math.abs(f.x - 36) < .3 && name === 'C' && plan.walls.A.some(c => c.corner === 'r' && on(c)); pts.push([f.x, z(f) - .2, f], [f.x, z(f), f]); }
+    r.forEach((c, i) => {
+      if (Math.abs(pts[pts.length - 1][1] - z(c)) > .01) pts.push([pts[pts.length - 1][0], z(c), c]);
+      if (c.corner === 'r') { turn = 1; const w = c.w - (c.ext || 0); pts.push(RB.square(c) ? [L - z(c), z(c), c] : [L - w, z(c), c], [L - z(c), w, c]); return; }
+      if (c === l && c.wedge === 'r' && bent.includes('r')) { turn = 1; pts.push([L - z(c) * TAN, z(c), c]); return; }
+      pts.push([r[i + 1] ? r[i + 1].x : c.x + c.w, z(c), c]); if (c === l) { if (name === 'B' && Math.abs(L - c.x - c.w - 36) < .3 && plan.walls.A.some(q => q.corner === 'l' && on(q))) turn = 1; pts.push([c.x + c.w, z(c) - .2, c]); }
+    });
+    // one color: that of the base cabinets in the room, also on tall cabinets that stand in a run with them or join them around a corner
+    out.push({ pts, at: Math.max(0, f.x), h: 4, like: color(turn || r.some(low) ? room.filter(low).length ? room.filter(low) : room : r) });
+  }
+  return out;
+};
+// a corner base with a square inside corner; the others have a front on the angle
+RB.square = c => /^BB/.test(c.ct || '') || ['LS', '3DC'].includes(c.ct);
 const sqft = n => `${Math.round(n / 14.4) / 10} square feet in all`;
 function inLights(S, all, add) {                             // lights inside cabinets and on floating shelves
   const ft = n => `${Math.round(n / 1.2) / 10} ft in all, estimated`, L = all.filter(c => c.lit), strip = L.filter(c => c.lit !== 'puck'), puck = L.filter(c => c.lit === 'puck'), sh = all.filter(c => c.fam === 'FS' || c.fam === 'WF'), len = sh.reduce((s, c) => s + c.w * (c.fam === 'WF' ? c.shelfN || 2 : 1), 0);

@@ -330,7 +330,7 @@ class View {
     if (this.root) { this.scene.remove(this.root); this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); (this.old || []).forEach(m => { for (const k of ['map', 'bumpMap', 'roughnessMap']) if (m[k] && m[k].isCanvasTexture && !m[k].kept) m[k].dispose(); m.dispose(); }); this.old = this.mats; }                 // one set is kept back, so its compiled shaders are reused
     geoCache.forEach(a => a.forEach(q => q.g.dispose())); geoCache.clear(); seed = 7; if (made.size > 24) { made.forEach(t => t.dispose()); made.clear(); }
     this.plan = plan; this.D = D; this.build(); this.home = plan.pen ? (plan.pen.wall === 'B' ? -1 : 1) * (plan.room.shape === 'U' ? .24 : .42) : { 'L-left': .2, 'L-right': -.2, one: .24 * Math.max(.1, Math.min(1, (plan.room.A - 70) / 90)), U: 0 }[plan.room.shape]; if (!this.keep) { this.a = this.home; this.t = .1; this.z = 1; this.tw = null; this.push.set(0, 0, 0); if (this.mode !== 'room') { this.mode = 'room'; if (this.onmode) this.onmode('room'); } } else if (this.mode === 'walk') this.solid(this.p, 3); this.keep = false;
-    await Promise.all(waits); if (token !== this.token) return false; this.still(); this.surround(); this.src = null; if (this.marked) this.mark(this.marked); this.size(); return true;
+    await Promise.all(waits); if (token !== this.token) return false; this.still(); this.surround(); this.src = null; this.mark(this.marked); this.size(); return true;
   }
   surround() {                                             // photograph the room from its middle, for reflections in steel, stone and glass
     const { room } = this.plan, rt = new T3.WebGLCubeRenderTarget(256, { type: T3.HalfFloatType }), cc = new T3.CubeCamera(3, 1500, rt); cc.position.set(room.A / 2, 52, room.shape === 'one' ? 95 : 80); this.scene.add(cc); cc.traverse(o => o.layers.enable(1));
@@ -499,6 +499,15 @@ class View {
   finOf(c) { if (!c.own) return this.M[c.fin] || this.M.main; const k = 'o' + JSON.stringify(c.own); if (!this.M[k]) { this.M[k] = woodMat(c.own); this.mats.push(this.M[k]); } return this.M[k]; }
   // the toe kick under an appliance takes the color of the base cabinets beside it
   toeOf(c) { const p = this.plan, I = p.island, a = [...Object.values(p.walls), ...(I ? [I.items, I.back] : [])].find(l => l.includes(c)) || p.walls.A, b = a.filter(q => q.kind === 'cab' && !q.y && q.toe && !q.panel && !q.filler).sort((q, k) => Math.abs(q.x + q.w / 2 - c.x) - Math.abs(k.x + k.w / 2 - c.x))[0]; return b ? this.finOf(b) : this.M.main; }
+  /* One toe kick skin over all the base cabinets of a wall (Chris, 2026-12-30): no joints where cabinets meet, one color, wall to wall, and on around corners
+     and angled walls. RB.skin gives its path; it is cut only where a click should find another cabinet, which can't be seen. */
+  skin(g, name) {
+    const p = this.plan; for (const r of RB.skin(p, name)) {
+      const m = r.like ? this.finOf(r.like) : this.M.main; let u = r.at;
+      for (let i = 1; i < r.pts.length; i++) { const [x0, z0] = r.pts[i - 1], [x1, z1, c] = r.pts[i], L = Math.hypot(x1 - x0, z1 - z0); if (L < .01) continue; const nx = (z0 - z1) / L, nz = (x1 - x0) / L, ge = new T3.BufferGeometry(), y = r.h, V = [[x0, 0, z0], [x1, 0, z1], [x1, y, z1], [x0, y, z0]], T = [[0, u], [0, u + L], [y, u + L], [y, u]], at = (n, a, k) => ge.setAttribute(n, new T3.Float32BufferAttribute(a.flat(), k));
+        at('position', V, 3); at('normal', V.map(() => [nx, 0, nz]), 3); at('uv', T.map(q => q.map(v => v / 30)), 2); ge.setIndex([0, 1, 2, 0, 2, 3]); const o = new T3.Mesh(ge, m); o.userData.part = !c ? 'body' : c.kind === 'dw' ? c.spot || (name === 'I' ? 'idw' : 'dw') : c.id || c.pid ? 'cab:' + (c.id || c.pid) : c.corner ? 'corner' : 'body'; g.add(o); u += L; }
+    }
+  }
   cabinet(g, c) {
     const m = this.finOf(c), { w, h } = c, d = c.d + (c.flush ? .78 : 0), z0 = c.z || 0; this.cur = c.id || c.pid ? 'cab:' + (c.id || c.pid) : c.fam === 'H' ? 'hood' : c.fam === 'MAN' ? 'mantel' : c.corner ? 'corner' : 'body'; this.style = (c.own || this.plan.spec[c.fin === 'accent' ? 'accent' : 'finish']).kind === 'panel' ? 1 : c.door || this.plan.spec.door; const q = new T3.Group(); q.position.set(c.x, c.y, z0); g.add(q);
     if (c.fam === 'FS') { this.box(q, 0, 0, 0, w, h, d, m, { long: 1, r: .12 }); this.decor(q, 0, h, w, Math.round(c.x + c.y)); if (RB.shelfLit(this.plan.spec)) this.shelfLight(q, 0, w, h, d, Math.min(16, c.y - 37), 13); else if (this.plan.spec.lightUnder) this.glowUnder(q, 1, w - 1, 0, 8, Math.min(16, c.y - 37)); return; }
@@ -597,6 +606,7 @@ class View {
       else if (c.kind === 'fire') { const X = c.x - c.w / 2, zf = c.z + this.thick, t = canvasTex(1024, 256, (x, w, h) => { x.fillStyle = '#0a0807'; x.fillRect(0, 0, w, h); const n = Math.round(c.w * 1.1); for (let i = 0; i < n; i++) { const X = rnd() * w, H = 40 + rnd() * 150, q = x.createLinearGradient(0, h, 0, h - H), b = 10 + rnd() * 12; q.addColorStop(0, 'rgba(255,205,110,.9)'); q.addColorStop(.35, 'rgba(250,140,40,.6)'); q.addColorStop(1, 'rgba(200,50,10,0)'); x.fillStyle = q; x.beginPath(); x.moveTo(X - b, h); x.quadraticCurveTo(X - b, h - H * .4, X + (rnd() - .5) * 14, h - H); x.quadraticCurveTo(X + b, h - H * .4, X + b, h); x.fill(); } }, 1, 1), m = new T3.MeshBasicMaterial({ map: t, color: new T3.Color(2, 1.8, 1.6) }); this.mats.push(m); this.fireX = { x: c.x, y: c.y + 1, w: c.w - 6, z: zf };
         for (const [a, b, w, h] of [[X, c.y, c.w, 1.2], [X, c.y + c.h - 1.2, c.w, 1.2], [X, c.y, 1.2, c.h], [X + c.w - 1.2, c.y, 1.2, c.h]]) this.box(g, a, b, c.z - 7, w, h, 7 + this.thick + .35, 'dark'); this.box(g, X, c.y, c.z - 7.2, c.w, c.h, .2, 'iron'); this.plane(g, c.w - 2.4, c.h * .72, c.x, c.y + 1.8 + c.h * .36, c.z - 5, m).userData.plain = 1; for (let i = 0; i < c.w / 2.2; i++) { const o = new T3.Mesh(new T3.IcosahedronGeometry(.7 + rnd() * .7, 0), rnd() < .3 ? this.M.warm : this.tone('#5F5A55')); o.userData.part = 'fire'; o.position.set(X + 2 + rnd() * (c.w - 4), c.y + 1.8, c.z - 4.2 + rnd() * 2.6); o.rotation.set(rnd() * 3, rnd() * 3, 0); g.add(o); } }
     }
+    this.skin(g, name);
     if (p.back && this.kind !== 'paint') { this.cur = 'surround'; this.clad(g, p.back.x, p.back.y, p.back.w, p.back.y1 - p.back.y, 0, []); }
     if (RB.kit(group)) { this.tops(g, items, name); this.lights(g, name); }
     if (group === 'bath') { this.cur = 'splash'; const t = p.top; this.slab(g, t.x - .4, 0, t.w + .8, 22, items.filter(c => c.kind === 'basin').map(c => this.hole(c)), ['', t.x + t.w < room.A - 1 ? 'e' : '', 'e', t.x > 1 ? 'e' : '']); this.seams(g, name); if (p.spec.splash.kind !== 'none') { const y = p.spec.splash.kind === 'slab' ? 4 : 0; if (y) this.box(g, t.x, 36, 0, t.w, y, .75, 'stone', { s: 60 }); else { const q = room.wins.A, a = q && q.center - q.w / 2 - 3, b = q && q.center + q.w / 2 + 3, T = RB.shelfSpans(items).length ? room.ceiling : 84, e = q && Math.max(36, q.y - 4), f = q && Math.min(T, q.y + q.h + 3); for (const [x0, x1, y0, y1] of q ? [[0, a, 36, T], [b, room.A, 36, T], [a, b, 36, e], [a, b, f, T]] : [[0, room.A, 36, T]]) if (x1 - x0 > .2 && y1 - y0 > .2) this.box(g, x0, y0, 0, x1 - x0, y1 - y0, .3, this.splashMat(x1 - x0, y1 - y0), { uv0: 1, nocast: 1 }); } } }
@@ -754,7 +764,7 @@ class View {
     if (s.lightAbove) for (const [, a, b, d, y] of R('above')) { const y0 = y + (p.crown ? p.crown.h + p.crown.rise : 0), gap = C - y0; if (gap < 4) continue; const m = this.glow(g, a, y0, .12, b - a, Math.min(gap, 40), 'down', wc, 1.1); m.rotation.z = PI; if (gap < 42) { const q = this.glow(g, a, C - .15, 0, b - a, d + 26, 'floor', '#FBFAF6', 1.1 * Math.max(.3, 1 - gap / 50), 1); q.rotation.set(PI / 2, 0, 0); q.scale.y = -1; q.material.side = T3.DoubleSide; } }
     if (s.lightToe) for (const [, a, b, d] of R('toe')) this.toeGlow(g, a, b, d);
   }
-  toeGlow(g, a, b, d) { this.cur = 'floor'; this.strip(g, a + .5, 3.7, d - 2.6, b - a - 1); this.glow(g, a, 0, d - 2.9, b - a, 4, 'down', '#8A7A68', .7); this.glow(g, a, .09, d - 2.9, b - a, 20, 'floor', this.plan.room.floorColor, 1.5, 1); this.cur = ''; }
+  toeGlow(g, a, b, d) { this.cur = 'floor'; this.strip(g, a + .5, 3.7, d - 2.6, b - a - 1); this.glow(g, a, 0, d - 2.7, b - a, 4, 'down', '#8A7A68', .7); this.glow(g, a, .09, d - 2.9, b - a, 20, 'floor', this.plan.room.floorColor, 1.5, 1); this.cur = ''; }
   tops(g, items, name) { this.cur = 'splash';
     const p = this.plan, room = p.room, L = room[name], D = 25.4, { runs } = RB.topRuns(p, name), legs = RB.topLegs(p), miter = p.spec.corner === 'miter' && !RB.woodTop(p.spec);
     const farms = (its, a, b) => its.filter(c => c.kind === 'sink' && c.farm && c.x >= a - 1 && c.x < b).map(c => this.hole(c)).sort((q, r) => q[0] - r[0]), sinks = (its, a, b) => its.filter(c => c.kind === 'sink' && !c.farm && c.x >= a - 1 && c.x < b).map(c => this.hole(c));
@@ -795,6 +805,7 @@ class View {
     const b = new T3.Group(); b.position.set(I.x, 0, I.z + 24); root.add(b);
     if (I.back.length) { for (const c of I.back) this.cabinet(b, c); this.cur = 'island'; this.style = own(); }
     else if (I.table) { this.box(b, 0, 0, 0, w, 34.5, .75, m); this.box(b, 0, 0, .75, w, 4, .6, m, { long: 1, r: .1 }); } else { this.box(b, 0, 0, 0, w, 34.5, .75, m); const n = Math.max(2, Math.round(w / 26)); for (let i = 0; i < n; i++) this.front(b, { t: 'door', x: i * w / n + .4, y: 4, w: w / n - .8, h: 30, noh: 1 }, .1, m); this.box(b, 0, 0, .8, w, 4, .6, m); }
+    this.skin(g, 'I'); if (I.back.length) this.skin(b, 'J');
     // ends
     for (const k of [-1, 1]) {
       const e = new T3.Group(); e.position.set(k < 0 ? I.x + I.end : I.x + w - I.end, 0, k < 0 ? I.z : Z1); e.rotation.y = k * PI / 2; root.add(e); const L = D + 1.55, x0 = k < 0 ? -.8 : -.75;
