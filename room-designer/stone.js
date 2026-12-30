@@ -16,8 +16,8 @@ const n1 = v => Math.round(v * 10) / 10, clamp = (v, a, b) => Math.max(a, Math.m
 // ---------- where the tops are
 // over a corner base with an angled door: how far along each wall the angled front edge starts, and where it crosses the miter line
 RB.DIAG = [36, 30.7];
-// the sink in a corner sink base: the middle of its opening from both walls, its width and depth. The main wall's top covers that whole corner in one piece.
-RB.CSINK = [22.6, 22, 16]; RB.sinkCorner = (plan, k) => (plan.walls.A || []).some(c => c.corner === k && c.ct === 'DSB');
+// the sink in a corner sink base: the middle of its opening from both walls, its width and depth. It leaves 3" of stone to the joint and to the front. The main wall's top covers that whole corner in one piece.
+RB.CSINK = [20.9, 18, 15]; RB.sinkCorner = (plan, k) => (plan.walls.A || []).some(c => c.corner === k && c.ct === 'DSB');
 RB.sinkHole = c => c.kind === 'basin' ? c.shape === 'rect' ? [c.x - 9, 5.4, 18, 12.2, 0] : [c.x - 8.2, 6, 16.4, 11.6, 1] : c.farm ? [c.x + 1.8, 5, c.w - 3.6, 23, 0] : [c.x + 2.8, 4.8, c.w - 5.6, 16.4, 0];
 // the stretches of base cabinets that carry one top, and the ones that join around a corner
 RB.topRuns = (plan, name) => {

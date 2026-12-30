@@ -453,7 +453,8 @@ class View {
     const glass = f.t === 'glass', drawer = f.t === 'drawer' || f.t === 'false', st0 = this.style, st = drawer || f.h < 16 ? drawerDoor(st0) : st0 === 7 && !glass ? 3 : st0, slab = st === 1 && !glass || drawer && f.h < 7.2 && st !== 110, D = this.D;
     const grp = new T3.Group(); grp.position.set(f.x + f.w / 2, f.y + f.h / 2, z + .8);
     for (const q of doorGeo(glass ? 'g' : slab ? 's' : 'm' + st, glass ? D[7] : slab ? D[1] : D[st], f.w, f.h, slab, glass ? 7 : st)) { const m = new T3.Mesh(q.g, q.k === 'glass' ? this.M.glass : mat); if (q.k === 'glass') m.userData.nocast = 1; m.userData.part = this.cur; grp.add(m); }
-    g.add(grp); const sp = this.plan.spec, own = drawer && sp.pull >= 0 && sp.pull2 >= 0 ? sp.pull2 : sp.pull; let P = RB.PULLS[own]; if (f.t === 'false' || f.noh || !P) return; if (P[1] === 'cup' && !drawer && f.t !== 'pull') P = RB.PULLS[6];   // cup pulls go on drawers, with a round knob on the doors
+    g.add(grp); const sp = this.plan.spec, own = drawer && sp.pull >= 0 && sp.pull2 >= 0 ? sp.pull2 : sp.pull; let P = RB.PULLS[own]; if (P && drawer && P[2] > f.w - 3 && P[3]) { const k = P[2] - f.w + 3; P = [P[0], P[1], P[2] - k, Math.max(2, P[3] - k), P[4], P[5]]; }     // the same pull, shorter, on a narrow drawer
+    if (f.t === 'false' || f.noh || !P) return; if (P[1] === 'cup' && !drawer && f.t !== 'pull') P = RB.PULLS[6];   // cup pulls go on drawers, with a round knob on the doors
     const L = P[2], zf = z + .8, put = (x, y, ax) => this.handle(g, x, y, zf, ax, P), e = Math.max(L / 2, .7), edge = P[1] === 'edge';
     if (drawer) { const y = edge ? f.y + f.h : f.y + f.h / 2; if (f.w > 33 && L < 9) { put(f.x + f.w * .25, y, 'x'); put(f.x + f.w * .75, y, 'x'); } else put(f.x + f.w / 2, y, 'x'); }
     else if (f.t === 'pull' && f.up) put(f.x + f.w / 2, f.y + 2 + e, 'y'); else if (f.t === 'pull') put(f.x + f.w / 2, f.y + f.h - (edge ? 0 : 1.6), 'x'); else if (f.t === 'lift') put(f.x + f.w / 2, f.y + (edge ? 0 : 1.6), 'x');
@@ -548,7 +549,8 @@ class View {
       const s = new T3.Group(); g.add(s); s.position.set(X(D, 0), 0, R ? D : W); s.rotation.y = R ? -PI / 2 : PI / 2; const two = (a, b, a2, b2, f, h1, h2) => { this.front(g, { ...f, x: X(a, b - a), w: b - a, hinge: R ? h2 : h1 }, D, m); this.front(s, { ...f, x: R ? a2 - D : W - b2, w: b2 - a2, hinge: R ? h1 : h2 }, 0, m); };
       if (low) { solid(outline(24), 4, 30.5); solid(outline(21), 0, 4, m); } else solid(outline(12), 0, c.h);
       if (!low) return two(15.1, Wm - .1, 15.1, W - .1, { t: 'door', y: .1, h: c.h - .2, up: 1 }, 'l', 'r');
-      if (c.ct === '3DC') { for (const y of [4.1, 14.2, 24.3]) two(24.9, 35.9, 24.9, 35.9, { t: 'drawer', y, h: 9.9 }); return; }
+      if (c.ct === '3DC') { // three V-shaped drawers: the two faces of a front meet in the corner and share one handle
+        for (const y of [4.1, 14.2, 24.3]) { const f = { t: 'drawer', y, h: 9.9 }; this.front(g, { ...f, x: X(24.8, 11.1), w: 11.1 }, D, m); this.front(s, { ...f, x: R ? .8 : W - 35.9, w: 11.1, noh: 1 }, 0, m); } return; }
       const fh = c.ct === 'BBFH'; if (!fh) two(25, 35.9, 27.1, 35.9, { t: 'drawer', y: 28.4, h: 5.9 }); return two(25, 35.9, 27.1, 35.9, { t: 'door', y: 4.1, h: fh ? 30.2 : 24.2 }, 'l', 'r');
     }
     if (c.ct === 'DSB') { solid(outline(24), 4, 21); solid(outline(21), 0, 4, m); const [cs, cw, cd] = RB.CSINK, o = new T3.Group(), f = new T3.Group(), k = Math.hypot(12, 12); o.position.set(X(cs, 0), 0, cs); o.rotation.y = R ? -PI / 4 : PI / 4; g.add(o); f.position.set(X(30, 0), 0, 30); f.rotation.y = o.rotation.y; g.add(f);
