@@ -54,8 +54,21 @@ const cactus = `<ellipse cx="100" cy="221" rx="56" ry="7" fill="#000" opacity=".
 ${eyes(96, 27, '#5b3a86', '#a77bd6', '#fdfbf7')}${glad(96, 27, '#1d3a26')}<path class="g-brow" d="M62 70Q70 64 80 67M138 70Q130 64 120 67" fill="none" stroke="#1d3a26" stroke-width="4" stroke-linecap="round"/>
 <circle cx="61" cy="122" r="8" fill="#ff8f94" opacity=".65"/><circle cx="139" cy="122" r="8" fill="#ff8f94" opacity=".65"/>${mouth(121, '#1d3a26')}
 ${bloom(78, 22, .95)}${bloom(122, 22, .95)}${bloom(100, 13, 1.25)}${hat}</g></g>${tape}${zzz}${stars}`;
+// asleep, the dogs lie down with the head on the front paws. The head is the same drawing as when they sit, without its collar
+const lying = (s, d) => {
+  const i = s.indexOf('<g class="g-head">'), j = s.indexOf('<g class="g-prop g-tape">'), c = d.coat, st = `stroke="${INK}" stroke-width="3" stroke-linejoin="round"`;
+  const head = s.slice(i, j).replace(/<\/g>\s*$/, '').replace(/<path d="M66 124[\s\S]*?(?=<g class="g-ear1">)/, '').replaceAll('g-' + d.id, 'g-lie-' + d.id).replace('class="g-head"', 'class="g-rest"');
+  const paw = (x, k) => `<g class="${k}"><path d="M${x + 16} 196Q${x - 8} 192 ${x - 17} 204Q${x - 22} 220 ${x - 6} 222H${x + 26}Z" fill="${d.leg}" ${st}/><path d="M${x - 3} 201Q${x - 21} 199 ${x - 22} 212Q${x - 21} 222 ${x - 6} 222H${x + 3}Q${x + 7} 211 ${x - 3} 201Z" fill="#fbf8f2" ${st}/><path d="M${x - 15} 214V220M${x - 7} 215V221" stroke="${INK}" stroke-width="2" stroke-linecap="round"/></g>`;
+  return s.replace('<g class="g-all">', `<g class="g-lie"><ellipse cx="112" cy="222" rx="98" ry="7" fill="#000" opacity=".18"/>
+<g class="g-snooze"><path d="M58 220Q44 168 82 146Q112 130 148 137Q194 148 203 192Q206 220 186 221Z" fill="${c}" ${st}/><path d="M128 143Q166 146 184 172" fill="none" stroke="${d.shine}" stroke-width="5" stroke-linecap="round"/>
+<path d="M126 221Q118 186 146 174Q176 168 188 192Q194 212 184 221Z" fill="${c}" ${st}/><path d="M141 184Q152 177 164 180" fill="none" stroke="${d.shine}" stroke-width="4" stroke-linecap="round"/>${d.thigh || ''}</g>
+<path d="M124 212Q126 203 142 203Q160 203 161 213Q160 222 142 222Q124 222 124 212Z" fill="${d.back}" ${st}/><path d="M132 214V220M140 215V221" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>
+<path d="M60 198H118V222H60Z" fill="#fbf8f2"/><path d="M60 221H118" stroke="${INK}" stroke-width="3"/><path d="M52 196Q88 220 124 196V204Q88 229 52 204Z" fill="${d.collar}" ${st}/>${paw(46, 'g-twitch')}${paw(118, '')}
+<g class="g-flick"><path d="M196 176Q216 200 204 217Q192 229 164 226Q150 224 150 216Q153 209 166 212Q184 214 189 202Q191 192 186 180Z" fill="${c}" ${st}/></g>
+<g transform="translate(-4 83) scale(.9)">${head}</g><g class="g-snore" fill="none" stroke="#7c6bb0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M160 98H172L160 112H172"/><path d="M178 74H189L178 87H189"/><path d="M193 52H202L193 63H202"/></g></g><g class="g-all">`);
+};
 const wrap = s => `<svg viewBox="0 -24 200 254" aria-hidden="true" focusable="false">${s}</svg>`;
-const WHO = { hatch: { name: 'Hatch', kind: 'dog', svg: wrap(hatch) }, luna: { name: 'Luna', kind: 'dog', svg: wrap(luna) }, cactus: { name: 'Sonny', kind: 'cactus', svg: wrap(cactus) } };
+const WHO = { hatch: { name: 'Hatch', kind: 'dog', svg: wrap(lying(hatch, { id: 'hatch', coat: '#2b2628', shine: '#564a48', leg: '#c07a3a', back: '#fbf8f2', collar: '#3e7a55', thigh: '<path d="M130 220Q126 204 136 198Q150 200 158 220Z" fill="#c98a4c"/>' })) }, luna: { name: 'Luna', kind: 'dog', svg: wrap(lying(luna, { id: 'luna', coat: '#2a2630', shine: '#4d4758', leg: '#2a2630', back: '#fbf8f2', collar: '#c9567a' })) }, cactus: { name: 'Sonny', kind: 'cactus', svg: wrap(cactus) } };
 const CSS = `
 #guide{position:sticky;top:0;z-index:4;padding:10px 0 8px;background:var(--bg);margin:-10px 0 -8px}
 #guide .gcard{display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 14px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px 8px}
@@ -97,6 +110,17 @@ const CSS = `
 .gd.nap .g-head{animation:g-sleep 3.6s ease-in-out infinite}.gd.nap .g-tail{animation:none}.gd.nap .g-zzz{animation:g-zzz 2.4s ease-in-out infinite}
 .gd.tape .g-blade{animation:g-tape 2.2s ease-in-out infinite}.gd.come svg{animation:g-come .8s ease-out}
 }
+.g-lie{display:none}.gd.nap .g-lie{display:inline}.gd.nap .g-lie~*{display:none}.gd.nap svg:has(.g-lie)>ellipse{display:none}
+.g-snooze{transform-origin:125px 221px}.g-rest{transform-origin:100px 140px}.g-flick{transform-origin:194px 184px}.g-twitch{transform-origin:62px 220px}.g-lie{transform-origin:112px 222px}
+@media(prefers-reduced-motion:no-preference){
+.gd.nap .g-lie{animation:g-settle .9s cubic-bezier(.3,.9,.4,1)}.gd.nap .g-snooze{animation:g-sleepy 3.6s ease-in-out infinite}.gd.nap .g-rest{animation:g-nod2 3.6s .25s ease-in-out infinite}
+.gd.nap .g-flick{animation:g-flick 7.2s ease-in-out infinite}.gd.nap .g-twitch{animation:g-twitch 9s 2s ease-in-out infinite}.gd.nap .g-snore{animation:g-zzz 3.6s ease-in-out infinite}
+}
+@keyframes g-settle{0%{transform:translateY(-34px) scale(.86,1.16)}45%{transform:translateY(2px) scale(1.05,.92)}70%{transform:scale(.99,1.02)}100%{transform:none}}
+@keyframes g-sleepy{50%{transform:scale(1.015,1.055)}}@keyframes g-nod2{50%{transform:translateY(-2.5px) rotate(-.8deg)}}
+@keyframes g-flick{0%,58%,82%,100%{transform:none}64%{transform:rotate(-7deg)}70%{transform:rotate(3deg)}76%{transform:rotate(-4deg)}}
+@keyframes g-twitch{0%,80%,100%{transform:none}83%,89%{transform:translateX(-3px) rotate(4deg)}86%,92%{transform:none}}
+#guide.dock .gchar.nap svg:has(.g-lie){transform:translateY(-5px)}#guide.dock .nap .g-snore{transform-box:fill-box;transform-origin:0 100%;scale:.7}
 @keyframes g-breath{50%{transform:scale(1.015,1.02)}}@keyframes g-bob{50%{transform:translateY(-2px)}}@keyframes g-blink{0%,94%,100%{transform:none}97%{transform:scaleY(.06)}}
 @keyframes g-wag{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(14deg)}}@keyframes g-ear{0%,86%,100%{transform:none}90%{transform:rotate(-9deg)}94%{transform:rotate(4deg)}}
 @keyframes g-arm{50%{transform:rotate(4deg)}}@keyframes g-off{0%{opacity:1}50%{opacity:0}}@keyframes g-on{0%{opacity:0}50%{opacity:1}}
