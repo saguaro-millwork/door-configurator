@@ -90,7 +90,7 @@ const CSS = `
 #guide .gx{display:none}#guide.dock .gx{display:block;flex:none;width:32px;height:32px;margin:-4px -6px -4px 0;border:0;background:none;font-size:20px;line-height:1;color:var(--ink)}
 @media(max-width:860px){#guide.dock.dock.dock{right:6px;bottom:6px;width:calc(100% - 12px);max-width:410px}#guide.dock.dock.dock .gsay{padding:6px 9px}#guide.dock.dock.dock .gtext{font-size:13.5px}#guide.dock.dock.dock .gbtn button{min-height:36px;font-size:13.5px;padding:0 10px}}
 .nopic #stage#stage#stage{overflow:visible}.nopic #stage#stage>#guide{visibility:visible}.nopic #guide.dock.dock.dock{bottom:auto;top:3px;right:4px}.nopic #guide.dock.dock.dock .gcard{align-items:start;grid-template-columns:minmax(0,1fr) 40px}.nopic #guide.dock.dock.dock .gchar{width:40px;height:40px;padding:2px 3px 0}.nopic #guide.dock.dock.dock .gsay{margin-top:48px}.nopic.g-docked #mini#mini{right:52px}
-.g-docked #hint{left:10px;right:80px;transform:none;max-width:none}
+.g-docked:has(#guide:not(.shut)) #hint{visibility:hidden}.g-docked #hint{left:10px;right:80px;transform:none;max-width:none}
 @media(max-width:860px){.nopic #guide#guide:not(.dock){top:62px}#guide{top:calc(var(--ph) + 12px);margin:0;padding:0;background:none}#guide .gcard{grid-template-columns:70px minmax(0,1fr);gap:4px 10px;padding:8px 10px 8px 6px;box-shadow:0 0 0 5px var(--bg)}#guide .gchar{width:70px}#guide .gtext{font-size:14px;line-height:1.32;min-height:2.64em}#guide .gsay{gap:4px}#guide .gtop>span{font-size:13px}#guide .gbtn button{min-height:40px;padding:0 11px}}
 .g-here{outline:3px solid var(--acc);outline-offset:7px;border-radius:6px}.box .g-here{outline-offset:6px}
 .gd svg{display:block;position:relative;width:100%;height:auto;overflow:visible}.gd svg *{transform-box:view-box}
