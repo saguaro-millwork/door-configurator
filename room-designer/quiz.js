@@ -25,7 +25,7 @@ const OWN = {
     { id: 'wd', q: 'Which washer and dryer?', o: [ANY, ...Object.entries(RB.WD).map(([k, v]) => [k, v[0]])] },
     { id: 'uppers', q: 'What do you want on the walls?', o: [ANY, ['doors', 'Closed cabinets'], ['glass', 'Glass doors'], ['shelves', 'Floating shelves']] },
     { id: 'base', q: 'What should the lower cabinets have?', o: [ANY, ['drawers', 'Mostly drawers'], ['mixed', 'A mix'], ['doors', 'Mostly doors']] },
-    { id: 'must', q: 'What must it have?', multi: 1, o: [['wdTop', 'Folding counter over the machines'], ['basin1', 'Sink'], ['broom', 'Tall broom cabinet']] }],
+    { id: 'must', q: 'What must it have?', multi: 1, o: [['basin1', 'Sink'], ['broom', 'Tall broom cabinet']] }],
   bath: [
     { id: 'sinks', q: 'How many sinks?', o: [ANY, ['1', 'One'], ['2', 'Two']] },
     { id: 'basin', q: 'Which sink shape?', o: [ANY, ['oval', 'Oval'], ['rect', 'Rectangle']] },
@@ -85,7 +85,7 @@ RB.quizDesigns = (g, a) => {
     if (g === 'media' && i === 0 && ['', 'towers'].includes(one('layout')) && !one('surround')) { const d = RB.PRESETS.media[0]; s.bridge = one('storage') !== 'shelves'; s.over = d.over; s.crown = d.crown; if (!(+one('tv') > 85)) { s.sideL = d.sideL; s.sideR = d.sideR; } if (!one('tv')) s.tv = d.tv; if (!one('color')) Object.assign(s, { finish: d.finish, accent: d.accent }); if (!one('style')) s.door = d.door; if (!one('metal')) s.handles = d.handles; }
     if (g === 'media') { s.surround = { kind: s.surround }; if (one('surround') && !one('layout')) s.layout = 'fireplace'; if (s.bridge && !one('layout')) s.layout = 'towers'; s.splash = { kind: 'slab', color: tile }; }
     if (g === 'pantry') { s.fridge = s.cold ? i === 2 ? 'bi36' : 'fd36' : 'none'; s.micro = s.microw ? 'drawer' : 'none'; delete s.cold; delete s.microw; s.shelfRows = 3; s.splash.kind = 'none'; s.accentOn = i === 2 ? 'lower' : 'none'; }
-    if (g === 'laundry') { if (!must.length) { s.wdTop = true; s.basin1 = true; s.broom = i !== 2; } if (s.wdTop && !one('wd') && i) s.wd = ['side', 'combo', 'side'][i]; s.wdColor = ['white', 'graphite', 'white'][i]; s.accentOn = i === 2 ? 'lower' : 'none'; }
+    if (g === 'laundry') { if (!must.length) s.broom = i !== 2; s.wdColor = ['white', 'graphite', 'white'][i]; s.accentOn = i === 2 ? 'lower' : 'none'; }
     if (g === 'office' || g === 'media') s.accentOn = 'none';
     s.name = `${s.finish.kind === 'natural' ? 'Natural ' + s.finish.wood.toLowerCase() : s.finish.name} ${RB.DOORS[s.door - 1][1].toLowerCase()}`;
     s.idea = LEAD[i][0].replace(', with two finishes', RB.finishName(s.finish) !== RB.finishName(s.accent) && s.accentOn !== 'none' ? ', with two finishes' : '');
@@ -130,12 +130,12 @@ RB.notes = plan => {
       if (over.length) n.push(over.some(c => c.kind === 'fridge') ? `The refrigerator covers part of ${on}. Move the window or the refrigerator.` : `A cabinet covers part of ${on}. Move the window, or try another layout.`); else if (plan.spots.range && plan.spots.range.wall === k && Math.abs(plan.spots.range.x - w.center) < (plan.spots.range.w + w.w) / 2) n.push(`The range is in front of ${on}. Move the window or the range.`); }
     if (all.length && !all.some(c => c.kind === 'fridge')) n.push('The refrigerator does not fit on these walls. Try another layout.');
   }
+  if (r.penGone) n.push('Peninsulas are only offered in kitchens, so the one in this design was left out. For a second wall of cabinets, pick an L or U under Cabinet layout.');
   if (r.group === 'pantry' || r.group === 'laundry') {
     const all = Object.values(plan.walls).flat(), W = RB.WD[s.wd];
     if (r.group === 'laundry') {
       if (!plan.wd) n.push('The washer and dryer do not fit on this wall. Try a longer wall or another layout.'); else if (plan.wd !== s.wd) n.push(`${W[0]} needs ${feet(W[1])} of wall, so stacked machines are shown.`);
       if (plan.wd) n.push('Washers and dryers differ in size. Send us the model numbers, and the shop sizes the space to match, with room for hoses and vents.');
-      if (plan.wd === 'stack' && s.wdTop) n.push('A folding counter over the machines needs them side by side or an all in one.'); if (plan.wd === 'ped' && s.wdTop) n.push('On pedestals the machines are 53 inches tall, too high for a folding counter, so wall cabinets go above them.');
       if (s.broom && !has(['TB'])) n.push('The broom cabinet does not fit on these walls, so it was left out.');
     } else {
       if (s.fridge !== 'none' && !plan.fridge) n.push('The refrigerator does not fit on these walls, so it was left out.'); else if (plan.fridge && plan.fridge !== s.fridge) n.push(`The refrigerator you picked does not fit on this wall, so a smaller one is shown (${RB.FRIDGES[plan.fridge][0]}).`);
@@ -169,6 +169,7 @@ RB.notes = plan => {
     if (s.bridge && plan.layout !== 'towers') n.push('Cabinets above the TV need tall cabinets each side, so they were left out.');
     if (s.bridge && plan.layout === 'towers' && !has(['WL'])) n.push('There is not enough height for cabinets above the TV.');
   }
+  for (const q of RB.topBad ? RB.topBad(plan) : []) n.push(q[1] + ' This design still has it from before. You can change it under Countertop.');
   if (s.crown !== 'none' && plan.canCrown && !plan.crown && !(['pantry', 'laundry'].includes(r.group) && s.uppers === 'shelves')) n.push('That crown moulding does not fit under the ceiling, so it was left out.');
   if (s.crownUp && plan.crown && !plan.crown.up) n.push('The crown does not reach the ceiling with these cabinet heights. See Crown moulding under Change this design.');
   if (s.upTop && s.uppers !== 'shelves' && plan.H && !plan.H.hi) n.push(`A ${s.upTop} inch second row of wall cabinets does not fit under this ceiling, so it was left out.`);

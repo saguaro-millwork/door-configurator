@@ -70,7 +70,11 @@ const CSS = `
 #guide .gsw[aria-checked=false] i{background:var(--mute)}#guide .gsw[aria-checked=false] i::after{left:3px;background:var(--card)}
 #guide.off{position:static;padding:0;margin:0}#guide.off .gcard{display:flex;padding:4px 12px;min-height:44px}#guide.off :is(.gchar,.gtext,.gbtn,.gtop b,.gtop>span){display:none}#guide.off .gsay,#guide.off .gtop{flex:1}#guide.off .gsw{margin:0;width:100%;min-height:44px;justify-content:space-between}
 .editing #guide:not(.off){position:static}.editing #guide:not(.off) .gcard{grid-template-columns:66px minmax(0,1fr);padding:8px 12px 8px 8px}.editing #guide .gchar{width:66px}.editing #guide .gtext{min-height:0}
-@media(max-width:860px){#guide{top:calc(max(260px,min(76vw,52vh)) + 12px);margin:0;padding:0;background:none}#guide .gcard{grid-template-columns:70px minmax(0,1fr);gap:4px 10px;padding:8px 10px 8px 6px;box-shadow:0 0 0 5px var(--bg)}#guide .gchar{width:70px}#guide .gtext{font-size:14px;line-height:1.32;min-height:2.64em}#guide .gsay{gap:4px}#guide .gtop>span{font-size:13px}#guide .gbtn button{min-height:40px;padding:0 11px}}
+#guide.dock.dock.dock{position:fixed;top:auto;left:auto;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(340px,calc(100vw - 20px));z-index:20;margin:0;padding:0;background:none;pointer-events:none}
+#guide.dock.dock.dock .gcard{grid-template-columns:minmax(0,1fr) 62px;gap:8px;padding:0;border:0;background:none;box-shadow:none;align-items:end}
+#guide.dock.dock.dock .gsay{order:-1;background:var(--card);border:1px solid var(--line);border-radius:12px 12px 4px 12px;padding:8px 10px;box-shadow:0 4px 18px #0003;pointer-events:auto}#guide.dock.dock.dock .gtext{min-height:0}
+#guide.dock.dock.dock .gchar{width:62px;height:62px;grid-column:2;border-radius:50%;background:var(--card);border:1px solid var(--line);box-shadow:0 3px 12px #0003;pointer-events:auto;overflow:hidden;padding:3px 5px 0}#guide.dock.shut .gsay{display:none}
+@media(max-width:860px){.nopic #guide#guide:not(.dock){top:62px}.g-docked main{padding-bottom:96px}#guide{top:calc(var(--ph) + 12px);margin:0;padding:0;background:none}#guide .gcard{grid-template-columns:70px minmax(0,1fr);gap:4px 10px;padding:8px 10px 8px 6px;box-shadow:0 0 0 5px var(--bg)}#guide .gchar{width:70px}#guide .gtext{font-size:14px;line-height:1.32;min-height:2.64em}#guide .gsay{gap:4px}#guide .gtop>span{font-size:13px}#guide .gbtn button{min-height:40px;padding:0 11px}}
 .g-here{outline:3px solid var(--acc);outline-offset:7px;border-radius:6px}.box .g-here{outline-offset:6px}
 .gd svg{display:block;position:relative;width:100%;height:auto;overflow:visible}.gd svg *{transform-box:view-box}
 .gd :is(.g-glad,.g-say,.g-doze,.g-prop){display:none}
@@ -109,7 +113,9 @@ const CSS = `
 // ---------- what they say
 const SAY = {
   room: 'Which room are we working on? Pick one below.',
+  shape: 'How is the room laid out? Change what fits yours, then press Next.',
   sizes: 'Measure wall to wall and type the sizes here. A close guess works for now, and you can change it later.',
+  wins: 'Any windows? Check each wall that has one, so nothing gets put in front of it. No windows? Press Next.',
   bS: 'Add a few photos of your space. Pictures of each wall help the most.',
   bI: 'Seen a room you love? Add photos of it here. You can also skip this.',
   talk: 'Tell us what you want in your own words. Then create your designs.',
@@ -136,8 +142,8 @@ const SAY = {
   metal: 'Last touch: the handles. Which metal do you like?'
 };
 const PRAISE = { dog: ['Good choice!', 'I like that one!', 'That gets a tail wag!', 'Ooh, nice!'], cactus: ['Sharp choice!', 'I like that one!', 'That one has a point!', 'Ooh, nice!'] };
-const HELLO = { hatch: "Hi, I'm Hatch! I'm all ears. Let's design your room together.", luna: "Hi, I'm Luna! Let's design your room together. It only takes a few questions.", cactus: "Howdy, I'm Sonny the saguaro! Stick with me and we'll design your room." };
-const TIPS = ['Click any cabinet in the picture to change it.', 'Changed your mind? Undo puts things back.', 'Press "Walk inside" to look around the room.', 'You can drag appliances along the wall to move them.'];
+const HELLO = { hatch: "Hi, I'm Hatch! I'm all ears. Let's design your room together.", luna: "Hi, I'm Luna! Let's design your room together. It only takes a few questions.", cactus: "Howdy, I'm Sonny the Saguaro! Stick with me and we'll design your room." };
+const TIPS = ['Make it yours! Click any cabinet in the picture to change it, or open a section on this page.', 'Changed your mind? Undo puts things back.', 'Press "Walk inside" to look around the room.', 'You can drag appliances along the wall to move them.'];
 const TRICKS = { hatch: ['pencil', 'spin', 'happy', 'think'], luna: ['rope', 'spin', 'happy', 'think'], cactus: ['hat', 'dance', 'happy', 'think'] };
 
 // ---------- the card
@@ -154,24 +160,32 @@ root.setAttribute('aria-label', 'Your guide'); $('tabs').after(root);
 const MOODS = ['happy', 'wave', 'talk', 'think', 'rope', 'pencil', 'hat', 'dance', 'spin', 'nap', 'tape', 'come'];
 function act(m, ms, then) { clearTimeout(mood); face.classList.remove(...MOODS); if (m) face.classList.add(...m.split(' ')); if (ms) mood = setTimeout(() => then ? then() : act(rest()), ms); }
 const rest = () => phase === 'work' ? 'think' : phase === 'ask' && at === 'sizes' ? 'tape' : '';
-function say(t, m) { text.textContent = t; act(m || (rest() + ' talk').trim(), Math.min(4200, 700 + t.length * 38)); }
+function say(t, m) { text.textContent = t; if (root.classList.contains('dock')) bubble(1); act(m || (rest() + ' talk').trim(), Math.min(4200, 700 + t.length * 38)); }
+// on a phone, once the designs show, the guide waits in the bottom corner. Its message opens above everything for a while, then folds away; a tap brings it back
+let fold = 0; const small = () => innerWidth < 861;
+function bubble(v, ms = 9000) { clearTimeout(fold); root.classList.toggle('shut', !v); face.setAttribute('aria-expanded', !!v); if (v) fold = setTimeout(() => bubble(0), Math.max(ms, text.textContent.length * 90)); }
+function dock() { const d = on && small() && ['work', 'done', 'edit'].includes(phase); if (d === root.classList.contains('dock')) return; root.classList.toggle('dock', d); document.body.classList.toggle('g-docked', d); if (d) bubble(1); else { clearTimeout(fold); root.classList.remove('shut'); face.removeAttribute('aria-expanded'); } }
+addEventListener('resize', dock);
 const button = (t, f, main) => el('button', { type: 'button', textContent: t, className: main ? 'main' : '', onclick: f });
 function dress() { face.innerHTML = WHO[me].svg; name.textContent = WHO[me].name; face.setAttribute('aria-label', `${WHO[me].name}, your guide. Press for a trick.`); kept.last = me; keep(); }
 
 // ---------- the steps, read from the page each time because the questions change with the room
 const box = id => $(id).closest('.box');
 function steps() {
-  const L = [['room', $('rooms')], ['sizes', $('rooms').parentElement.querySelector('.sizes')]];
+  const L = [['room', $('rooms')], ['shape', $('shapeBox')], ['sizes', $('sizeBox')], ['wins', $('winBox')]];
   if (!$('quiz').hidden) for (const f of $('quiz').querySelectorAll('fieldset')) { const i = f.querySelector('input'); if (i) L.push([i.name.slice(2), f, i.type === 'checkbox']); }
   else { L.push(['bS', $('aS')], ['bI', $('aI')], ['talk', $('msg')]); }
   return L.filter(s => s[1]).concat([['go', $('go')]]);
 }
 const mark = n => { document.querySelectorAll('.g-here').forEach(e => e.classList.remove('g-here')); if (n && on) n.classList.add('g-here'); };
-function bring(n) { // put the question just below the guide, unless it is already in view
-  if (!n) return; const g = root.getBoundingClientRect(), top = parseFloat(getComputedStyle(root).top) || 0, edge = top + g.height + 16, r = n.getBoundingClientRect(), lab = n.id === 'rooms' || n.classList.contains('sizes') ? 48 : 6;
-  if (r.top - lab >= Math.max(edge, g.bottom) - 4 && r.bottom < innerHeight - 10) return;
-  scrollTo({ top: scrollY + r.top - lab - edge, behavior: still.matches ? 'auto' : 'smooth' });
+function bring(n, again) { // put the question just below the guide, unless it is already in view
+  if (!n) return; const g = root.getBoundingClientRect(), top = parseFloat(getComputedStyle(root).top) || 0, edge = top + g.height + 16, r = n.getBoundingClientRect(), h = n.previousElementSibling, lab = h && /^H[23]$/.test(h.tagName) ? r.top - h.getBoundingClientRect().top + 4 : 8;
+  if (r.top - lab >= Math.max(edge, small() ? edge : g.bottom) - 4 && r.bottom < innerHeight - 10) return;
+  scrollTo({ top: scrollY + r.top - lab - edge, behavior: again || still.matches ? 'auto' : 'smooth' });
 }
+// the page can grow or shrink while it scrolls (new questions, a longer message), so look again once it has settled
+let settle = 0; function lead(n) { bring(n); clearTimeout(settle); let tries = 0, y = -1; const check = () => { if (!n.isConnected || !on || phase !== 'ask' || Date.now() - touched < 700) return; if (Math.abs(scrollY - y) > 1) { y = scrollY; settle = setTimeout(check, 120); return; } const was = scrollY; bring(n, 1); if (Math.abs(scrollY - was) > 1 && tries++ < 3) settle = setTimeout(check, 150); }; settle = setTimeout(check, 200); }
+let touched = 0; for (const t of ['wheel', 'touchmove']) addEventListener(t, () => { touched = Date.now(); clearTimeout(settle); }, { passive: true });
 function go(k, quiet) {
   clearTimeout(timer); at = k; const L = steps(), i = L.findIndex(s => s[0] === k), s = L[i];
   if (k !== 'hello' && !s) return go('room', quiet);
@@ -180,22 +194,22 @@ function go(k, quiet) {
   const next = () => go(L[i + 1][0]), back = i > 0 && button('Back', () => go(L[i - 1][0]));
   if (k === 'go') { btns.replaceChildren(button('Show my 3 designs', () => $('go').click(), 1), back); if (!quiet) say(WHO[me].kind === 'dog' ? "That's everything I need. Ready for me to fetch your three designs?" : "That's everything I need. Ready to see your three designs?"); }
   else { btns.replaceChildren(...[button('Next', next, 1), back].filter(Boolean)); if (!quiet) say(SAY[k] || 'Pick what you like best. "No preference" is fine too.'); }
-  if (!quiet) bring(s[1]);
+  if (!quiet) lead(s[1]);
 }
 // an answer: a cheer, then on to the next question. Someone using the keyboard moves on with Next instead
 function cheer(k) { const L = steps(), i = L.findIndex(s => s[0] === k); if (i < 0) return; if (at !== k) go(k, 1); say(pickOne(PRAISE[WHO[me].kind]), 'happy'); clearTimeout(timer); if (pressed && !L[i][2]) timer = setTimeout(() => { if (at === k && on && phase === 'ask') go(L[i + 1][0]); }, 1300); else act('happy', 1300, () => { text.textContent = 'Press Next when you are ready.'; act(rest()); }); }
 function show(p) {
-  phase = p; clearTimeout(timer); mark(); count.textContent = '';
+  phase = p; clearTimeout(timer); mark(); count.textContent = ''; dock();
   if (p === 'ask') return go('room', 1), say('Let\'s look at your room again. Change any answer you like.');
   if (p === 'work') { btns.replaceChildren(); say(WHO[me].kind === 'dog' ? 'Fetching your three designs. Good things take a moment.' : 'Growing your three designs. Good things take a moment.'); return; }
   const quote = $('quote'), small = innerWidth < 861, under = n => { const r = n.getBoundingClientRect(), y = small ? r.top - $('stage').offsetHeight - 14 : r.top - 14; if (small || y < 0) scrollTo({ top: scrollY + y, behavior: still.matches ? 'auto' : 'smooth' }); }, q = quote && button('Get a quote', () => quote.click());
-  if (p === 'done') { btns.replaceChildren(...[button('Change a design', () => { [...$('tabs').children].pop().click(); if (small) setTimeout(() => under($('tabs')), 80); }, 1), q].filter(Boolean)); say(made ? 'Here they are! Pick a small picture to see each design.' : `Welcome back! I'm ${WHO[me].name}. Your design is right where you left it.`, made ? 'happy' : 'wave'); if (made) under(small ? $('ctl') : $('left')); }
+  if (p === 'done') { btns.replaceChildren(...[button('Change a design', () => { [...$('tabs').children].pop().click(); if (small) setTimeout(() => under($('tabs')), 80); }, 1), q].filter(Boolean)); say(made ? (small ? 'Here they are! You can change anything in them: cabinets, colors, handles and more.' : 'Here they are! Pick a small picture to see each one. Then make it yours: you can change the cabinets, colors, handles and more.') : `Welcome back! I'm ${WHO[me].name}. Your design is right where you left it, and you can still change anything in it.`, made ? 'happy' : 'wave'); if (made) under(small ? $('ctl') : $('left')); }
   if (p === 'edit') { btns.replaceChildren(...[button('Next tip', () => { tip = (tip + 1) % TIPS.length; say(TIPS[tip]); }), q].filter(Boolean)); say(TIPS[tip]); }
 }
 function swap() { const k = Object.keys(WHO); me = k[(k.indexOf(me) + 1) % k.length]; dress(); go('hello', 1); text.textContent = HELLO[me]; act('come', 800, () => act('wave', 2600)); }
-function turn(v) { on = v; kept.off = !v; keep(); root.classList.toggle('off', !v); sw.setAttribute('aria-checked', v); swT.textContent = v ? 'Guide' : 'Turn the guide back on'; sw.setAttribute('aria-label', 'Animated guide'); clearTimeout(timer); clearTimeout(mood); if (!v) { mark(); act(''); } else { phase = ''; look(); if (phase === 'ask' && at === 'hello') act('come', 800, () => go('hello')); } }
+function turn(v) { on = v; kept.off = !v; keep(); root.classList.toggle('off', !v); sw.setAttribute('aria-checked', v); swT.textContent = v ? 'Guide' : 'Turn the guide back on'; sw.setAttribute('aria-label', 'Animated guide'); clearTimeout(timer); clearTimeout(mood); dock(); if (!v) { mark(); act(''); } else { phase = ''; look(); if (phase === 'ask' && at === 'hello') act('come', 800, () => go('hello')); } }
 sw.onclick = () => turn(!on);
-let trick = 0; face.onclick = () => { const T = TRICKS[me]; act(T[trick++ % T.length], 2200); };
+let trick = 0; face.onclick = () => { if (root.classList.contains('dock')) { const v = root.classList.contains('shut'); bubble(v); act(v ? 'happy' : '', 900); return; } const T = TRICKS[me]; act(T[trick++ % T.length], 2200); };
 
 // ---------- watching the page
 function look() {
@@ -207,6 +221,8 @@ function look() {
   if (p === phase) { if (p === 'ask') { const s = steps().find(q => q[0] === at); if (at !== 'hello') s ? mark(s[1]) : go('room', 1); } return; }
   if (p === 'ask' && at === 'hello') { phase = p; go('hello'); } else if (p === 'ask' && !phase) { phase = p; go(at); } else show(p);
 }
+// a choice that can't work here: the page shows the reason, and the guide says it too, then waits
+document.addEventListener('rb-why', e => { if (!on) return; const { id, text: t } = e.detail; clearTimeout(timer); if (phase === 'ask') { if (id && id !== at && steps().some(s => s[0] === id)) go(id, 1); say(t + ' Pick another one, or press Next.', 'think talk'); } else if (phase === 'edit') say(t, 'think talk'); });
 let soon = 0; const later = () => { clearTimeout(soon); soon = setTimeout(look, 60); };
 const mo = new MutationObserver(later); mo.observe($('cards'), { attributes: true, childList: true }); mo.observe($('quiz'), { childList: true, attributes: true, attributeFilter: ['hidden'] }); mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 // pictures can fail to draw on an old device, so never wait for them forever

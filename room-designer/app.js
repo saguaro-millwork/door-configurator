@@ -13,15 +13,15 @@ const inches = v => { v = String(v).trim().toLowerCase().replace(/[’′]/g, "'
 const feet = n => { n = Math.round(n); return `${Math.floor(n / 12)}' ${n % 12}"`; };
 const F = { fA: 'A', fLeft: 'left', fRight: 'right', fC: 'ceiling', fPenL: 'penLen', fAngW: 'angW' };
 function showSizes() {
-  $('sizeLimit').textContent = limit; $('sizeLimit').hidden = !limit;
+  for (const [id, on] of [['sizeLimit', !limWin], ['winLimit', limWin]]) { $(id).textContent = on ? limit : ''; $(id).hidden = !limit || !on; }
   const r = RB.cleanRoom({ ...st.room, group: st.group }), k = RB.kit(st.group), sh = ['one', 'L-left', 'L-right', 'U'].includes(st.room.shape) ? st.room.shape : 'one';
   $('fA').value = feet(r.A); $('fLeft').value = feet(r.B); $('fRight').value = feet(r.C); $('fC').value = feet(r.ceiling); $('fShape').value = sh; $('fPen').value = r.pen; $('fAng').value = r.ang; $('fAngW').value = feet(r.angW); $('fAngC').value = r.angCab; $('lAngC').hidden = !k || !r.ang; $('angCabs').hidden = r.angCab === 'bare'; $('angBare').hidden = r.angCab !== 'bare'; $('lAngW').hidden = $('angNote').hidden = !r.ang; $('fPenL').value = feet(r.penLen || 96);
-  $('lShape').hidden = $('lPen').hidden = !k; $('lPenL').hidden = !r.pen; $('lLeft').hidden = !k || r.pen === 'B' || !['L-left', 'U'].includes(r.shape); $('lRight').hidden = !k || r.pen === 'C' || !['L-right', 'U'].includes(r.shape); $('penNote').hidden = !r.pen;
+  $('lShape').hidden = !k; $('lPen').hidden = st.group !== 'kitchen'; $('lPenL').hidden = !r.pen; $('lLeft').hidden = !k || r.pen === 'B' || !['L-left', 'U'].includes(r.shape); $('lRight').hidden = !k || r.pen === 'C' || !['L-right', 'U'].includes(r.shape); $('penNote').hidden = !r.pen;
   showWins(r);
   $('rooms').replaceChildren(...Object.entries(RB.GROUPS).map(([g, n]) => { const b = el('button', { className: 'pick', textContent: n, onclick: () => setGroup(g) }); b.setAttribute('aria-pressed', g === st.group); return b; }));
 }
-let limit = '';
-function sizeChanged(key, v, why) { limit = why || (['left', 'right'].includes(key) && (v < RB.sideMin(st.group) || v > 300) ? `The ${key} wall can be ${feet(RB.sideMin(st.group))} to ${feet(300)} long here, so ${feet(v < 300 ? RB.sideMin(st.group) : 300)} is used.` : key === 'angW' && (v < roomNow().angMin || v > 96) ? `An angled wall can be ${feet(roomNow().angMin)} to ${feet(96)} wide here${roomNow().angCab === 'run' ? ', so a cabinet fits on it' : roomNow().angMin > 18 ? ', so the doors and drawers beside it can open' : ''}, so ${feet(v < 96 ? roomNow().angMin : 96)} is used.` : key === 'penLen' && (v < RB.sideMin(st.group) || v > 192) ? `A peninsula can be ${feet(RB.sideMin(st.group))} to ${feet(192)} long here, measured from the main wall, so ${feet(v < 192 ? RB.sideMin(st.group) : 192)} is used.` : ''); st.room[key] = v; st.touched[key] = 1; if (key === 'shape' && v !== 'one' && !st.touched.side) st.room.side = st.room.side || 132; showSizes(); redraw(); save(); }
+let limit = '', limWin = false;
+function sizeChanged(key, v, why) { limWin = key.startsWith('window'); limit = why || (['left', 'right'].includes(key) && (v < RB.sideMin(st.group) || v > 300) ? `The ${key} wall can be ${feet(RB.sideMin(st.group))} to ${feet(300)} long here, so ${feet(v < 300 ? RB.sideMin(st.group) : 300)} is used.` : key === 'angW' && (v < roomNow().angMin || v > 96) ? `An angled wall can be ${feet(roomNow().angMin)} to ${feet(96)} wide here${roomNow().angCab === 'run' ? ', so a cabinet fits on it' : roomNow().angMin > 18 ? ', so the doors and drawers beside it can open' : ''}, so ${feet(v < 96 ? roomNow().angMin : 96)} is used.` : key === 'penLen' && (v < RB.sideMin(st.group) || v > 192) ? `A peninsula can be ${feet(RB.sideMin(st.group))} to ${feet(192)} long here, measured from the main wall, so ${feet(v < 192 ? RB.sideMin(st.group) : 192)} is used.` : ''); st.room[key] = v; st.touched[key] = 1; if (key === 'shape' && v !== 'one' && !st.touched.side) st.room.side = st.room.side || 132; showSizes(); redraw(); save(); }
 for (const id in F) $(id).onchange = e => { const n = inches(e.target.value); if (n > 0) sizeChanged(F[id], n); else showSizes(); };
 $('fShape').onchange = e => sizeChanged('shape', e.target.value);
 $('fAng').onchange = e => sizeChanged('ang', e.target.value);
@@ -98,8 +98,18 @@ function showQuiz(on) {
   $('quiz').hidden = !on; if (!on || $('quiz').dataset.g === st.group + JSON.stringify(st.quiz)) return; $('quiz').dataset.g = st.group + JSON.stringify(st.quiz);
   $('quiz').replaceChildren(...RB.questions(st.group).map(q => el('fieldset', {}, el('legend', { textContent: q.q }), el('div', { className: 'opts' }, ...q.o.map(([v, t]) => {
     const many = st.quiz[q.id] || [], i = el('input', { type: q.multi ? 'checkbox' : 'radio', name: 'q-' + q.id, id: `q-${q.id}-${v || 'any'}`, value: v, checked: q.multi ? many.includes(v) : (st.quiz[q.id] || '') === v });
-    i.onchange = () => { if (q.multi) st.quiz[q.id] = i.checked ? [...(st.quiz[q.id] || []), v] : (st.quiz[q.id] || []).filter(x => x !== v); else st.quiz[q.id] = v; $('quiz').dataset.g = st.group + JSON.stringify(st.quiz); save(); answered(); };
-    return el('label', {}, i, el('span', { textContent: t })); })))));
+    i.onchange = e => { if (v && i.checked) { const t = RB.tryAnswer(roomNow(), st.group, st.quiz, q.id, v, 1); if (!t.ok) { e.stopPropagation(); i.checked = false; if (!q.multi) { const o = $(`q-${q.id}-${st.quiz[q.id] || 'any'}`); if (o) o.checked = true; } sayNo(q.id, t.why); return; } noted = t.note ? { id: q.id, text: t.note } : null; } else noted = null;
+      if (q.multi) st.quiz[q.id] = i.checked ? [...(st.quiz[q.id] || []), v] : (st.quiz[q.id] || []).filter(x => x !== v); else st.quiz[q.id] = v; $('quiz').dataset.g = st.group + JSON.stringify(st.quiz); save(); answered(); };
+    return el('label', {}, i, el('span', { textContent: t })); })), el('div', { className: 'why', id: 'why-' + q.id, hidden: true }))));
+}
+/* An answer that can't work in this room looks different, and says why when it is picked. */
+let noted = null, marking = 0;
+const tell = (id, text) => document.dispatchEvent(new CustomEvent('rb-why', { detail: { id, text } }));
+function whyBox(id, text, good) { const w = $('why-' + id); if (!w) return; w.replaceChildren(...(text ? [el('p', { className: good ? 'good' : 'err', textContent: text })] : [])); w.hidden = !text; }
+function sayNo(id, text) { whyBox(id, text); $('why-' + id).firstChild.setAttribute('role', 'alert'); if (view) hint(text); tell(id, text); }
+function markQuiz() {
+  clearTimeout(marking); if ($('quiz').hidden) return; const r = roomNow(), g = st.group, a = JSON.parse(JSON.stringify(st.quiz)), L = [...$('quiz').querySelectorAll('input')].filter(i => i.value), k = noted; for (const q of RB.questions(g)) whyBox(q.id, k && k.id === q.id ? k.text : '', 1); noted = null; if (k) { if (view) hint(k.text); setTimeout(() => tell(k.id, k.text)); }
+  const step = () => { const t = performance.now(); while (L.length && performance.now() - t < 12) { const i = L.shift(), id = i.name.slice(2); if (!i.isConnected) return; const t = RB.tryAnswer(r, g, a, id, i.value); i.parentElement.classList.toggle('no', !t.ok); if (!t.ok && i.checked) whyBox(id, RB.tryAnswer(r, g, a, id, i.value, 1).why); } if (L.length) marking = setTimeout(step); }; marking = setTimeout(step, 30);
 }
 const err = t => { $('err').textContent = t; $('err').hidden = !t; };
 const WHY = { rate_limited: 'Claude is busy or your usage limit was reached. Please try again in a little while.', session_expired: 'Please sign in again, then try once more.', image_rejected: 'One of the photos could not be read. Try removing the newest one.', images_unavailable: 'Photos cannot be sent from here, so please describe your room in words.', refused: 'Claude could not help with that request. Try wording it another way.', invalid_json: 'The answer came back incomplete. Please try again.' };
@@ -139,7 +149,7 @@ $('msg').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposi
 $('stop').onclick = () => ctl && ctl.abort();
 $('go').onclick = async () => {
   if (ctl) return; if (st.designs.some(d => d.hist && d.hist.length) && !$('go').dataset.sure) { $('go').dataset.sure = 1; $('go').textContent = 'Replace the design you changed?'; setTimeout(() => { delete $('go').dataset.sure; showChat(); }, 5000); return; } delete $('go').dataset.sure; const t = $('msg').value.trim(); if (t && !asking()) { say('you', t); $('msg').value = ''; } const mine = st;
-  if (asking()) { err(''); pickd = null; clearTimeout(later); st.designs = fromQuiz(); st.sel = 0; showChat(); save(); scroll(); await redraw(); return; }
+  if (asking()) { err(''); fold(false); pickd = null; clearTimeout(later); st.designs = fromQuiz(); st.sel = 0; showChat(); save(); scroll(); await redraw(); return; }
   await ask(picKey() !== st.seen && pics.S.length + pics.I.length ? 'Looking at your photos' : 'Creating three designs, usually under a minute', async signal => {
     const first = await look(signal); if (mine !== st) return; if (first) $('busyText').textContent = 'Creating three designs, usually under a minute';
     const r = await json(RB.prompts.design(st), { signal }); if (mine !== st) return; const d = (Array.isArray(r.designs) ? r.designs : []).filter(q => q && typeof q === 'object').slice(0, 3);
@@ -163,12 +173,12 @@ function answered() {
   const old = cur ? RB.notes(cur) : [];
   // designs nobody has changed by hand follow the answers too; one that was changed waits for the button
   if (!isEx()) { if (!st.designs.every(d => d.preset && !(d.hist && d.hist.length))) return; const n = fromQuiz(); if (n.length !== st.designs.length) return; st.designs = n.map((d, i) => ({ ...d, pic: st.designs[i].pic })); clearTimeout(later); const g = st; later = setTimeout(() => { if (g === st && !isEx()) redraw(); }, 2500); save(); }
-  redraw(true); const add = RB.notes(cur).filter(n => !old.includes(n) && !/^This island needs about|^Washers and dryers differ/.test(n)); if (add.length && view) hint(add[0]); else $('hint').hidden = true;
+  const said = noted; redraw(true); if (said) return; const add = RB.notes(cur).filter(n => !old.includes(n) && !/^This island needs about|^Washers and dryers differ/.test(n)); if (add.length && view) hint(add[0]); else $('hint').hidden = true;
 }
 const specNow = () => isEx() ? exSpec() : st.designs[st.sel].spec;
 let turn = 0;
 async function redraw(keep) {
-  const me = ++turn; cur = planOf(specNow()); if (pickd && pickd.startsWith('cab:') && !RB.canDo(cur, pickd.slice(4))) pickd = null; showEdit(); const ex = isEx(); if (keep) { showCards(); showDetail(ex ? null : cur); } if (!view) { showDetail(ex ? null : cur); return; }
+  const me = ++turn; cur = planOf(specNow()); markQuiz(); if (pickd && pickd.startsWith('cab:') && !RB.canDo(cur, pickd.slice(4))) pickd = null; showEdit(); const ex = isEx(); if (keep) { showCards(); showDetail(ex ? null : cur); } if (!view) { showDetail(ex ? null : cur); return; }
   $('tag').textContent = ex ? exName() : cur.spec.name;
   if (!ex) for (let i = 0; i < st.designs.length; i++) { const d = st.designs[i], k = JSON.stringify([roomNow(), d.spec]); if (d.pic && (keep || d.key === k) || keep && i === st.sel) continue; view.keep = !!keep; view.marked = null; await view.show(planOf(d.spec)); if (me !== turn) return; const pic = await view.picture(640, 400, true, 24, 2500); if (me !== turn) return; d.pic = pic; d.key = k; showCards(); }
   const plan = cur; for (const k of ['vIF', 'vIB']) $(k).hidden = !plan.island; view.keep = !!keep; view.marked = pickd; await view.show(plan); if (me !== turn) return;
@@ -183,14 +193,20 @@ function showTab() {
   $('setup').hidden = editing(); $('edit').hidden = !editing(); document.body.classList.toggle('editing', editing());
 }
 // on a phone the picture stays at the top while you make choices, and lets go once you reach the details below them
+// fold the room picture away to see more options, like the Hide button on the door page
+$('mini').onclick = () => fold(!document.body.classList.contains('nopic'));
+function fold(v) { document.body.classList.toggle('nopic', v); const b = $('mini'); b.textContent = v ? '▾ Show the room' : '▴ Hide'; b.setAttribute('aria-expanded', !v); b.setAttribute('aria-label', v ? 'Show the room picture' : 'Hide the room picture to see more options'); past(); }
+for (const t of ['pointerdown', 'dblclick', 'wheel', 'keydown']) $('mini').addEventListener(t, e => e.stopPropagation());
 const past = () => document.body.classList.toggle('past', $('detail').getBoundingClientRect().top < innerHeight * .55);
 addEventListener('scroll', past, { passive: true });
 function setTab(k, part) { const was = tab; tab = k; if (was !== k) { showTab(); if (k !== 'edit' && pickd) { pickd = null; if (view) view.mark(null); } if (innerWidth > 860) scrollTo({ top: 0 }); } showEdit(part); past(); }
-function showEdit(part) { if (!editing()) return; if (!cur) cur = planOf(specNow()); if (!ed) ed = RB.editor($('edit'), { plan: () => cur, group: () => st.group, set: q => { why = ''; change(RB.cleanSpec({ ...cur.spec, ...q }, st.group), 1); redraw(true); }, edit: changeCab, move: moved, undo: () => step('hist', 'redo'), redo: () => step('redo', 'hist'), can: () => { const d = st.designs[st.sel]; return [!!(d && d.hist && d.hist.length), !!(d && d.redo && d.redo.length)]; }, sel: () => pickd, pick, msg: () => why }); ed.render(part); }
+function showEdit(part) { if (!editing()) return; if (!cur) cur = planOf(specNow()); if (!ed) ed = RB.editor($('edit'), { plan: () => cur, group: () => st.group, set: (q, say) => { why = say || ''; change(RB.cleanSpec({ ...cur.spec, ...q }, st.group), 1); if (why) tell('edit', why); redraw(true); }, no: t => tell('edit', t), edit: changeCab, move: moved, undo: () => step('hist', 'redo'), redo: () => step('redo', 'hist'), can: () => { const d = st.designs[st.sel]; return [!!(d && d.hist && d.hist.length), !!(d && d.redo && d.redo.length)]; }, sel: () => pickd, pick, msg: () => why }); ed.render(part); }
 // the first change to the example makes it the visitor's own design
 function change(spec, hand) {
+  let guard = '';
   if (isEx()) { st.designs = [{ spec: exSpec() }]; st.sel = 0; showChat(); }
-  const d = st.designs[st.sel], lost = cur ? cur.lost : 0; d.hist = [...(d.hist || []), d.spec].slice(-40); d.redo = []; d.spec = spec; if (hand) { d.preset = 0; spec.idea = ''; spec.why = []; if (!/, your version$/.test(spec.name)) spec.name = spec.name.slice(0, 34) + ', your version'; } const n = planOf(spec); if (n.lost > lost) why = `${n.lost - lost === 1 ? 'One cabinet you changed is' : 'Some cabinets you changed are'} no longer in this layout. Undo brings ${n.lost - lost === 1 ? 'it' : 'them'} back.`; save();
+  if (hand && cur) { const g = RB.topGuard(cur, planOf(spec)); if (g) { spec = RB.cleanSpec({ ...spec, ...g.set }, st.group); guard = g.say; why = [why, guard].filter(Boolean).join(' '); } }
+  const d = st.designs[st.sel], lost = cur ? cur.lost : 0; d.hist = [...(d.hist || []), d.spec].slice(-40); d.redo = []; d.spec = spec; if (hand) { d.preset = 0; spec.idea = ''; spec.why = []; if (!/, your version$/.test(spec.name)) spec.name = spec.name.slice(0, 34) + ', your version'; } const n = planOf(spec); if (n.lost > lost) why = (why ? why + ' ' : '') + `${n.lost - lost === 1 ? 'One cabinet you changed is' : 'Some cabinets you changed are'} no longer in this layout. Undo brings ${n.lost - lost === 1 ? 'it' : 'them'} back.`; save(); return guard;
 }
 function changeCab(id, q) {
   const r = RB.editCab(cur, id, q, spec => planOf(RB.cleanSpec(spec, st.group))); why = r.why; if (!r.plan) { showEdit(); return; }
@@ -201,7 +217,7 @@ function moved(key, r) {
   why = r.why || ''; if (!r.ok) { showEdit(); return; } const w = why, spec = RB.cleanSpec({ ...cur.spec, ...r.set, spots: r.spots }, st.group), had = Object.keys(cur.spec.edits || {}).filter(k => !(r.set && r.set.isl !== undefined && /^I/.test(k)));
   // the cabinets get new numbers: carry each one's changes along
   spec.edits = RB.keepEdits(cur, { ...spec, edits: {} }); if (r.set && !RB.isAdded(key)) for (const k in spec.edits) if (/^I\d/.test(k) || /^Ib/.test(k)) delete spec.edits[k];
-  const less = had.length - cur.lost - Object.keys(spec.edits).length; change(spec, 1); why = [w, less > 0 && `${less === 1 ? 'One cabinet you changed is' : 'Some cabinets you changed are'} no longer in this layout. Undo brings ${less === 1 ? 'it' : 'them'} back.`].filter(Boolean).join(' ');
+  const less = had.length - cur.lost - Object.keys(spec.edits).length; const g = change(spec, 1); why = [w, g, less > 0 && `${less === 1 ? 'One cabinet you changed is' : 'Some cabinets you changed are'} no longer in this layout. Undo brings ${less === 1 ? 'it' : 'them'} back.`].filter(Boolean).join(' ');
   const n = planOf(st.designs[st.sel].spec); pickd = n.spots[key] ? RB.partOf(n, key) : null; redraw(true);
 }
 function step(from, to) { const d = st.designs[st.sel]; if (!d || !d[from] || !d[from].length) return; why = ''; d[to] = [...(d[to] || []), d.spec]; d.spec = d[from].pop(); redraw(true); save(); }

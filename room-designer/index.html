@@ -27,7 +27,8 @@ header img{width:52px;height:auto;display:block;flex:none}header p{color:var(--m
 @media(max-width:860px){main{display:flex;flex-direction:column}#work,#left{display:contents}#stage{position:sticky!important;top:6px;z-index:5;flex:none;box-shadow:0 0 0 6px var(--bg)}.editing #ctl{margin-top:-6px}.editing #cards{display:none}.past #stage{position:relative!important;top:0}}
 #stage{position:relative;height:clamp(300px,60vh,720px);border-radius:10px;overflow:hidden;background:#E4DDD0;border:1px solid var(--line)}
 #stage:has(~#cards[hidden]){height:clamp(300px,calc(100vh - 184px),820px)}
-@media(max-width:860px){#stage,#stage:has(~#cards[hidden]){height:min(76vw,52vh);min-height:260px}main{padding:10px 10px 40px;gap:14px}.box{padding:14px}}
+@media(max-width:860px){body{--ph:max(260px,min(76vw,52vh))}body:has(#cards[hidden]):not(.editing){--ph:max(190px,min(60vw,34vh))}#stage,#stage:has(~#cards[hidden]){height:var(--ph);min-height:0}main{padding:10px 10px 40px;gap:14px}.box{padding:14px}}
+#mini{position:absolute;top:8px;right:8px;z-index:3;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:14px;font-weight:600;opacity:.94}.nopic #stage#stage#stage{height:48px!important;min-height:0!important;flex:none!important;background:var(--card)}.nopic #stage>:not(#mini){visibility:hidden}.nopic #mini{top:5px;left:8px;right:8px}.nopic #ctl{display:none}
 #stage canvas{display:block;width:100%;height:100%;object-fit:cover}
 #stage canvas:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
 #tag{position:absolute;left:12px;top:12px;pointer-events:none;background:#1A1714e0;color:#fff;border-radius:6px;padding:6px 11px;font-size:14px;max-width:60%}
@@ -43,7 +44,8 @@ header img{width:52px;height:auto;display:block;flex:none}header p{color:var(--m
 .cab{border:2px solid var(--acc);border-radius:10px;padding:13px;display:grid;gap:12px;scroll-margin-top:70px}.cab .note{font-size:14px}
 details{border-top:1px solid var(--line)}.cab details{border:0}summary{cursor:pointer;font-weight:600;min-height:46px;display:flex;align-items:center;gap:8px;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:'';margin-left:auto;width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:5px}details[open]>summary::after{transform:rotate(-135deg)}
 .body{display:grid;gap:14px;padding:4px 0 16px}.row{display:grid;gap:6px}.row>b{font-size:14px;font-weight:600}
-.ch{display:flex;flex-wrap:wrap;gap:6px}.ch button{min-height:42px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:7px 11px;font-size:15px;line-height:1.25;text-align:left}.ch button[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}.ch button:disabled{opacity:.42;text-decoration:line-through}
+.ch{display:flex;flex-wrap:wrap;gap:6px}.ch button{min-height:42px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:7px 11px;font-size:15px;line-height:1.25;text-align:left}.ch button[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}.ch button:disabled{opacity:.42;text-decoration:line-through}.ch button.no,.opts label.no>span{color:var(--mute);border-style:dashed;background:none}label.in.no{color:var(--mute)}.ch button.no[aria-pressed=true],.opts label.no input:checked+span{color:var(--on);background:var(--acc)}.why{display:grid;gap:8px;border-left:3px solid var(--bad);padding:2px 0 2px 10px}.why .send{justify-self:start}fieldset .why{margin-top:8px}.good{color:var(--mute)}.why:has(.good){border-color:var(--acc)}
+.dr svg{width:46px;height:44px}
 .ch.pic{display:grid;grid-template-columns:1fr 1fr}.ch.pic button{display:flex;align-items:center;gap:8px;padding:5px 9px 5px 5px;font-size:14px}.ch.pic svg{flex:none}
 .ch.pull button{min-height:46px}.ch.pull svg{color:currentColor;width:40px}
 .sws.st{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}.sws.st .sw i{height:72px;background-size:cover}
@@ -69,7 +71,7 @@ td small{display:block;color:var(--mute);font-size:14px}
 .pick[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}
 .sizes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 label{font-size:14px;font-weight:600;display:grid;gap:4px}
-.sizes+#wins{margin-top:12px}.win{border-top:1px solid var(--line);padding:4px 0}.win .sizes{padding:2px 0 10px}.win .sizes label{align-content:end}
+.win{border-top:1px solid var(--line);padding:4px 0}.win .sizes{padding:2px 0 10px}.win .sizes label{align-content:end}
 label.in{display:flex;align-items:center;gap:10px;min-height:44px}label.in input{width:22px;height:22px;accent-color:var(--acc)}
 input[type=text],input[type=number],select,textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:9px 11px;font-weight:400;font-size:16px}
 ::placeholder{color:var(--mute);opacity:.75}
@@ -111,7 +113,7 @@ a{color:var(--acc)}
 <main>
   <div id="work">
   <section id="left" aria-label="Your room">
-    <div id="stage"><div id="tag">Loading the 3D view</div>
+    <div id="stage"><button id="mini" type="button" aria-expanded="true" aria-label="Hide the room picture to see more options">▴ Hide</button><div id="tag">Loading the 3D view</div>
       <div id="what" hidden></div><div id="hint" role="status" hidden></div>
       <div id="busy" role="status" hidden><span id="busyText"></span><button id="stop">Stop</button></div></div>
     <div id="ctl"><div id="look"><button id="vIns" type="button">Walk inside</button><button id="vIF" type="button" hidden>View island (front)</button><button id="vIB" type="button" hidden>View island (back)</button></div><div id="pad" hidden><button id="wL" aria-label="Step left">←</button><button id="wF" aria-label="Walk forward">↑</button><button id="wB" aria-label="Walk back">↓</button><button id="wR" aria-label="Step right">→</button></div><div id="views"><button id="vIn" aria-label="Zoom in">+</button><button id="vOut" aria-label="Zoom out">−</button><button id="vL" aria-label="Turn left">‹</button><button id="vR" aria-label="Turn right">›</button></div></div>
@@ -122,18 +124,21 @@ a{color:var(--acc)}
     <div id="mine"></div>
     <div id="setup">
     <section class="box"><h2>Which room?</h2><div class="rooms" id="rooms"></div>
-      <div class="sizes">
+      <div class="sizes" id="shapeBox">
         <label id="lShape">Cabinet layout<select id="fShape"><option value="one">One wall</option><option value="L-left">L, corner on the left</option><option value="L-right">L, corner on the right</option><option value="U">U, three walls</option></select></label>
         <label id="lPen">Peninsula<select id="fPen"><option value="">None</option><option value="B">On the left</option><option value="C">On the right</option></select></label>
         <label id="lPenL">Peninsula length<input id="fPenL" type="text" autocomplete="off"></label>
-        <label>Main wall width<input id="fA" type="text" autocomplete="off"></label>
-        <label id="lLeft">Left wall length<input id="fLeft" type="text" autocomplete="off"></label>
-        <label id="lRight">Right wall length<input id="fRight" type="text" autocomplete="off"></label>
         <label id="lAng">Angled wall<select id="fAng"><option value="">None</option><option value="l">Left corner</option><option value="r">Right corner</option><option value="lr">Both corners</option></select></label>
         <label id="lAngC">Cabinets on the angled wall<select id="fAngC"><option value="run">Yes, continue around it</option><option value="bare">No, leave it bare</option></select></label>
         <label id="lAngW">Angled wall width<input id="fAngW" type="text" autocomplete="off"></label>
+      </div><p class="note" id="angNote" hidden>An angled wall crosses the corner at 45 degrees. Measure the other walls along their straight parts, up to where the angle starts. <span id="angCabs"> The cabinets and countertop bend with the walls, with a beveled filler at each bend.</span><span id="angBare"> Cabinets stop there with a finished end.</span></p><p class="note" id="penNote" hidden>A peninsula has no wall behind it, so it gets base cabinets, a finished back and an overhang for stools. Its length is measured from the main wall.</p>
+      <h3>Wall sizes</h3><div class="sizes" id="sizeBox">
+        <label>Main wall width<input id="fA" type="text" autocomplete="off"></label>
+        <label id="lLeft">Left wall length<input id="fLeft" type="text" autocomplete="off"></label>
+        <label id="lRight">Right wall length<input id="fRight" type="text" autocomplete="off"></label>
         <label>Ceiling height<input id="fC" type="text" autocomplete="off"></label>
-      </div><p class="note" id="angNote" hidden>An angled wall crosses the corner at 45 degrees. Measure the other walls along their straight parts, up to where the angle starts. <span id="angCabs"> The cabinets and countertop bend with the walls, with a beveled filler at each bend.</span><span id="angBare"> Cabinets stop there with a finished end.</span></p><p class="note" id="penNote" hidden>A peninsula has no wall behind it, so it gets base cabinets, a finished back and an overhang for stools. Its length is measured from the main wall.</p><div id="wins" role="group" aria-label="Windows"></div><p class="err" id="sizeLimit" role="status" hidden></p><p class="note" id="sizeNote">Type sizes like 12' 6" or 150. Not sure? Leave them and we estimate from your photos.</p></section>
+      </div><p class="err" id="sizeLimit" role="status" hidden></p><p class="note" id="sizeNote">Type sizes like 12' 6" or 150. Not sure? Leave them and we estimate from your photos.</p></section>
+    <section class="box" id="winBox"><h2>Windows</h2><p class="note">Check each wall that has a window, so no cabinet or shelf is put in front of it. No windows? Go on to the next step.</p><div id="wins" role="group" aria-label="Windows"></div><p class="err" id="winLimit" role="status" hidden></p></section>
     <section class="box" id="bS"><div class="head"><h2>Photos of your space</h2><span id="nS"></span></div><div class="pics" id="pS"></div><button class="drop" id="aS">Add photos of your space</button><input id="iS" type="file" accept="image/*" multiple hidden></section>
     <section class="box" id="bI"><div class="head"><h2>Inspiration photos</h2><span id="nI"></span></div><div class="pics" id="pI"></div><button class="drop" id="aI">Add rooms you love</button><input id="iI" type="file" accept="image/*" multiple hidden></section>
     <section class="box"><h2 id="talkH">Tell us what you want</h2><div class="rooms" id="modes"></div><div id="quiz" hidden></div><div id="log" aria-live="polite"></div><div class="chips" id="chips"></div>
@@ -147,6 +152,6 @@ a{color:var(--acc)}
   <section id="detail" aria-live="polite"></section>
 </main>
 <footer><span>Room pictures are drawn to scale from Saguaro cabinet sizes. Appliances, counters, tile, sinks and decor are shown for the look only. Not a quote.</span><span>480-851-6722 · info@saguaroz.com</span></footer>
-<script src="site.js?v=d4345d6c"></script><script src="three.min.js?v=ac4679b1"></script><script src="catalog.js?v=2873db9f"></script><script src="engine.js?v=b5c8d02c"></script><script src="stone.js?v=8cc55d89"></script><script src="scene.js?v=c45a3336"></script><script src="brain.js?v=878c4816"></script><script src="quiz.js?v=46e15381"></script><script src="options.js?v=50b4bb2f"></script><script src="lead.js?v=9f8b9412"></script><script src="app.js?v=5912d816"></script><script src="guide.js?v=afed7092"></script>
+<script src="site.js?v=d4345d6c"></script><script src="three.min.js?v=ac4679b1"></script><script src="catalog.js?v=2873db9f"></script><script src="engine.js?v=1e9996b7"></script><script src="stone.js?v=4b724cde"></script><script src="scene.js?v=e13c8867"></script><script src="brain.js?v=e6b274ca"></script><script src="quiz.js?v=c5ac3637"></script><script src="options.js?v=0721fc58"></script><script src="check.js?v=a2e2140c"></script><script src="lead.js?v=9f8b9412"></script><script src="app.js?v=ac808bf6"></script><script src="guide.js?v=c2366f89"></script>
 </body>
 </html>
