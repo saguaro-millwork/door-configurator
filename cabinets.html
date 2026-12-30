@@ -199,6 +199,7 @@ const FAM={
  '1DB':{n:'Single drawer, 12" high',d:24,h:[12],w:[18,24,30,36],dw:24,dh:12,float:1,desc:'Single drawer, 12" high with no toe kick, for benches, window seats, platforms and under a tower oven'},
  DB:{n:'Desk drawer and door',d:24,h:[28.5],w:[12,15,18,21,24],dw:18,dh:28.5,desc:'Desk base: one 6" drawer over an 18" door, 28 1/2" high for a 30" desk'},
  DFD:{n:'Desk file drawers',d:24,h:[28.5],w:[18,21,36],dw:21,dh:28.5,desc:'Desk base with two equal 12" fronts for hanging files'},
+ D2DF:{n:'Desk 2 drawers over file drawer',d:24,h:[28.5],w:[18,21,36],dw:18,dh:28.5,desc:'Desk base: two regular drawers over one 12" file drawer for hanging files'},
  D3DB:{n:'Desk 3-drawer',d:24,h:[28.5],w:[12,15,18,21,24],dw:18,dh:28.5,desc:'Desk base: one 6" front over two equal fronts'},
  KD:{n:'Knee drawer',d:22,h:[5],w:[24,27,30,33,36],dw:30,dh:5,float:1,desc:'Knee drawer that hangs between two cabinets: 5" high with a 4 5/8" front'},
  OC3D:{n:'Oven, 3 drawers',d:24,h:[84,90,96],w:[30,33],dw:30,dh:84,ovn:[22,52],desc:'Tall single-oven cabinet: two upper doors, one oven opening, three drawers'},
@@ -264,7 +265,7 @@ const FAM={
  VFS:{n:'Furniture-style vanity',d:21,w:[30,36,48,60,72],dw:36,legs:8,desc:'Furniture-style vanity on an applied base of 1 1/2" x 1 1/2" hardwood legs and rails, all finished to match the doors, with an open shelf resting on the rails and a door-style panel on each side. The box sits 8" up between the legs, all within the overall width. The drawer and door layout is set on your drawings; a drawer over a door per bay is shown'},
  WMC:{n:'Wall microwave',d:16,h:[30,36,42],w:[27,30],dw:30,dh:36,desc:'16" deep wall cabinet with an 18" open microwave bay and doors above'}};
 const RAS=false;// Rev-A-Shelf inserts: preview only until permission is confirmed (the website copy sets this false)
-const ORDER=['W','WR','WBC','WDC','WMC','WS','WC1D','WC2D','WC3D','WL','WBL','WOS','WOE','WSP','AG','AGL','WWC','WWX','WWL','W2D','WSB','WSD','WER','WSE','WAE','AGC','B','B2D','BFH2D','BFHD','2DB','3DB','4DB','5DB','6DB','1DB','SB','SB2F','SBD','SBI','FSB','CB','RTB','BM','BWP','BWPD','BSD','BSP','BUP','BKB','BOE','BPO','BWB','BTD','BBC','BBFH','BLS','DLS','DSB','3DC','BAE','PC','TD1','TD2','TD3','THD','TFH','TB','TBL','T3T','OC','OC3D','DOC','TM','TM3D','VB','VBFH','VDB','VSB','VSB1D','VSB2F','V2DB','VC1','VC2','VCD','VFS','VSBD','VSBI','VH','VHD','VCT','VT','FVB','FVSB','FV2D','FV3D','FVD','FVO','VPO','VOD','DB','DFD','D3DB','KD','HT','HB','HC'].filter(k=>RAS||!FAM[k].ras);
+const ORDER=['W','WR','WBC','WDC','WMC','WS','WC1D','WC2D','WC3D','WL','WBL','WOS','WOE','WSP','AG','AGL','WWC','WWX','WWL','W2D','WSB','WSD','WER','WSE','WAE','AGC','B','B2D','BFH2D','BFHD','2DB','3DB','4DB','5DB','6DB','1DB','SB','SB2F','SBD','SBI','FSB','CB','RTB','BM','BWP','BWPD','BSD','BSP','BUP','BKB','BOE','BPO','BWB','BTD','BBC','BBFH','BLS','DLS','DSB','3DC','BAE','PC','TD1','TD2','TD3','THD','TFH','TB','TBL','T3T','OC','OC3D','DOC','TM','TM3D','VB','VBFH','VDB','VSB','VSB1D','VSB2F','V2DB','VC1','VC2','VCD','VFS','VSBD','VSBI','VH','VHD','VCT','VT','FVB','FVSB','FV2D','FV3D','FVD','FVO','VPO','VOD','DB','DFD','D2DF','D3DB','KD','HT','HB','HC'].filter(k=>RAS||!FAM[k].ras);
 let PARTS=[];let accIns='',hand='R',_hwInit=0,showTop=false,fam='B',W=24,H=34.5,doorI=2,sp=0,fin='n',dfSlab=false,showFronts=true,openD=false,O=null;
 const p2=n=>String(n).padStart(2,'0');
 // codes as printed in the Saguaro cabinet catalog (W930, B24FH, BB36, LS36, T2484, WM3036, W3612-24); the older builder codes still parse
@@ -309,7 +310,7 @@ function parse0(s){let m;
   if(m=/^TM(\d{2})(\d{2})-3D$/.exec(s))return['TM3D',+m[1],+m[2]];
   if(m=/^(4DB|5DB|1DB)(\d{2})$/.exec(s))return[m[1],+m[2],m[1]==='1DB'?12:34.5];
   if(m=/^6DB(\d{2})$/.exec(s))return['6DB',+m[1],60];
-  if(m=/^(D3DB|DFD|DB)(\d{2})$/.exec(s))return[m[1],+m[2],28.5];
+  if(m=/^(D3DB|D2DF|DFD|DB)(\d{2})$/.exec(s))return[m[1],+m[2],28.5];
   if(m=/^KD(\d{2})$/.exec(s))return['KD',+m[1],5];
   if(m=/^(HT|HB|HC)(\d{2})$/.exec(s))return[m[1],+m[2],36];
   if(m=/^(BTD|VPO|VOD|BPO|BWB|2DB|3DB|SB|VDB|VSB|VB|B)0?(\d{1,2})$/.exec(s))return[m[1],+m[2]];return null;}
@@ -324,7 +325,7 @@ const CATS=[['wall','Wall',['W','WR','W2D','WS','WMC','WL','WBL','WOS','WOE','WS
   ['tall','Tall and pantry',['PC','TD1','TD2','TD3','THD','TFH','TB','TBL','T3T','OC','OC3D','DOC','TM','TM3D']],
   ['van','Vanity',['VB','VBFH','VDB','VSB','VSB1D','VSB2F','V2DB','VSBD','VSBI','VC1','VC2','VCD','VFS','VH','VHD','VCT','VT','VPO','VOD']],
   ['fv','Floating vanity',['FVB','FVSB','FV2D','FV3D','FVD','FVO']],
-  ['spec','Specialty',['AG','AGL','WWC','WWX','WWL','DB','DFD','D3DB','KD','HT','HB','HC']]];
+  ['spec','Specialty',['AG','AGL','WWC','WWX','WWL','DB','DFD','D2DF','D3DB','KD','HT','HB','HC']]];
 const famOK=k=>FAM[k]&&(RAS||!FAM[k].ras||k==='BTD');
 const catOf=k=>(CATS.find(c=>c[2].includes(k))||CATS[CATS.length-1])[0];
 let cat=null;
@@ -354,7 +355,7 @@ function ui(){const f=FAM[fam];if(!cat)cat=catOf(fam);
     `<b>Back:</b> ¾" ply in a full dado`,`<b>Assembly:</b> #9 GRK wood screws with glue and nails`,
     `<b>Hinges:</b> Salice Silentia+ 110°, full overlay, soft close, 3-way adjustable`,
     f.ins?`<b>Insert:</b> Rev-A-Shelf ${f.ins[W]||''}, mounted to the front so it pulls out with it`:'',
-    /DB|^B$|OC|VDB|BWB|DFD|KD|VSBD|RTB|BM|BWPD|SBD|SBI|BSD|VHD|VCT|^TM3D|^FV[23D]|^WC|^TD/.test(fam)?`<b>Drawers:</b> ½" prefinished UV Birch ply dovetail boxes on Salice Progressa full-extension undermount runners with Smove soft close`:'',
+    /DB|^B$|OC|VDB|BWB|DFD|D2DF|KD|VSBD|RTB|BM|BWPD|SBD|SBI|BSD|VHD|VCT|^TM3D|^FV[23D]|^WC|^TD/.test(fam)?`<b>Drawers:</b> ½" prefinished UV Birch ply dovetail boxes on Salice Progressa full-extension undermount runners with Smove soft close`:'',
     /^(FV(2D|3D|D|O)|SBD|VSBD)$/.test(fam)?`<b>Top drawer:</b> U-shaped, notched at the back to clear the drain and water lines`:'',`<b>Shelves:</b> ¾" UV Birch ply, adjustable`].filter(Boolean).join('<br>');}
 $('codeIn').addEventListener('change',()=>{const r=parse($('codeIn').value);if(!r){$('codeErr').hidden=false;const t=$('codeIn').value.trim().toUpperCase();$('codeErr').textContent=MODN[t]?`${t} is an option (${MODN[t]}). Add it after a cabinet code, for example W3036-${t}.`:'That code isn\'t in the library yet. Try W3036, B18, 3DB24, SB36, T2484 or VSB30.';return;}
   $('codeErr').hidden=true;fam=r[0];W=r[1];H=r[2]||34.5;cat=catOf(fam);$('fq').value='';if(mods.includes('BLP')){const A=accOpts();if(A.length)accIns=A[0][0];}go();});
@@ -1080,6 +1081,7 @@ async function build(){await loadHG();const f=FAM[fam];if(camFam!==fam+hand){cam
   else if(fam==='1DB'||fam==='KD')col(0,W,y0,y1,'drawer');
   else if(fam==='DB'){col(0,W,y1-6,y1,'drawer');doorsRow(y0,y1-6);shelves.push(y0+(y1-6-y0)/2);}
   else if(fam==='DFD'){const m=y0+(y1-y0)/2;col(0,W,m,y1,'drawer');col(0,W,y0,m,'drawer');}
+  else if(fam==='D2DF'){const a=y1-6.3125,b=a-6;col(0,W,a,y1,'drawer');col(0,W,b,a,'drawer');col(0,W,y0,b,'drawer');}// fronts 6", 5 7/8" and 12", the bottom one the same as DFD
   else if(fam==='D3DB'){const a=y1-6,b=a-(a-y0)/2;col(0,W,a,y1,'drawer');col(0,W,b,a,'drawer');col(0,W,y0,b,'drawer');}
   else if(fam==='OC3D'){const lo=ovn[0],b=lo-6,m=y0+(b-y0)/2;col(0,W,b,lo,'drawer');col(0,W,m,b,'drawer');col(0,W,y0,m,'drawer');doorsRow(ovn[1],Hc);shelves.push(ovn[1]+(Hc-ovn[1])/2);}
   else if(fam==='DOC'){col(0,W,y0,ovn[0],'drawer');doorsRow(ovn[1],Hc);shelves.push(ovn[1]+(Hc-ovn[1])/2);}
