@@ -84,6 +84,9 @@ RB.quizDesigns = (g, a) => {
     // with nothing picked, the first media wall is the one the page opens with
     if (g === 'media' && i === 0 && ['', 'towers'].includes(one('layout')) && !one('surround')) { const d = RB.PRESETS.media[0]; s.bridge = one('storage') !== 'shelves'; s.over = d.over; s.crown = d.crown; if (!(+one('tv') > 85)) { s.sideL = d.sideL; s.sideR = d.sideR; } if (!one('tv')) s.tv = d.tv; if (!one('color')) Object.assign(s, { finish: d.finish, accent: d.accent }); if (!one('style')) s.door = d.door; if (!one('metal')) s.handles = d.handles; }
     if (g === 'media') { s.surround = { kind: s.surround }; if (one('surround') && !one('layout')) s.layout = 'fireplace'; if (s.bridge && !one('layout')) s.layout = 'towers'; s.splash = { kind: 'slab', color: tile }; }
+    // beside a fireplace: hiding everything means low cabinets with doors and nothing open above them. It must not add cabinets (Chris, 2026-12-30)
+    if (g === 'media' && s.layout === 'fireplace') s.storage = { shelves: 'shelves', open: 'tallopen', mixed: 'tallglass', closed: 'none' }[one('storage')] || (one('layout') || one('surround') ? ['shelves', 'tallglass', 'closed'][i] : 'shelves');
+    if (g === 'media' && one('storage') === 'closed') { s.shelfTop = false; s.over = 'doors'; }
     if (g === 'pantry') { s.fridge = s.cold ? i === 2 ? 'bi36' : 'fd36' : 'none'; s.micro = s.microw ? 'drawer' : 'none'; delete s.cold; delete s.microw; s.shelfRows = 3; s.splash.kind = 'none'; s.accentOn = i === 2 ? 'lower' : 'none'; }
     if (g === 'laundry') { if (!must.length) s.broom = i !== 2; s.wdColor = ['white', 'graphite', 'white'][i]; s.accentOn = i === 2 ? 'lower' : 'none'; }
     if (g === 'office' || g === 'media') s.accentOn = 'none';

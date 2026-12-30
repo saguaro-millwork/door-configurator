@@ -27,7 +27,7 @@ RB.PRESETS = {
     { name: 'White with walnut', idea: 'Glass-front towers, a walnut desktop and room for two when the wall allows.', door: 2, finish: P('Alabaster'), accent: S('American Walnut', 'Alder'), handles: 'Satin Nickel', desk: 'double', storage: 'mixed', above: 'shelves', files: true }],
   media: [
     { name: 'Walnut built-in', idea: 'Tall glass-door cabinets frame the TV, with open cabinets above it and low drawers below.', door: 2, finish: S('American Walnut', 'Maple'), accent: S('American Walnut', 'Maple'), handles: 'Matte Black', layout: 'towers', storage: 'mixed', tv: 75, bridge: true, over: 'open', crown: 'FST4-B', sideL: 48, sideR: 48 },
-    { name: 'Fireplace wall', idea: 'A linear fireplace under the TV, with painted cabinets and oak shelves.', door: 3, finish: P('Alabaster'), accent: S('Light Walnut', 'Oak'), handles: 'Champagne Bronze', splash: { kind: 'slab', color: '#CFC8BC' }, layout: 'fireplace', storage: 'open', tv: 65 },
+    { name: 'Fireplace wall', idea: 'A linear fireplace under the TV, with painted cabinets and oak shelves.', door: 3, finish: P('Alabaster'), accent: S('Light Walnut', 'Oak'), handles: 'Champagne Bronze', splash: { kind: 'slab', color: '#CFC8BC' }, layout: 'fireplace', storage: 'shelves', tv: 65 },
     { name: 'Floating console', idea: 'A long wall-hung console with one tall bookcase.', door: 1, finish: P('Iron Ore'), accent: N('Oak'), handles: 'Matte Black', layout: 'floating', storage: 'open', tv: 65 }]
 };
 }
