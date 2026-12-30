@@ -436,7 +436,7 @@ class View {
     for (const j of t.joints) if (j.wall === name && j.from) { const [a, b] = [j.from, j.to], L = Math.hypot(b[0] - a[0], b[1] - a[1]), o = this.box(g, 0, 36, 0, L, .015, .11, m, { nocast: 1 }); o.position.set((a[0] + b[0]) / 2, 36.008, (a[1] + b[1]) / 2); o.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]); if (j.kind === 'straight' && a[0] === b[0]) this.box(g, a[0] - .055, 34.5, b[1] - .1, .11, 1.45, .12, m, { nocast: 1 }); }
   }
   front(g, f, z, mat) {
-    if (f.t === 'open') return;
+    if (f.t === 'open' || f.t === 'bev') return;
     if (f.t === 'wine') { // racks: crossing strips, or upright dividers
       const w = f.w - 1.5, h = f.h - 1.5, D = z - 1.2, o = new T3.Group(); o.position.set(f.x + .75, f.y + .75, .5); g.add(o); if (f.k === 'c') { const n = Math.round(w / 5.2); for (let i = 1; i < n; i++) this.box(o, w * i / n - .25, 0, 0, .5, h, D, mat); return; }
       const strip = (x0, y0, x1, y1) => { const L = Math.hypot(x1 - x0, y1 - y0), q = new T3.Group(); if (L < 1.5) return; q.position.set(x0, y0, 0); q.rotation.z = Math.atan2(y1 - y0, x1 - x0); o.add(q); this.box(q, 0, -.25, 0, L, .5, D, mat); };
@@ -525,6 +525,8 @@ class View {
       const st = this.style; if (st === 7) this.style = 3; for (const [y, k] of P) this.front(e, { t: 'door', x: .06, y: y + .06, w: d - .12, h: k - .12, noh: 1 }, 0, m); this.style = st; if (toe && !cut) this.box(e, 0, 0, 0, d, toe, .7, m); return; }
     if (c.fam === 'H') return this.hood(q, c, m);
     if (c.corner) return this.corner(q, c, m);
+    if (c.fam === 'BEV') return this.bev(q, 0, w);
+    if (c.fam === 'TBV') { const k = RB.bevW(w), s = (w - k) / 2; for (const x of [.02, w - s]) this.box(q, x, 0, 0, s - .02, 34.9, d, m, { long: 1 }); this.box(q, .02, 34.9, 0, w - .04, h - 34.9, d, m); this.bev(q, s, k); c.fronts.forEach(f => this.front(q, f, d, m)); return; }
     const toe = c.fam === 'KD' ? 0 : c.toe, lo = c.legs || toe, op = c.fronts.find(f => f.t === 'open' || f.t === 'wine'), see = op || c.fronts.some(f => f.t === 'glass');
     if (c.legs) { for (const x of [.6, w - 2.6]) for (const z of [1, d - 2.6]) this.box(q, x, 0, z, 2, c.legs, 2, m); } else if (toe) this.box(q, .1, 0, 0, w - .2, toe, c.d - 3, m, { long: 1, r: .02 });
     if (see) {
@@ -703,6 +705,15 @@ class View {
   cooktop(g, c) { const x = c.x + .6, w = c.w - 1.2; this.box(g, x, 36, 1.2, w, .35, 21.6, 'steel', { r: .12 }); this.grates(g, x, w, 36.9, c.w > 34 ? 3 : 2); for (let i = 0; i < 5; i++) this.cyl(g, c.x + c.w / 2 + (i - 2) * 2.6, 36.8, 22, .7, 1, 'y', 'steel'); }
   rangetop(g, c) { const X = c.x + .1, W = c.w - .2; this.box(g, X, 27.4, 1, W, 8.4, 23.4, 'steel'); this.box(g, X, 28, 24, W, 8, 2.4, 'steel', { r: .5 }); this.box(g, X, 35.6, .4, W, .6, 25.6, 'steel', { r: .2 }); this.box(g, X + 1, 36.2, 1.5, W - 2, .12, 22, 'black'); this.knobs(g, c.x, c.w, 32, 26.6, c.w > 40 ? 8 : c.w > 33 ? 6 : 4); this.grates(g, X, W, 37, c.w > 40 ? 4 : c.w > 34 ? 3 : 2); }
   otr(g, c) { const { x, y, w, h, d } = c; this.box(g, x + .1, y, .1, w - .2, h - .1, d - 1.6, this.tone('#5B5D5F')); this.box(g, x + 1, y - .1, 2, w - 2, .2, d - 5, 'dark'); { this.box(g, x + .1, y + 1.5, d - 1.6, w - .2, h - 1.6, 1.5, 'steel', { r: .25 }); this.box(g, x + 1.6, y + 3.4, d - .2, w - 10, h - 5.4, .2, 'black'); this.box(g, x + w - 6.6, y + 2.4, d - .2, 5.6, h - 3.4, .2, 'black'); this.cyl(g, x + w - 7.8, y + h / 2 + .8, d + 1.2, .36, h - 5, 'y', 'steel'); } }
+  // a built-in beverage fridge: a steel and glass door, lit shelves with cans and bottles, and a grille at the floor
+  bev(g, x0, W) {
+    const x = x0 + .12, w = W - .24, h = 34.2, D = 22.6, y0 = 4.2, dk = this.tone('#1E2022'), B = (...a) => this.box(g, ...a); B(x, .3, 1, w, 3.9, D - 2.6, dk); for (let i = 0; i < 5; i++) B(x + .8, .9 + i * .6, D - 1.6, w - 1.6, .28, .3, 'dark');
+    B(x, y0, .4, .7, h - y0, D - .4, dk); B(x + w - .7, y0, .4, .7, h - y0, D - .4, dk); B(x + .7, y0, .4, w - 1.4, h - y0, .7, dk); B(x + .7, y0, 1.1, w - 1.4, .8, D - 1.1, dk); B(x + .7, h - 1.1, 1.1, w - 1.4, 1.1, D - 1.1, dk); B(x + 1.6, h - 1.35, D - 3, w - 3.2, .22, .5, this.ledStrip(), { nocast: 1 }).userData.plain = 1;
+    const C = ['#B9402F', '#D8D9D6', '#2F5D8A', '#D9A441', '#3C7A5A', '#8E9396'], n = Math.floor((w - 2.6) / 2.75), gap = (w - 2.6) / n, tall = [5, 12.6, 19.4, 26.2];
+    tall.forEach((y, r) => { if (r) B(x + .7, y - .3, 1.6, w - 1.4, .28, D - 3.4, 'steel'); for (const z of [D - 4.2, D - 7.4]) for (let i = 0; i < n; i++) { const X = x + 1.3 + gap * (i + .5); if (r === 0 || r === 2) { const G = this.tone(r ? ['#7A4A1E', '#2F4A34'][Math.floor(i / 3) % 2] : ['#2F4A34', '#6B2A20'][Math.floor(i / 2) % 2]); this.cyl(g, X, y + 2, z, 1.05, 3.6, 'y', G); this.cyl(g, X, y + 4.6, z, .42, 1.8, 'y', G); } else this.cyl(g, X, y + 2.3, z, 1.2, 4.5, 'y', this.tone(C[(Math.floor(i / 2) + r) % 6])); } });
+    const F = 1.5; for (const [a, b, c, e] of [[0, 0, w, F], [0, h - y0 - F, w, F], [0, F, F, h - y0 - 2 * F], [w - F, F, F, h - y0 - 2 * F]]) B(x + a, y0 + b, D, c, e, 1.5, 'steel', { r: .12 });
+    const p = this.box(g, x + F, y0 + F, D + .7, w - 2 * F, h - y0 - 2 * F, .16, this.M.glass, { nocast: 1 }); p.userData.nocast = 1; const u = x + w - .9; this.cyl(g, u, (h + y0) / 2 + 2, D + 3, .34, 20, 'y', 'steel'); for (const q of [-8, 8]) this.cyl(g, u, (h + y0) / 2 + 2 + q, D + 2.2, .22, 1.6, 'z', 'steel');
+  }
   // front-loading washers and dryers
   laundry(g, c) {
     const col = { white: '#EDEEEE', graphite: '#4A4D50', steel: '#A9ACAE' }[this.plan.spec.wdColor], m = this.tone(col), dk = this.tone('#1B1D1F'), w = c.w, F = c.d - 1.2, one = (y, h, dry) => {

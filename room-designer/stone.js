@@ -139,7 +139,7 @@ RB.stone = plan => {
   const parts = [], joints = [], notes = [], usable = look => { const [l, w] = size(look); return [l - 2 * EDGE, w - 2 * EDGE]; };
   // a straight run, which may need joints: name, look, start, end, depth, off-limit stretches, what lies under it, wall, minimum distance from a mitered corner
   const runs = []; const over = (its, x) => { const c = its.find(q => q.kind === 'cab' && !q.y && q.h < 36 && x > q.x && x < q.x + q.w); return c ? c.name.toLowerCase() : 'cabinets'; };
-  const offs = its => its.flatMap(c => c.kind === 'sink' ? (([x, , w]) => [[x - 3, x + w + 3]])(RB.sinkHole(c)) : c.kind === 'basin' ? (([x, , w]) => [[x - 3, x + w + 3]])(RB.sinkHole(c)) : ['cooktop', 'range', 'rangetop'].includes(c.kind) ? [[c.x - 3, c.x + c.w + 3]] : c.kind === 'dw' ? [[c.x - 1, c.x + 25]] : []);
+  const offs = its => its.flatMap(c => c.kind === 'sink' ? (([x, , w]) => [[x - 3, x + w + 3]])(RB.sinkHole(c)) : c.kind === 'basin' ? (([x, , w]) => [[x - 3, x + w + 3]])(RB.sinkHole(c)) : ['cooktop', 'range', 'rangetop'].includes(c.kind) ? [[c.x - 3, c.x + c.w + 3]] : c.kind === 'dw' ? [[c.x - 1, c.x + 25]] : c.fam === 'BEV' ? [[c.x - 1, c.x + c.w + 1]] : []);
   if (RB.kit(g)) {
     const legs = RB.topLegs(plan), mt = S.corner === 'miter' && !wood, ang = k => plan.walls.A.some(c => c.corner === k && ['DLS', 'DSB'].includes(c.ct)), sb = k => RB.sinkCorner(plan, k), sbk = k => legs[k][0] ? 'sb' : 'sbo', [G, M] = RB.DIAG, wide = k => ang(k) ? mt ? M : G : 0, kind = k => ang(k) ? mt ? 'am' : 'ab' : mt ? 'm' : '';
     for (const name of ['A', 'B', 'C', 'D', 'E']) { const its = plan.walls[name] || [], L = R[name];
