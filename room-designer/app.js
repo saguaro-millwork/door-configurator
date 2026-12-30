@@ -202,7 +202,9 @@ $('totop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-red
 addEventListener('scroll', () => document.body.classList.toggle('down', scrollY > 500), { passive: true });
 const past = () => document.body.classList.toggle('past', $('detail').getBoundingClientRect().top < innerHeight * .55);
 addEventListener('scroll', past, { passive: true });
-function setTab(k, part) { const was = tab; tab = k; if (was !== k) { showTab(); if (k !== 'edit' && pickd) { pickd = null; if (view) view.mark(null); } if (innerWidth > 860) scrollTo({ top: 0 }); } showEdit(part); past(); }
+// after a tap on the picture the page waits a moment before it scrolls, so a second tap lands on the same thing
+RB.afterTap = f => { const w = RB.tapAt ? RB.tapAt + 420 - performance.now() : 0; w > 0 ? setTimeout(f, w) : f(); };
+function setTab(k, part) { const was = tab; tab = k; if (was !== k) { showTab(); if (k !== 'edit' && pickd) { pickd = null; if (view) view.mark(null); } if (innerWidth > 860) RB.afterTap(() => scrollTo({ top: 0 })); } showEdit(part); past(); }
 function showEdit(part) { if (!editing()) return; if (!cur) cur = planOf(specNow()); if (!ed) ed = RB.editor($('edit'), { plan: () => cur, group: () => st.group, set: (q, say) => { why = say || ''; const id = pickd && pickd.startsWith('cab:') && pickd.slice(4), was = id && RB.canDo(cur, id); change(RB.cleanSpec({ ...cur.spec, ...q }, st.group), 1); if (why) tell('edit', why);
   // the cabinets are numbered in order, so after a new layout the same number can be another cabinet: then nothing stays selected
   if (was) { const now = RB.canDo(planOf(specNow()), id); if (!now || now.c.fam !== was.c.fam || Math.abs(now.c.x - was.c.x) > 6 || Math.abs((now.c.y || 0) - (was.c.y || 0)) > 6) { pickd = null; if (view) view.mark(null); } } redraw(true); }, no: t => tell('edit', t), edit: changeCab, move: moved, undo: () => step('hist', 'redo'), redo: () => step('redo', 'hist'), can: () => { const d = st.designs[st.sel]; return [!!(d && d.hist && d.hist.length), !!(d && d.redo && d.redo.length)]; }, sel: () => pickd, pick, msg: () => why }); ed.render(part); }
@@ -316,11 +318,13 @@ function startOver() {
 showAll();
 showTab();
 // looking around
-function setMode(m) { const w = m === 'walk'; $('vIns').textContent = w ? 'See whole room' : 'Walk inside'; $('pad').hidden = !w; hint(w ? 'Drag to look around. Click the floor to walk there. Scroll or pinch to move closer.' : 'Drag to turn. Scroll or pinch to go in. Click anything to change it.'); }
-function hint(t) { $('hint').textContent = matchMedia('(pointer:coarse)').matches ? t.replace('Click', 'Tap').replace('Scroll or pinch', 'Pinch') : t; $('hint').hidden = false; clearTimeout(hint.t); hint.t = setTimeout(() => { $('hint').hidden = true; }, 7000); }
+function setMode(m) { const w = m === 'walk'; $('vIns').textContent = w ? 'See whole room' : 'Walk inside'; $('pad').hidden = !w; hint(w ? 'Drag to look around. Click the floor to walk there. Scroll or pinch to move closer.' : 'Drag to turn. Scroll or pinch to go in. Click anything to change it. Double-click to see it from the front.'); }
+function hint(t) { $('hint').textContent = matchMedia('(pointer:coarse)').matches ? t.replace('Click', 'Tap').replace('ouble-click', 'ouble tap').replace('Scroll or pinch', 'Pinch') : t; $('hint').hidden = false; clearTimeout(hint.t); hint.t = setTimeout(() => { $('hint').hidden = true; }, 7000); }
 const holdBtn = (b, on, off, tap) => { let t = 0; const end = () => { if (t) { clearInterval(t); t = 0; if (off) off(); } }; b.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); b.focus({ preventScroll: true }); try { b.setPointerCapture(e.pointerId); } catch {} on(); clearInterval(t); t = setInterval(off ? () => {} : on, 40); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) b.addEventListener(k, end); b.addEventListener('contextmenu', e => e.preventDefault()); b.addEventListener('click', e => { if (!e.detail) tap(); }); };
 try {
-  view = new RB.View($('stage')); view.onmode = setMode; view.onpick = part => { if (part === 'floor') return false; if (RB.sectionOf(part, st.group) || part.startsWith('cab:')) pick(part); return true; };
+  view = new RB.View($('stage')); view.onmode = setMode; view.onpick = part => { if (part === 'floor') return false; RB.tapAt = performance.now(); if (RB.sectionOf(part, st.group) || part.startsWith('cab:')) pick(part); return true; };
+  // double tap or double click: the front of that item, picked so its choices are open. The first tap may have let go of it, if it was picked already
+  view.onfocus = (part, on) => { const can = RB.sectionOf(part, st.group) || part.startsWith('cab:'); if (on && can && pickd !== part && !part.startsWith('window')) { RB.tapAt = performance.now(); pick(part); } document.dispatchEvent(new CustomEvent('rb-focus', { detail: on })); if (on) hint('Click "See whole room", or double-click it again, to go back.'); };
   view.movable = part => { const k = cur ? RB.spotOf(cur, part) : ''; if (!k) return null; const s = cur.spots[k]; return { ...s, key: k, h: s.h || (['fridge', 'oven', 'micro', 'pantry'].includes(k) || s.lv === 't' ? 84 : 36) }; };
   view.ondrop = (part, wall, x) => { const k = RB.spotOf(cur, part); if (k) moved(k, RB.moveTo(cur, k, wall, x)); };
   view.onhover = part => { const t = part && cur ? RB.partName(cur, part) : ''; $('what').textContent = t; $('what').hidden = !t; }; $('stage').addEventListener('pointerleave', () => { $('what').hidden = true; });

@@ -90,7 +90,7 @@ const CSS = `
 #guide .gx{display:none}#guide.dock .gx{display:block;flex:none;width:32px;height:32px;margin:-4px -6px -4px 0;border:0;background:none;font-size:20px;line-height:1;color:var(--ink)}
 @media(max-width:860px){#guide.dock.dock.dock{right:6px;bottom:6px;width:calc(100% - 12px);max-width:410px}#guide.dock.dock.dock .gsay{padding:6px 9px}#guide.dock.dock.dock .gtext{font-size:13.5px}#guide.dock.dock.dock .gbtn button{min-height:36px;font-size:13.5px;padding:0 10px}}
 .nopic #stage#stage#stage{overflow:visible}.nopic #stage#stage>#guide{visibility:visible}.nopic #guide.dock.dock.dock{bottom:auto;top:3px;right:4px}.nopic #guide.dock.dock.dock .gcard{align-items:start;grid-template-columns:minmax(0,1fr) 40px}.nopic #guide.dock.dock.dock .gchar{width:40px;height:40px;padding:2px 3px 0}.nopic #guide.dock.dock.dock .gsay{margin-top:48px}.nopic.g-docked #mini#mini{right:52px}
-.g-docked:has(#guide:not(.shut)) #hint{visibility:hidden}.g-docked #hint{left:10px;right:80px;transform:none;max-width:none}
+.g-docked:has(#guide:not(.shut)) #hint{visibility:hidden}.g-docked #hint{left:10px;right:80px;width:fit-content;transform:none;max-width:none;text-align:left}
 @media(max-width:860px){.nopic #guide#guide:not(.dock){top:62px}#guide{top:calc(var(--ph) + 12px);margin:0;padding:0;background:none}#guide .gcard{grid-template-columns:70px minmax(0,1fr);gap:4px 10px;padding:8px 10px 8px 6px;box-shadow:0 0 0 5px var(--bg)}#guide .gchar{width:70px}#guide .gtext{font-size:14px;line-height:1.32;min-height:2.64em}#guide .gsay{gap:4px}#guide .gtop>span{font-size:13px}#guide .gbtn button{min-height:40px;padding:0 11px}}
 .g-here{outline:3px solid var(--acc);outline-offset:7px;border-radius:6px}.box .g-here{outline-offset:6px}
 .gd svg{display:block;position:relative;width:100%;height:auto;overflow:visible}.gd svg *{transform-box:view-box}
@@ -171,7 +171,9 @@ const SAY = {
 };
 const PRAISE = { dog: ['Good choice!', 'I like that one!', 'That gets a tail wag!', 'Ooh, nice!'], cactus: ['Sharp choice!', 'I like that one!', 'That one has a point!', 'Ooh, nice!'] };
 const HELLO = { hatch: "Hi, I'm Hatch! I'm all ears. Let's design your room together.", luna: "Hi, I'm Luna! Let's design your room together. It only takes a few questions.", cactus: "Howdy, I'm Sonny the Saguaro! Stick with me and we'll design your room." };
-const TIPS = ['Make it yours! Click any cabinet in the picture to change it, or open a section on this page.', 'Changed your mind? Undo puts things back.', 'Press "Walk inside" to look around the room.', 'You can drag appliances along the wall to move them.'];
+const TOUCH = matchMedia('(pointer:coarse)').matches;
+const TIPS = [`${TOUCH ? 'Tap' : 'Click'} anything in the picture, like a cabinet or the sink. A box shows what you picked, and its choices open ${TOUCH ? 'on the page' : 'beside the picture'}.`,
+  `${TOUCH ? 'Double tap' : 'Double-click'} an item to see it from the front while you change it. ${TOUCH ? 'Double tap' : 'Double-click'} it again, or press "See whole room", to go back.`, 'Changed your mind? Undo puts things back.', 'Press "Walk inside" to look around the room.', 'You can drag appliances along the wall to move them.'];
 const TRICKS = { hatch: ['pencil', 'spin', 'happy', 'think'], luna: ['rope', 'spin', 'happy', 'think'], cactus: ['hat', 'dance', 'happy', 'think'] };
 
 // ---------- the card
@@ -232,13 +234,17 @@ function go(k, quiet) {
 }
 // an answer: a cheer, then on to the next question. Someone using the keyboard moves on with Next instead
 function cheer(k) { const L = steps(), i = L.findIndex(s => s[0] === k); if (i < 0) return; if (at !== k) go(k, 1); say(pickOne(PRAISE[WHO[me].kind]), 'happy'); clearTimeout(timer); if (pressed && !L[i][2]) timer = setTimeout(() => { if (at === k && on && phase === 'ask') go(L[i + 1][0]); }, 1300); else act('happy', 1300, () => { text.textContent = 'Press Next when you are ready.'; act(rest()); }); }
+const told = new Set(); let hush = 0;
 function show(p) {
   phase = p; clearTimeout(timer); mark(); count.textContent = ''; dock();
   if (p === 'ask') return go('room', 1), say('Let\'s look at your room again. Change any answer you like.');
   if (p === 'work') { btns.replaceChildren(); say(WHO[me].kind === 'dog' ? 'Fetching your three designs. Good things take a moment.' : 'Growing your three designs. Good things take a moment.'); return; }
   const quote = $('quote'), small = innerWidth < 861, under = n => { const r = n.getBoundingClientRect(), y = small ? r.top - $('stage').offsetHeight - 14 : r.top - 14; if (small || y < 0) scrollTo({ top: scrollY + y, behavior: still.matches ? 'auto' : 'smooth' }); }, q = quote && button('Get a quote', () => quote.click());
   if (p === 'done') { btns.replaceChildren(...[button('Change a design', () => { [...$('tabs').children].pop().click(); if (small) setTimeout(() => under($('tabs')), 80); }, 1), q].filter(Boolean)); say(made ? (small ? 'Here they are! You can change anything in them: cabinets, colors, handles and more.' : 'Here they are! Pick a small picture to see each one. Then make it yours: you can change the cabinets, colors, handles and more.') : `Welcome back! I'm ${WHO[me].name}. Your design is right where you left it, and you can still change anything in it.`, made ? 'happy' : 'wave'); if (made) under(small ? $('ctl') : $('left')); }
-  if (p === 'edit') { btns.replaceChildren(...[button('Next tip', () => { tip = (tip + 1) % TIPS.length; say(TIPS[tip]); }), q].filter(Boolean)); say(TIPS[tip]); }
+  // the two tips about the picture come by themselves, once each, while the visitor is still looking at the designs
+  if (p === 'done') { const next = () => { const k = [0, 1].find(q => !told.has(q)); if (k === undefined || !on || phase !== 'done') return; if (document.hidden || root.classList.contains('nap')) return void (timer = setTimeout(next, 4000)); tip = k; told.add(k); say(TIPS[k]); timer = setTimeout(next, 11000); }; timer = setTimeout(next, 10000); }
+  if (p === 'edit') { const k = document.querySelector('#edit .cab') ? 1 : [0, 1].find(q => !told.has(q)); if (k !== undefined && !told.has(k)) { tip = k; told.add(k); if (k === 1) told.add(0); }
+    btns.replaceChildren(...[button('Next tip', () => { tip = (tip + 1) % TIPS.length; say(TIPS[tip]); }), q].filter(Boolean)); say(TIPS[tip]); if (Date.now() - hush < 4000) bubble(0); }
 }
 function swap() { const k = Object.keys(WHO); me = k[(k.indexOf(me) + 1) % k.length]; dress(); go('hello', 1); text.textContent = HELLO[me]; act('come', 800, () => act('wave', 2600)); }
 function turn(v) { on = v; kept.off = !v; keep(); root.classList.toggle('off', !v); sw.setAttribute('aria-checked', v); swT.textContent = v ? 'Guide' : 'Turn the guide back on'; sw.setAttribute('aria-label', 'Animated guide'); clearTimeout(timer); clearTimeout(mood); dock(); if (!v) { mark(); act(''); } else { phase = ''; look(); if (phase === 'ask' && at === 'hello') act('come', 800, () => go('hello')); } }
@@ -257,6 +263,7 @@ function look() {
 }
 // a choice that can't work here: the page shows the reason, and the guide says it too, then waits
 document.addEventListener('rb-why', e => { if (!on) return; const { id, text: t } = e.detail; clearTimeout(timer); if (phase === 'ask') { if (id && id !== at && steps().some(s => s[0] === id)) go(id, 1); say(t + ' Pick another one, or press Next.', 'think talk'); } else if (phase === 'edit') say(t, 'think talk'); });
+document.addEventListener('rb-focus', () => { hush = Date.now(); told.add(0).add(1); if (root.classList.contains('dock')) bubble(0); });      // keep the message off the thing they just turned to
 let soon = 0; const later = () => { clearTimeout(soon); soon = setTimeout(look, 60); };
 const mo = new MutationObserver(later); mo.observe($('cards'), { attributes: true, childList: true }); mo.observe($('quiz'), { childList: true, attributes: true, attributeFilter: ['hidden'] }); mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 // pictures can fail to draw on an old device, so never wait for them forever

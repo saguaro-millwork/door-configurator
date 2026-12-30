@@ -334,7 +334,7 @@ RB.editor = (host, ctx) => {
       plan.gone && plan.gone.length ? el('div', { className: 'row' }, el('b', { textContent: 'Removed' }), el('div', { className: 'ch' }, ...plan.gone.map(q => el('button', { type: 'button', id: 'e-back-' + q.id, textContent: `Put back ${q.name.toLowerCase()}, ${inch(q.w)}`, onclick: () => ctx.edit(q.id, { gone: 0 }) })))) : null,
       ...(queue = [], S).map(q => { const d = el('details', { open: open.has(q.id), id: 'sec-' + q.id }, el('summary', { textContent: q.title })), fill = () => { if (d.childElementCount < 2) d.append(el('div', { className: 'body' }, ...q.items.map(i => item(q, i)))); }; if (d.open) fill(); d.addEventListener('toggle', () => { if (d.open) { open.add(q.id); fill(); } else open.delete(q.id); }); return d; })].filter(Boolean));
     host.scrollTop = sel && sel !== shown ? 0 : top; shown = sel; if (fid) { const n = document.getElementById(fid); if (n) { n.focus({ preventScroll: true }); if (caret !== null && n.setSelectionRange && n.type === 'text') n.setSelectionRange(caret, caret); } }
-    if (part) { const t = cab || sec && document.getElementById('sec-' + sec); if (t) requestAnimationFrame(() => { const st = innerWidth < 861 ? document.getElementById('stage').offsetHeight + 16 : 76; scrollTo({ top: Math.max(0, t.getBoundingClientRect().top + scrollY - st) }); }); }
+    if (part) { const t = cab || sec && document.getElementById('sec-' + sec); if (t) RB.afterTap(() => requestAnimationFrame(() => { if (!t.isConnected) return; const st = innerWidth < 861 ? document.getElementById('stage').offsetHeight + 16 : 76; scrollTo({ top: Math.max(0, t.getBoundingClientRect().top + scrollY - st) }); })); }
   }
   return { render, reset() { for (const k in ui) delete ui[k]; } };
 };

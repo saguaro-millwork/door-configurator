@@ -145,17 +145,19 @@ class View {
      Drag looks around, the wheel or a pinch moves toward whatever is under the pointer, a click on the
      floor walks there, a click on anything else picks it, a double-click goes up close. */
   controls() {
-    const c = this.r.domElement, P = new Map(); let pd = 0, mid = null, moved = 0, down = 0, last = 0, hov = 0; c.style.touchAction = 'none'; c.style.cursor = 'grab'; c.tabIndex = 0; c.setAttribute('role', 'application'); c.setAttribute('aria-label', 'Room in 3D. Arrow keys walk and turn. W, A, S and D also walk. Plus and minus zoom.');
+    const c = this.r.domElement, P = new Map(); let pd = 0, mid = null, moved = 0, down = 0, last = 0, hov = 0, first = null, slop = 5; c.style.touchAction = 'none'; c.style.cursor = 'grab'; c.tabIndex = 0; c.setAttribute('role', 'application'); c.setAttribute('aria-label', 'Room in 3D. Arrow keys walk and turn. W, A, S and D also walk. Plus and minus zoom.');
     const pan = (dx, dy) => { this.enter(); const k = Math.max(20, Math.min(160, this.far || 90)) * 1.1 / this.el.clientHeight, e = this.cam.matrixWorld.elements; this.go(new T3.Vector3(e[0], e[1], e[2]).multiplyScalar(-dx * k).add(new T3.Vector3(e[4], e[5], e[6]).multiplyScalar(dy * k)), 1); };
-    c.addEventListener('pointerdown', e => { P.set(e.pointerId, [e.clientX, e.clientY]); try { c.setPointerCapture(e.pointerId); } catch {} if (P.size === 1) { moved = 0; down = performance.now(); this.pan = e.button === 2 || e.shiftKey; if (this.pan) { const h = this.hit(e.clientX, e.clientY); this.far = h ? h.distance : 90; } else if (e.button === 0 && this.marked && this.movable) { const m = this.movable(this.marked), h = m && this.hit(e.clientX, e.clientY); if (h && h.part === this.marked) this.grab = { m, off: null, sink: m.key === 'sink' }; } } else this.letGo(); this.tw = null; });
+    c.addEventListener('pointerdown', e => { P.set(e.pointerId, [e.clientX, e.clientY]); try { c.setPointerCapture(e.pointerId); } catch {} if (P.size === 1) { moved = 0; slop = e.pointerType === 'mouse' ? 5 : 11; down = performance.now(); this.pan = e.button === 2 || e.shiftKey; if (this.pan) { const h = this.hit(e.clientX, e.clientY); this.far = h ? h.distance : 90; } else if (e.button === 0 && this.marked && this.movable) { const m = this.movable(this.marked), h = m && this.hit(e.clientX, e.clientY); if (h && h.part === this.marked) this.grab = { m, off: null, sink: m.key === 'sink' }; } } else this.letGo(); this.tw = null; });
     c.addEventListener('pointermove', e => { const o = P.get(e.pointerId); if (!o) { if (e.pointerType === 'mouse' && this.onhover && performance.now() - hov > 90) { hov = performance.now(); const h = this.hit(e.clientX, e.clientY); c.style.cursor = h && h.part ? 'pointer' : 'grab'; this.onhover(h ? h.part : null); } return; }
       const dx = e.clientX - o[0], dy = e.clientY - o[1]; P.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
-      if (P.size === 2) { moved = 99; const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (pd) this.zoom(pd / d, m[0], m[1]); if (mid) pan(m[0] - mid[0], m[1] - mid[1]); pd = d; mid = m; return; }
-      if (moved < 5) return; c.style.cursor = 'grabbing'; if (this.grab) return this.carryTo(e.clientX, e.clientY);
+      if (P.size === 2) { moved = 99; this.focused = null; const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (pd) this.zoom(pd / d, m[0], m[1]); if (mid) pan(m[0] - mid[0], m[1] - mid[1]); pd = d; mid = m; return; }
+      if (moved < slop) return; c.style.cursor = 'grabbing'; if (this.grab) return this.carryTo(e.clientX, e.clientY); this.focused = null;
       if (this.pan) pan(dx, dy); else if (this.mode === 'room') { this.spin.a -= dx * .005; this.spin.t += dy * .004; this.draw(); }
       else { const k = this.cam.fov * PI / 180 / this.el.clientHeight * 1.15; this.spin.a -= dx * k; this.spin.t += dy * k; this.draw(); } });
-    const up = e => { const had = P.delete(e.pointerId), G = this.grab; if (G) { const s = G.at; this.letGo(); if (s && e.type === 'pointerup') { c.style.cursor = 'grab'; if (this.ondrop) this.ondrop(this.marked, s.wall, s.x); pd = 0; mid = null; return; } } pd = 0; mid = null; c.style.cursor = 'grab'; if (!had || e.type !== 'pointerup' || P.size || moved > 6 || performance.now() - down > 700 || this.pan) return; const h = this.hit(e.clientX, e.clientY), t = performance.now(); if (!h) return;
-      if (t - last < 340) { last = 0; this.closer(h); return; } last = t; if (h.part === 'floor' && this.onpick('floor', h) !== true) return this.walkTo(h.point); if (h.part !== 'floor') this.onpick(h.part, h); };
+    const up = e => { const had = P.delete(e.pointerId), G = this.grab; if (G) { const s = G.at; this.letGo(); if (s && e.type === 'pointerup') { c.style.cursor = 'grab'; if (this.ondrop) this.ondrop(this.marked, s.wall, s.x); pd = 0; mid = null; return; } } pd = 0; mid = null; c.style.cursor = 'grab'; if (!had || e.type !== 'pointerup' || P.size || moved > slop + 1 || performance.now() - down > 700 || this.pan) return; const t = e.timeStamp;
+      // a second tap at the same spot means the thing under the first one, even if the page or the picture moved in between
+      if (first && t - last < (e.pointerType === 'mouse' ? 500 : 400) && Math.hypot(e.clientX - first.x, e.clientY - first.y) < 34) { const f = first; first = null; this.focus(f.h.part, f.h, f.on); return; }
+      const h = this.hit(e.clientX, e.clientY); if (!h) { first = null; return; } first = { h, x: e.clientX, y: e.clientY, on: this.focused }; last = t; if (h.part === 'floor' && this.onpick('floor', h) !== true) return this.walkTo(h.point); if (h.part !== 'floor') this.onpick(h.part, h); };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('contextmenu', e => e.preventDefault());
     c.addEventListener('wheel', e => { e.preventDefault(); this.zoom(Math.exp(Math.max(-90, Math.min(90, e.deltaMode ? e.deltaY * 30 : e.deltaY)) * .0022), e.clientX, e.clientY); }, { passive: false });
     const K = { ArrowUp: 'f', w: 'f', ArrowDown: 'b', s: 'b', ArrowLeft: 'tl', ArrowRight: 'tr', a: 'l', d: 'r', e: 'u', q: 'd' };
@@ -176,7 +178,7 @@ class View {
     G.box.position.set(s.wall === 'A' ? X : s.wall === 'B' ? -(R.cl || 0) : R.A + (R.cr || 0), 0, s.wall === 'A' ? 0 : s.wall === 'B' ? R.B + (R.cl || 0) - X : X + (R.cr || 0)); G.box.rotation.y = s.wall === 'A' ? 0 : s.wall === 'B' ? PI / 2 : -PI / 2; this.draw();
   }
   letGo() { const G = this.grab; this.grab = null; if (G && G.box) { this.scene.remove(G.box); G.box.children[0].geometry.dispose(); this.draw(); } }
-  hold(k, on) { if (on) { this.enter(); this.tw = null; this.keys.add(k); this.draw(); } else this.keys.delete(k); }
+  hold(k, on) { if (on) { this.focused = null; this.enter(); this.tw = null; this.keys.add(k); this.draw(); } else this.keys.delete(k); }
   // from the outside view to standing in the room, without a jump
   enter() { if (this.mode === 'walk') return; this.frame(); const d = this.cam.getWorldDirection(new T3.Vector3()); this.p.copy(this.cam.position); this.yaw = Math.atan2(d.x, -d.z); this.pit = Math.asin(d.y); this.mode = 'walk'; if (this.onmode) this.onmode('walk'); }
   dir(yaw = this.yaw, pit = this.pit) { return new T3.Vector3(Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)); }
@@ -185,26 +187,55 @@ class View {
     const h = this.ray.intersectObject(this.root, true)[0]; if (!h) return null; const L = h.object.userData.parts; h.part = h.object.userData.part || ''; if (L) { const q = L.find(e => h.faceIndex < e[0]); h.part = q ? q[1] : ''; } h.n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : new T3.Vector3(0, 0, 1); return h;
   }
   zoom(k, x, y) {
+    this.focused = null;
     const b = this.r.domElement.getBoundingClientRect(); if (x === undefined) { x = b.left + b.width / 2; y = b.top + b.height / 2; } this.tw = null;
     if (this.mode === 'room' && k > 1) { this.z = Math.min(1.35, this.z * k); this.draw(); return; }
     const h = this.hit(x, y), D = Math.min(h ? h.distance : 120, 320), d = this.ray.ray.direction.clone(); this.enter();
     if (k < 1) this.push.addScaledVector(d, Math.min(D * (1 - k), Math.max(0, D - 9))); else { this.push.addScaledVector(d, -Math.max(D, 40) * (k - 1)); if (this.p.z > this.homeZ * .98) { this.push.set(0, 0, 0); return this.reset(); } } this.draw();
   }
-  turn(d) { this.spin.a += this.mode === 'room' ? -d : d * 1.6; this.draw(); }
-  reset() { const f = { ...this.pose(), fov: this.cam.fov }; this.cam.fov = FOV; this.mode = 'room'; this.push.set(0, 0, 0); this.a = this.home || 0; this.t = .1; this.z = 1; this.frame(); const d = this.cam.getWorldDirection(new T3.Vector3()); this.tween(f, { p: this.cam.position.clone(), yaw: Math.atan2(d.x, -d.z), pit: Math.asin(d.y) }, 'room'); if (this.onmode) this.onmode('room'); }
+  turn(d) { this.focused = null; this.spin.a += this.mode === 'room' ? -d : d * 1.6; this.draw(); }
+  reset() { this.focused = null; const f = { ...this.pose(), fov: this.cam.fov }; this.cam.fov = FOV; this.mode = 'room'; this.push.set(0, 0, 0); this.a = this.home || 0; this.t = .1; this.z = 1; this.frame(); const d = this.cam.getWorldDirection(new T3.Vector3()); this.tween(f, { p: this.cam.position.clone(), yaw: Math.atan2(d.x, -d.z), pit: Math.asin(d.y) }, 'room'); if (this.onmode) this.onmode('room'); }
   // step inside, looking at the main wall from the back of the room
-  walkIn() { this.enter(); const R = this.plan.room; this.tween(this.pose(), { p: this.solid(new T3.Vector3(R.A * .56, 62, this.back - 22), 10), yaw: R.shape === 'L-left' ? -.12 : R.shape === 'L-right' ? .12 : 0, pit: -.1 }); }
+  walkIn() { this.focused = null; this.enter(); const R = this.plan.room; this.tween(this.pose(), { p: this.solid(new T3.Vector3(R.A * .56, 62, this.back - 22), 10), yaw: R.shape === 'L-left' ? -.12 : R.shape === 'L-right' ? .12 : 0, pit: -.1 }); }
   // straight to the island: the cabinet side seen from the range, or the seating side seen from the room
   seeIsland(back) {
-    const I = this.plan.island; if (!I) return; this.enter(); const w = I.used + 12, cx = I.x + I.used / 2, Z = I.z + I.d + I.overhang, as = this.cam.aspect; let p, q, fov = FOV;
+    const I = this.plan.island; if (!I) return; this.focused = null; this.enter(); const w = I.used + 12, cx = I.x + I.used / 2, Z = I.z + I.d + I.overhang, as = this.cam.aspect; let p, q, fov = FOV;
     if (back) { const d = Math.max(64, (w / 2 + 12) / (Math.tan(FOV * PI / 360) * as)); p = new T3.Vector3(cx + Math.min(26, d * .2), 60, Math.min(Z + d, this.homeZ)); q = new T3.Vector3(cx, 24, Z - 6); }
     else { p = new T3.Vector3(cx, 53, 28); q = new T3.Vector3(cx, 20, I.z); fov = Math.max(FOV, Math.min(100, 360 / PI * Math.atan(w / 2 / p.distanceTo(q) / as))); }
     const v = q.clone().sub(p).normalize(); this.tween(this.pose(), { p, yaw: Math.atan2(v.x, -v.z), pit: Math.asin(v.y), fov });
   }
   pose() { this.frame(); const d = this.cam.getWorldDirection(new T3.Vector3()); return { p: this.cam.position.clone(), yaw: Math.atan2(d.x, -d.z), pit: Math.asin(d.y) }; }
   tween(a, b, end) { let y = (b.yaw - a.yaw) % (2 * PI); if (y > PI) y -= 2 * PI; if (y < -PI) y += 2 * PI; const still = matchMedia('(prefers-reduced-motion:reduce)').matches; this.spin.a = this.spin.t = 0; this.tw = { a: { fov: this.cam.fov, ...a }, b: { fov: FOV, ...b, yaw: a.yaw + y }, t0: performance.now(), ms: still ? 1 : 350 + Math.min(700, a.p.distanceTo(b.p) * 4), end }; this.draw(); }
-  walkTo(q) { this.enter(); const t = this.solid(new T3.Vector3(q.x, 62, Math.min(q.z, this.back - 12)), 10); this.tween(this.pose(), { p: t, yaw: this.yaw, pit: Math.max(-.25, Math.min(.1, this.pit)) }); }
+  walkTo(q) { this.focused = null; this.enter(); const t = this.solid(new T3.Vector3(q.x, 62, Math.min(q.z, this.back - 12)), 10); this.tween(this.pose(), { p: t, yaw: this.yaw, pit: Math.max(-.25, Math.min(.1, this.pit)) }); }
   closer(h) { this.enter(); const n = h.n.clone(); if (h.part === 'floor') return; if (Math.abs(n.y) > .7) n.set(0, .7, .7); const d = Math.max(24, Math.min(52, h.distance * .45)), p = h.point.clone().addScaledVector(n, d); p.y = Math.max(14, p.y + 4); const v = h.point.clone().sub(this.solid(p, 3)).normalize(); this.tween(this.pose(), { p, yaw: Math.atan2(v.x, -v.z), pit: Math.asin(v.y) }); }
+  /* Which way a part faces, and its place in the plan if it has one. */
+  facing(part, h) {
+    const p = this.plan, R = p.room, s = Math.SQRT1_2, N = { A: [0, 0, 1], B: [1, 0, 0], C: [-1, 0, 0], D: [s, 0, s], E: [-s, 0, s], I: [0, 0, -1], J: [0, 0, 1] }, id = part.startsWith('cab:') ? part.slice(4) : '';
+    const is = c => id ? c.id === id || c.pid === id : part === 'hood' ? c.kind === 'hoodx' || c.fam === 'H' || c.hood && c.kind === 'cab' : part === 'micro' ? c.kind === 'otr' : part === 'mantel' ? c.fam === 'MAN' : c.spot === part || c.kind === part || part === 'range' && ['cooktop', 'rangetop'].includes(c.kind) || part === 'sink' && c.kind === 'basin';
+    const win = Object.keys(RB.WINKEYS).find(k => RB.WINKEYS[k] === part); let wall = win || (['surround', 'mirror', 'tv', 'fire'].includes(part) ? 'A' : ''), c = null; const I = p.island;
+    if (!wall && I) { if (part === 'sink' && I.sink || part === 'idw' || (c = I.items.find(is))) wall = 'I'; else if (c = I.back.find(is)) wall = 'J'; }
+    if (!wall) for (const k in p.walls) if (c = p.walls[k].find(is)) { wall = k; break; }
+    if (c && c.corner && wall !== 'I') { const l = wall === 'A' ? c.corner === 'l' : wall === 'B'; return { n: l ? N.D : N.E, wall }; }
+    if (wall) return { n: N[wall], wall, w: c && c.w };
+    if (!h) return null; const q = h.n, o = h.point; if (I && ['island', 'itop', 'stools', 'pendants'].includes(part)) return { n: (Math.abs(q.z) > .6 ? q.z : this.cam.position.z - I.z - I.d / 2) < 0 ? N.I : N.J, wall: 'I' };
+    if (Math.abs(q.y) < .4) return { n: [q.x, 0, q.z] };
+    const near = Object.keys(p.walls).filter(k => 'ABC'.includes(k)).map(k => [k === 'A' ? o.z : k === 'B' ? o.x + (R.cl || 0) : R.A + (R.cr || 0) - o.x, k]).sort((a, b) => a[0] - b[0])[0]; return { n: N[near && near[0] < 40 ? near[1] : 'A'] };
+  }
+  /* Turn to the front of one thing, close enough to work on it. It stays in view while it is changed. Twice on the same thing goes back to the whole room.
+     The camera looks for a free spot in front: straight ahead first, then higher or closer when an island or other cabinets are in the way. */
+  focus(part, h, was) {
+    if (!part || part === 'floor' || part === 'ceiling') return; if (h && was === part) { this.reset(); if (this.onfocus) this.onfocus(part, false); return; }
+    const f = this.facing(part, h), V = T3.Vector3; if (!f) return; const n = new V(...f.n).normalize(), t = new V(-n.z, 0, n.x), big = ['wall', 'counter', 'splash', 'crown', 'body', 'corner', 'peninsula'].includes(part), b = !big && this.boxes && this.boxes.get(part); if (!b && !h) return;
+    let C, w, tall, deep; if (b) { const s = b.getSize(new V()); C = b.getCenter(new V()); w = f.w || Math.abs(t.x) * s.x + Math.abs(t.z) * s.z; tall = s.y; deep = (Math.abs(n.x) * s.x + Math.abs(n.z) * s.z) / 2; if (f.wall === 'D' || f.wall === 'E' || Math.abs(n.x * n.z) > .1) deep *= .5; } else { C = h.point.clone(); w = 44; tall = 30; deep = 1; }
+    const sink = part === 'sink', W = Math.max(w, sink ? 34 : 24) + 14, H = Math.max(tall, 22) + 14, as = this.cam.aspect, front = C.clone().addScaledVector(n, deep), low = C.y < 40, want = Math.max(44, H / 2 / Math.tan(FOV * PI / 360), W / 2 / Math.tan(FOV * PI / 360) / as);
+    const S = this.solids || [], cut = (p, q) => S.some(B => { let a = 0, z = 1; for (let i = 0; i < 3; i++) { const o = p.getComponent(i), d = q.getComponent(i) - o; if (Math.abs(d) < 1e-6) { if (o <= B[i] || o >= B[i + 3]) return false; continue; } const u = (B[i] - o) / d, v = (B[i + 3] - o) / d; a = Math.max(a, Math.min(u, v)); z = Math.min(z, Math.max(u, v)); if (a >= z) return false; } return true; });
+    const ends = [-.42, 0, .42].flatMap(k => (sink ? [0] : [-.38, .3]).map(v => { const q = front.clone().addScaledVector(t, w * k).addScaledVector(n, 1.5); q.y += tall * v; return q; })); let best = null;
+    for (const up of low ? sink ? [.5, .7, .9] : [.24, .42, .62, .85] : [0, .2, -.15]) for (let d = want; d > 20; d -= 4) {
+      const p = front.clone().addScaledVector(n, d); p.y = Math.min(this.plan.room.ceiling - 8, C.y + d * up); const s = this.solid(p.clone(), 3); if (s.distanceTo(p) > 1.5) continue; const hid = ends.filter(q => cut(p, q)).length / ends.length, cost = (want - d) / want * 1.2 + Math.abs(up - (low ? sink ? .5 : .24 : 0)) * .9 + hid * 2; if (!best || cost < best.cost) best = { p, d, cost };
+    }
+    if (!best) { if (h) this.closer(h); return; } this.enter(); const p = best.p, v = C.clone().sub(p), far = p.distanceTo(front); v.normalize(); const fov = Math.max(34, Math.min(96, 360 / PI * Math.atan(Math.max(H / 2, W / 2 / as) / far)));
+    this.focused = part; this.focC = C; this.tween(this.pose(), { p, yaw: Math.atan2(v.x, -v.z), pit: Math.asin(v.y), fov }); if (h && this.onfocus) this.onfocus(part, true);
+  }
   // keep out of cabinets and walls; a walking person keeps clear of anything below eye level
   solid(p, m) {
     const R = this.plan.room; p.x = Math.max(6 - (R.xl || 0), Math.min(R.A + (R.xr || 0) - 6, p.x)); p.y = Math.max(6, Math.min(R.ceiling - 5, p.y)); if (m > 5) p.z = Math.min(p.z, this.back - 8); p.z = Math.max(5, Math.min(p.z, this.homeZ * 1.05));
@@ -314,23 +345,25 @@ class View {
   }
   // a finished still, at its own size
   async picture(w = 960, h = 600, reset = true, n = 40, cap = 6000) {
-    while (this.busy) await this.busy; let free; this.busy = new Promise(ok => free = ok); const s = [this.a, this.t, this.z, this.mode, this.fs], tk = this.token; if (this.markG) this.scene.remove(this.markG); this.fs = 1; if (reset) { this.mode = 'room'; this.a = this.home; this.t = .1; this.z = 1; }
+    while (this.busy) await this.busy; let free; this.busy = new Promise(ok => free = ok); const s = [this.a, this.t, this.z, this.mode, this.fs], fov = this.cam.fov, tk = this.token; if (this.markG) this.scene.remove(this.markG); this.fs = 1; if (reset) { this.mode = 'room'; this.a = this.home; this.t = .1; this.z = 1; }
     const tw = this.tw; this.tw = null; if (this.k > 0) this.keepLight(); try { this.setSize(w, h, 1); this.n = 0; this.fast(); let t = performance.now(), t0 = t; for (let i = 0; i < n && (i < 4 || performance.now() - t0 < cap) && tk === this.token; i++) { this.sample(); this.present(1); this.sync(); if (performance.now() - t > 40) { await new Promise(q => setTimeout(q)); t = performance.now(); } } this.present(1); this.k = 0; return this.r.domElement.toDataURL('image/jpeg', .92); }
-    finally { this.tw = tw; [this.a, this.t, this.z, this.mode, this.fs] = s; if (this.markG) this.scene.add(this.markG); this.busy = null; free(); this.size(); }
+    finally { this.tw = tw; [this.a, this.t, this.z, this.mode, this.fs] = s; this.cam.fov = fov; if (this.markG) this.scene.add(this.markG); this.busy = null; free(); this.size(); }
   }
   // a small picture of the whole room, taken without disturbing the view
   thumb() {
-    if (this.busy || !this.root) return null; const s = [this.a, this.t, this.z, this.mode, this.tw], g = this.markG; if (g) this.scene.remove(g); this.mode = 'room'; this.a = this.home; this.t = .1; this.z = 1; this.tw = null; this.fast(); this.present(0);
+    if (this.busy || !this.root) return null; const s = [this.a, this.t, this.z, this.mode, this.tw], fov = this.cam.fov, g = this.markG; if (g) this.scene.remove(g); this.mode = 'room'; this.a = this.home; this.t = .1; this.z = 1; this.tw = null; this.fast(); this.present(0);
     const c = document.createElement('canvas'), q = this.r.domElement, k = Math.max(640 / q.width, 400 / q.height); c.width = 640; c.height = 400; c.getContext('2d').drawImage(q, (640 - q.width * k) / 2, (400 - q.height * k) / 2, q.width * k, q.height * k);
-    [this.a, this.t, this.z, this.mode, this.tw] = s; if (g) this.scene.add(g); this.draw(); return c.toDataURL('image/jpeg', .88);
+    [this.a, this.t, this.z, this.mode, this.tw] = s; this.cam.fov = fov; if (g) this.scene.add(g); this.draw(); return c.toDataURL('image/jpeg', .88);
   }
   async show(plan) {
     const token = this.token = {}, sp = plan.spec, need = [...new Set([sp.door, 7, 1, ...Object.values(sp.edits || {}).map(e => e.door).filter(Boolean)].flatMap(n => [n, drawerDoor(n)]))], D = {}; await Promise.all(need.map(async n => { D[n] = await loadDoor(n); }));
     ['lum-oak', 'lum-maple', 'lum-alder', 'lum-paint'].forEach(tex); await Promise.all(waits); while (this.busy) await this.busy; if (token !== this.token) return false;
     if (this.root) { this.scene.remove(this.root); this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); (this.old || []).forEach(m => { for (const k of ['map', 'bumpMap', 'roughnessMap']) if (m[k] && m[k].isCanvasTexture && !m[k].kept) m[k].dispose(); m.dispose(); }); this.old = this.mats; }                 // one set is kept back, so its compiled shaders are reused
     geoCache.forEach(a => a.forEach(q => q.g.dispose())); geoCache.clear(); seed = 7; if (made.size > 24) { made.forEach(t => t.dispose()); made.clear(); }
-    this.plan = plan; this.D = D; this.build(); this.home = plan.pen ? (plan.pen.wall === 'B' ? -1 : 1) * (plan.room.shape === 'U' ? .24 : .42) : { 'L-left': .2, 'L-right': -.2, one: .24 * Math.max(.1, Math.min(1, (plan.room.A - 70) / 90)), U: 0 }[plan.room.shape]; if (!this.keep) { this.a = this.home; this.t = .1; this.z = 1; this.tw = null; this.push.set(0, 0, 0); if (this.mode !== 'room') { this.mode = 'room'; if (this.onmode) this.onmode('room'); } } else if (this.mode === 'walk') this.solid(this.p, 3); this.keep = false;
-    await Promise.all(waits); if (token !== this.token) return false; this.still(); this.surround(); this.src = null; this.mark(this.marked); this.size(); return true;
+    this.plan = plan; this.D = D; this.build(); this.home = plan.pen ? (plan.pen.wall === 'B' ? -1 : 1) * (plan.room.shape === 'U' ? .24 : .42) : { 'L-left': .2, 'L-right': -.2, one: .24 * Math.max(.1, Math.min(1, (plan.room.A - 70) / 90)), U: 0 }[plan.room.shape]; if (!this.keep) { this.focused = null; this.a = this.home; this.t = .1; this.z = 1; this.tw = null; this.push.set(0, 0, 0); if (this.mode !== 'room') { this.mode = 'room'; if (this.onmode) this.onmode('room'); } } else if (this.mode === 'walk') this.solid(this.p, 3); this.keep = false;
+    await Promise.all(waits); if (token !== this.token) return false; this.still(); this.surround(); this.src = null; this.mark(this.marked); this.size();
+    // the thing being worked on was moved: follow it
+    if (this.focused) { const b = this.marked === this.focused && this.boxes.get(this.focused); if (b && this.focC && b.getCenter(new T3.Vector3()).distanceTo(this.focC) > 2) this.focus(this.focused); } return true;
   }
   surround() {                                             // photograph the room from its middle, for reflections in steel, stone and glass
     const { room } = this.plan, rt = new T3.WebGLCubeRenderTarget(256, { type: T3.HalfFloatType }), cc = new T3.CubeCamera(3, 1500, rt); cc.position.set(room.A / 2, 52, room.shape === 'one' ? 95 : 80); this.scene.add(cc); cc.traverse(o => o.layers.enable(1));
