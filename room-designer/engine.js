@@ -1160,7 +1160,7 @@ function sizeCab(plan, k, a, c, e) {
       for (const f of c.fronts) if (room) { if (door.includes(f)) f.h += by; else if (f.y > lo) f.y += by; } else { const s = (H - 4.2) / (h0 - 4.2); f.y = 4 + (f.y - 4) * s; f.h *= s; } }
     else if (c.fronts.length && c.fronts.every(f => f.t === 'open')) c.fronts.forEach(f => { f.h += by; }); else if (c.fronts.length) { const n = cab(c.fam, c.code, c.w, H, c.d, { x: c.x, y: c.y, toe: c.toe, mods: c.mods }).fronts; if (n.length) c.fronts = n; }
   }
-  if (D !== d0) { c.d = D; c.mods = c.mods.filter(x => x !== 'MD'); if (D !== std) c.mods.push('MD'); }
+  if (D !== d0) { c.d = D; c.mods = c.mods.filter(x => x !== 'MD'); const own = +(c.code.match(/-(18|24)$/) || [])[1], plain = c.code.replace(/-(18|24)$/, ''); if (own && D !== own && RB.PAGE[plain]) { c.code = plain; if (D !== std) c.mods.push('MD'); } else if (D !== (own || std)) c.mods.push('MD'); }
   c.full = [c.code, ...c.mods].join('-'); for (const f of F) Object.assign(f, { h: c.h, d: c.d, y: c.y, h0, d0, y0 });
   if (lv === 'b' || c.y < 30) { const kit = RB.kit(plan.room.group), high = stood && H !== h0, l = [c, ...F]; if (high || D !== d0) { const x0 = Math.min(...l.map(q => q.x)), x1 = Math.max(...l.map(q => q.x + q.w)), y = y0 + h0; if (kit) for (const q of l) q.odd = 1; if (kit || plan.top && Math.abs(plan.top.y - y) < .1 || a.some(t => t.fam === 'DTP' && t.top && Math.abs(t.y - y) < .1 && t.x < x1 - .3 && t.x + t.w > x0 + .3)) cutTop(plan, a, x0, x1, y, { h: c.y + c.h, d: c.d }); } }
   return true;
