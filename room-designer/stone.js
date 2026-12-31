@@ -21,8 +21,8 @@ RB.CSINK = [20.9, 18, 15]; RB.sinkCorner = (plan, k) => (plan.walls.A || []).som
 RB.sinkHole = c => c.kind === 'basin' ? c.shape === 'rect' ? [c.x - 9, 5.4, 18, 12.2, 0] : [c.x - 8.2, 6, 16.4, 11.6, 1] : c.farm ? [c.x + 1.8, 5, c.w - 3.6, 23, 0] : [c.x + 2.8, 4.8, c.w - 5.6, 16.4, 0];
 // the stretches of base cabinets that carry one top, and the ones that join around a corner
 RB.topRuns = (plan, name) => {
-  const low = (plan.walls[name] || []).filter(c => (c.kind === 'cab' && !c.y && c.h < 36 && c.fam !== 'RTB') || c.kind === 'dw').map(c => [c.x, c.x + c.w]).sort((a, b) => a[0] - b[0]), runs = [];
-  for (const r of low) { const q = runs[runs.length - 1]; if (q && r[0] - q[1] < .3) q[1] = Math.max(q[1], r[1]); else runs.push([...r]); } const L = plan.room[name], z = (plan.walls[name] || []).filter(c => c.wedge && !c.y); for (const r of runs) for (const c of z) { if (c.wedge === 'l' && Math.abs(c.x - r[0]) < .3) r[0] = 0; if (c.wedge === 'r' && Math.abs(c.x + c.w - r[1]) < .3) r[1] = L; }     // around a bend the tops meet at the corner of the wall
+  const low = (plan.walls[name] || []).filter(c => (c.kind === 'cab' && !c.y && (c.h < 36 || c.odd) && c.fam !== 'RTB') || c.kind === 'dw').map(c => [c.x, c.x + c.w, c.odd ? 1 : 0]).sort((a, b) => a[0] - b[0]), runs = [];      // odd: a cabinet of its own height or depth, with a top of its own
+  for (const r of low) { if (r[2]) continue; const q = runs[runs.length - 1]; if (q && r[0] - q[1] < .3) q[1] = Math.max(q[1], r[1]); else runs.push([r[0], r[1]]); } const L = plan.room[name], z = (plan.walls[name] || []).filter(c => c.wedge && !c.y); for (const r of runs) for (const c of z) { if (c.wedge === 'l' && Math.abs(c.x - r[0]) < .3) r[0] = 0; if (c.wedge === 'r' && Math.abs(c.x + c.w - r[1]) < .3) r[1] = L; }     // around a bend the tops meet at the corner of the wall
   if (z.length && low.length && runs.length) { low[0][0] = Math.min(low[0][0], runs[0][0]); const m = low.reduce((p, q) => q[1] > p[1] ? q : p); m[1] = Math.max(m[1], runs[runs.length - 1][1]); }
   return { low, runs };
 };
@@ -48,6 +48,7 @@ RB.splashOn = (plan, name) => {
   const hd = items.find(c => c.fam === 'H'), hasUp = items.some(c => c.kind === 'cab' && c.y >= 50 && c.fam !== 'H' && c.fam !== 'WR' && c.fam !== 'FS'), top = p.H.roof || p.H.top, C = room.ceiling, sheet = kind === 'slab', shelves = p.spec.uppers === 'shelves', hi = shelves ? C : sheet ? top : hasUp ? 54 : 66, win = room.wins[name];
   const seg = (a, b, y0, y1) => { if (b - a > .5 && y1 - y0 > .5) out.push([a, b, y0, y1]); };
   for (const [a0, b0] of spans) if (win) { const x0 = win.center - win.w / 2 - 3, x1 = win.center + win.w / 2 + 3; seg(a0, Math.min(b0, x0), 36, hi); seg(Math.max(a0, x1), b0, 36, hi); seg(Math.max(a0, x0), Math.min(b0, x1), 36, Math.min(hi, win.y - 3)); if (sheet || shelves) seg(Math.max(a0, x0), Math.min(b0, x1), win.y + win.h + 3.2, hi); } else seg(a0, b0, 36, hi);
+  for (const c of items) if (c.odd && c.h < 34 && !c.filler) seg(c.x, c.x + c.w, c.h + 1.5, 36);
   if (hd && hi < 66) seg(hd.x, hd.x + hd.w, 54, 66);
   // Chris: wherever there are floating shelves, the tile or slab behind them goes up to the ceiling
   if (!shelves) for (const [a, b] of RB.shelfSpans(items, L)) for (const [a0, b0] of spans) { const l = Math.max(a, a0), r = Math.min(b, b0), y = c => hd && c >= hd.x && c < hd.x + hd.w && hi < 66 ? 66 : hi; if (r - l < 1) continue; const cuts = [l, ...(hd ? [hd.x, hd.x + hd.w] : []), ...(win ? [win.center - win.w / 2 - 3, win.center + win.w / 2 + 3] : []), r].filter(q => q >= l && q <= r).sort((q, k) => q - k);
@@ -167,7 +168,7 @@ RB.stone = plan => {
     }
     if (plan.pen && plan.pen.over > 12) { const w = R[plan.pen.wall]; plan.penBrackets = { n: Math.max(2, Math.ceil((w - 12) / 24) + 1), over: plan.pen.over }; }
   } else if (plan.top) { const t = plan.top; runs.push({ id: 'A', wall: 'A', look: S.counter.look, s: t.x - .4, e: t.x + t.w + .4, d: 22, off: offs(plan.walls.A), its: plan.walls.A, name: 'vanity top', el: t.x > 1 || R.ang.includes('l'), er: t.x + t.w < R.A - 1 || R.ang.includes('r') }); }
-  if (['office', 'media'].includes(g)) for (const c of plan.walls.A.filter(c => c.fam === 'DTP' && c.top)) runs.push({ id: 'A', wall: 'A', look: S.counter.look, s: c.x, e: c.x + c.w, d: c.d, off: [], its: plan.walls.A, name: g === 'office' ? 'desk or counter top' : 'cabinet top', el: RB.deskOpen(plan, c, -1), er: RB.deskOpen(plan, c, 1), y: c.y + c.h });
+  for (const k of Object.keys(plan.walls)) for (const c of plan.walls[k].filter(c => c.fam === 'DTP' && c.top)) runs.push({ id: k, wall: k, look: S.counter.look, s: c.x, e: c.x + c.w, d: c.d, off: [], its: plan.walls[k], name: g === 'office' ? 'desk or counter top' : 'cabinet top', el: RB.deskOpen(plan, c, -1), er: RB.deskOpen(plan, c, 1), y: c.y + c.h });
   // wood tops come from the shop, not from a slab
   plan.woodTops = []; for (const r of [...runs]) { const f = r.id === 'I' ? iwood : wood; if (!f) continue; runs.splice(runs.indexOf(r), 1); if (r.y !== undefined) continue; plan.woodTops.push({ name: r.name.replace(/^\w/, q => q.toLowerCase()), w: r.e - r.s, d: r.d, fin: f }); if (r.wf) for (const k of ['left', 'right']) plan.woodTops.push({ name: `island waterfall, ${k} end`, w: 36, d: r.d, fin: f }); }
   // slab backsplash

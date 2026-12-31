@@ -4,26 +4,26 @@
 const RB = globalThis.RB;
 const feet = n => { n = Math.round(n); return `${Math.floor(n / 12)}' ${n % 12}"`; };
 const items = p => Object.values(p.walls).flat(), cabs = p => items(p).filter(c => c.kind === 'cab' && !c.filler && !c.panel);
-const fam = (p, ...f) => cabs(p).some(c => f.includes(c.fam)), kind = (p, k) => items(p).filter(c => c.kind === k), front = (l, t) => l.reduce((n, c) => n + (c.fronts || []).filter(f => f.t === t).length, 0);
+const fam = (p, ...f) => cabs(p).some(c => f.includes(c.fam)), kind = (p, ...k) => items(p).filter(c => k.includes(c.kind)), front = (l, t) => l.reduce((n, c) => n + (c.fronts || []).filter(f => f.t === t).length, 0);
 const upper = c => c.y >= 50 && !['FS', 'WF', 'H', 'WR', 'DTP', 'MAN'].includes(c.fam) && !c.hood && !c.hi, isl = p => p.island ? [...p.island.items, ...p.island.back] : [], tv = p => kind(p, 'tv')[0];
 const talls = p => cabs(p).filter(c => c.h > 70 && !c.y), glass = l => l.some(c => (c.fronts || []).some(f => f.t === 'glass')), near = (a, b, t = .6) => Math.abs(a - b) <= t;
 const onWall = p => kind(p, 'sink').length + kind(p, 'basin').length + (p.csink ? 1 : 0) > 0;
 /* yes[key](plan, value): the plan shows this choice. A key that is not here is judged by whether it changes anything. */
 const yes = {
-  fridge: (p, v) => v === 'none' || p.fridge === v, cook: (p, v) => kind(p, v).length > 0, range: (p, v) => p.cook === v,
+  fridge: (p, v) => v === 'none' ? !p.fridge : p.fridge === v, cook: (p, v) => v === 'none' ? !kind(p, 'range', 'cooktop', 'rangetop').length : kind(p, v).length > 0, range: (p, v) => p.cook === v,
   ovens: (p, v) => v === 'none' || front(items(p), 'oven') >= (v === 'double' ? 2 : 1) + (kind(p, 'range').length && 0),
   micro: (p, v) => v === 'none' || !p.noMicro && ({ otr: () => p.otr, island: () => front(isl(p), 'mdraw') > 0, base: () => cabs(p).some(c => !c.y && c.h < 40 && front([c], 'micro')), drawer: () => front(cabs(p), 'mdraw') > 0, wall: () => cabs(p).some(c => c.y >= 50 && front([c], 'micro')), tall: () => fam(p, 'TM', 'TM3D') })[v](),
   dws: (p, v) => items(p).concat(isl(p)).filter(c => c.kind === 'dw').length >= v, island: (p, v) => !v || !!p.island, islandSink: (p, v) => !v || !!(p.island && p.island.sink),
   islandW: (p, v) => !v || !!p.island && near(p.island.used, v), islandD: (p, v) => !!p.island && (p.island.table || p.island.d >= v), overhang: (p, v) => !!p.island && p.island.overhang >= v, seats: (p, v) => !v || !!p.island && p.island.stools > 0,
   islandLegs: (p, v) => !!p.island && (v === 'none' || p.island.legs === v), islandEnds: p => !!p.island, islandBack: p => !!p.island, pantry: (p, v) => !v || fam(p, 'T', 'T3D'),
-  hood: p => !p.otr, hoodWide: (p, v) => !v || !p.otr && kind(p, 'hoodx').length + cabs(p).filter(c => c.hood || c.fam === 'H').length > 0,
-  uppers: (p, v) => ({ doors: () => cabs(p).some(c => upper(c) && !(c.fronts || []).every(f => f.t === 'open')), glass: () => glass(cabs(p).filter(upper)), open: () => fam(p, 'FS', 'WF'), shelves: () => fam(p, 'FS', 'WF') })[v](),
-  shelfRows: p => fam(p, 'FS', 'WF'), plan: (p, v) => v === 'counter' || fam(p, 'T', 'T3D'), wd: (p, v) => p.wd === v, broom: (p, v) => !v || fam(p, 'TB'), basin1: (p, v) => !v || kind(p, 'sink').length > 0, bev: (p, v) => !v || !!p.spots.bev, lit: p => cabs(p).some(c => c.lit),
-  sinks: (p, v) => p.sinks === v, linen: (p, v) => !v || fam(p, 'VT'), tower: (p, v) => !v || fam(p, 'VCT'), mirror: p => kind(p, 'mirror').length > 0, vanity: (p, v) => v === 'furniture' ? fam(p, 'VFS') : v === 'floating' ? fam(p, 'FVSB') : !fam(p, 'VFS', 'FVSB'),
-  desk: (p, v) => kind(p, 'seat').length === (v === 'double' ? 2 : 1), above: (p, v) => v === 'cabinets' ? cabs(p).some(upper) : fam(p, 'FS'), glass: (p, v) => !v || glass(cabs(p).filter(upper)), files: (p, v) => !v || cabs(p).some(c => c.fam === (v === 'mix' ? 'D2DF' : 'DFD')) && (v === true || !fam(p, 'D3DB')),
+  hood: (p, v) => v === 'none' ? !kind(p, 'hoodx').length && !cabs(p).some(c => c.fam === 'H' || c.hood === 'hidden') : !p.otr && kind(p, 'range', 'cooktop', 'rangetop').length > 0, hoodWide: (p, v) => !v || !p.otr && kind(p, 'hoodx').length + cabs(p).filter(c => c.hood || c.fam === 'H').length > 0,
+  uppers: (p, v) => ({ none: () => !fam(p, 'FS'), doors: () => cabs(p).some(c => upper(c) && !(c.fronts || []).every(f => f.t === 'open')), glass: () => glass(cabs(p).filter(upper)), open: () => fam(p, 'FS', 'WF'), shelves: () => fam(p, 'FS', 'WF') })[v](),
+  shelfRows: p => fam(p, 'FS', 'WF'), plan: (p, v) => v === 'counter' || fam(p, 'T', 'T3D'), wd: (p, v) => v === 'none' ? !p.wd : p.wd === v, broom: (p, v) => !v || fam(p, 'TB'), basin1: (p, v) => (kind(p, 'sink').length + isl(p).filter(c => c.kind === 'sink').length > 0) === !!v || !v, bev: (p, v) => !v || !!p.spots.bev, lit: p => cabs(p).some(c => c.lit),
+  sinks: (p, v) => p.sinks === v, linen: (p, v) => !v || fam(p, 'VT'), tower: (p, v) => !v || fam(p, 'VCT'), mirror: (p, v) => kind(p, 'mirror').length > 0 === (v !== 'none'), vanity: (p, v) => v === 'furniture' ? fam(p, 'VFS') : v === 'floating' ? fam(p, 'FVSB') : !fam(p, 'VFS', 'FVSB'),
+  desk: (p, v) => kind(p, 'seat').length === ({ double: 2, none: 0 }[v] ?? 1), above: (p, v) => v === 'none' ? true : v === 'cabinets' ? cabs(p).some(upper) : fam(p, 'FS'), glass: (p, v) => !v || glass(cabs(p).filter(upper)), files: (p, v) => !v || cabs(p).some(c => c.fam === (v === 'mix' ? 'D2DF' : 'DFD')) && (v === true || !fam(p, 'D3DB')),
   storage: (p, v) => p.room.group === 'office' ? v === 'none' || talls(p).length > 0 : v === 'none' ? true : v === 'shelves' ? cabs(p).some(c => c.fam === 'FS' && Math.abs(c.x + c.w / 2 - (tv(p) || { x: 0 }).x) > 24) : p.layout === 'fireplace' ? RB.TALLBY[v] || RB.TALLBY[p.spec.storage] ? talls(p).length > 0 : v !== 'closed' || p.spec.storage === 'none' || cabs(p).some(upper) : talls(p).length > 0,
   layout: (p, v) => p.layout === v, tv: (p, v) => v ? !!tv(p) && tv(p).size === v : !tv(p), bridge: (p, v) => !v || p.layout === 'towers' && cabs(p).some(c => c.y > 40 && !['FS', 'DTP', 'MAN'].includes(c.fam)), over: p => p.layout === 'towers' && cabs(p).some(c => c.y > 40 && !['FS', 'DTP', 'MAN'].includes(c.fam)),
-  shelfTop: (p, v) => !v || !RB.notes(p).some(n => /^There is no room for (a shelf above|floating shelves in)/.test(n)), shelves: (p, v) => fam(p, 'FS') && (p.room.group !== 'media' || p.spec.tv > 0 || !p.spec.shelfTop || RB.midShelves(p) >= v), fire: (p, v) => p.layout === 'fireplace' && (!v || p.fire === v), fireH: (p, v) => (p.walls.A || []).some(c => c.kind === 'fire' && c.h === v), build: (p, v) => p.layout === 'fireplace' && (!v || near(p.build, v, 3)), 'surround.kind': p => p.layout !== 'floating',
+  shelfTop: (p, v) => !v || !RB.notes(p).some(n => /^There is no room for (a shelf above|floating shelves in)/.test(n)), shelves: (p, v) => fam(p, 'FS') && (p.room.group !== 'media' || p.spec.tv > 0 || !p.spec.shelfTop || RB.midShelves(p) >= v), fire: (p, v) => !v ? !p.fire : p.layout === 'fireplace' && p.fire === v, fireH: (p, v) => (p.walls.A || []).some(c => c.kind === 'fire' && c.h === v), build: (p, v) => p.layout === 'fireplace' && (!v || near(p.build, v, 3)), 'surround.kind': p => p.layout !== 'floating',
   sideL: (p, v) => !v || !!p.sides && near(p.sides[0], v, 3), sideR: (p, v) => !v || !!p.sides && near(p.sides[1], v, 3), mantel: (p, v) => !v || fam(p, 'MAN'), mantelW: (p, v) => !v || cabs(p).some(c => c.fam === 'MAN' && near(c.w, v)), mantelH: (p, v) => cabs(p).some(c => c.fam === 'MAN' && near(c.h, v)), mantelD: (p, v) => cabs(p).some(c => c.fam === 'MAN' && near(c.d, v)),
   upH: (p, v) => !v || p.H && near(p.H.wall, v), upTop: (p, v) => !v || !!p.H && near(p.H.hi || 0, v), crown: (p, v) => v === 'none' || !!p.crown, crownUp: (p, v) => !v || !!(p.crown && p.crown.up),
   lightAbove: (p, v) => !v || RB.runs(p, 'above').length > 0, lightUnder: (p, v) => !v || RB.runs(p, 'under').length > 0 || fam(p, 'FS', 'WF'), lightToe: (p, v) => !v || RB.runs(p, 'toe').length > 0, rail: (p, v) => v === 'none' || RB.runs(p, 'under').length > 0,
@@ -47,9 +47,8 @@ const plural = n => /^(Wall cab|Glass|Floating|Cabinets|Shelves|Tall (cab|book)|
 /* Said in its own words, because the general search below would miss the point. */
 const OWN = {
   topKind: () => 'Wood can\'t be used for a countertop that holds a sink, so these counters are stone.', islandTopOn: () => 'Wood can\'t be used for the island top while the sink is in the island.',
-  ovens: (p, v) => v === 'none' && 'A cooktop has no oven of its own, so this kitchen needs a wall oven. For no wall oven, pick a range under Cooking.',
   base: () => 'No base cabinet in this design would change with that choice.', files: () => '',
-  hood: p => p.otr && 'The microwave over the range takes the place of the hood.', hoodWide: p => p.otr && 'The microwave over the range takes the place of the hood.'
+  hood: (p, v) => v !== 'none' && !kind(p, 'range', 'cooktop', 'rangetop').length ? 'There is no range or cooktop in this design for a hood to go over. Pick one under Appliances first.' : p.otr && 'The microwave over the range takes the place of the hood.', hoodWide: p => p.otr && 'The microwave over the range takes the place of the hood.'
 };
 /* Why the plan for this room and spec does not show it. ok(plan) says if it does. more: other choices that could be in the way, [text, spec, fix]. */
 RB.reason = (room, spec, name, ok, more = []) => {
@@ -110,7 +109,7 @@ RB.newNotes = (was, now) => { const old = RB.notes(was); return RB.notes(now).fi
 
 /* ---------- the starting questions. An answer stands for one or more choices; it works if at least one of the three designs shows it. */
 const ANS = {
-  apps: v => ({ simple: [['micro', 'otr']], cab: [['micro', 'drawer']], wall: [['cook', 'cooktop'], ['ovens', 'combo']], large: [['fridge', 'bi48']], hide: [['fridge', 'bi36']] })[v], range: v => [['range', +v]], tv: v => [['tv', +v]], sinks: v => [['sinks', +v]],
+  apps: v => ({ simple: [['micro', 'otr']], cab: [['micro', 'drawer']], wall: [['cook', 'cooktop'], ['ovens', 'combo']], large: [['fridge', 'bi48']], hide: [['fridge', 'bi36']] })[v], range: v => +v ? [['range', +v]] : [['cook', 'none']], sink: v => v === 'none' ? [['basin1', false]] : [], tv: v => [['tv', +v]], sinks: v => [['sinks', +v]],
   light: v => [[v, true]], kind: v => v === 'wet' ? [['basin1', true]] : [], bev: v => +v ? [['bev', +v]] : [], surround: () => [['surround.kind']], must: v => ({ ovenTower: [['ovens', 'single']], cold: [['fridge']], microw: [['micro', 'drawer']], files: [['files', true]] })[v] || [[v, true]]
 };
 const PLAIN = ['uppers', 'plan', 'wd', 'vanity', 'desk', 'storage', 'above', 'layout'];
