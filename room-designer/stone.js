@@ -48,7 +48,10 @@ RB.splashOn = (plan, name) => {
   const hd = items.find(c => c.fam === 'H'), hasUp = items.some(c => c.kind === 'cab' && c.y >= 50 && c.fam !== 'H' && c.fam !== 'WR' && c.fam !== 'FS'), top = p.H.roof || p.H.top, C = room.ceiling, sheet = kind === 'slab', shelves = p.spec.uppers === 'shelves', hi = shelves ? C : sheet ? top : hasUp ? 54 : 66, win = room.wins[name];
   const seg = (a, b, y0, y1) => { if (b - a > .5 && y1 - y0 > .5) out.push([a, b, y0, y1]); };
   for (const [a0, b0] of spans) if (win) { const x0 = win.center - win.w / 2 - 3, x1 = win.center + win.w / 2 + 3; seg(a0, Math.min(b0, x0), 36, hi); seg(Math.max(a0, x1), b0, 36, hi); seg(Math.max(a0, x0), Math.min(b0, x1), 36, Math.min(hi, win.y - 3)); if (sheet || shelves) seg(Math.max(a0, x0), Math.min(b0, x1), win.y + win.h + 3.2, hi); } else seg(a0, b0, 36, hi);
-  for (const c of items) if (c.odd && c.h < 34 && !c.filler) seg(c.x, c.x + c.w, c.h + 1.5, 36);
+  for (const c of items) if (c.odd && c.h < 34 && !c.filler) {
+    // over a bench there is no counter, so no backsplash, unless floating shelves hang there: then the tile comes down to the seat
+    if (c.fam === 'BNH' && !shelves && !items.some(q => ['FS', 'WF'].includes(q.fam) && q.x < c.x + c.w - 3 && q.x + q.w > c.x + 3)) { for (const s of out.splice(0)) { if (s[2] !== 36) { out.push(s); continue; } if (c.x > s[0]) seg(s[0], Math.min(s[1], c.x), 36, s[3]); if (c.x + c.w < s[1]) seg(Math.max(s[0], c.x + c.w), s[1], 36, s[3]); } }
+    else seg(c.x, c.x + c.w, c.h + 1.5, 36); }
   if (hd && hi < 66) seg(hd.x, hd.x + hd.w, 54, 66);
   // Chris: wherever there are floating shelves, the tile or slab behind them goes up to the ceiling
   if (!shelves) for (const [a, b] of RB.shelfSpans(items, L)) for (const [a0, b0] of spans) { const l = Math.max(a, a0), r = Math.min(b, b0), y = c => hd && c >= hd.x && c < hd.x + hd.w && hi < 66 ? 66 : hi; if (r - l < 1) continue; const cuts = [l, ...(hd ? [hd.x, hd.x + hd.w] : []), ...(win ? [win.center - win.w / 2 - 3, win.center + win.w / 2 + 3] : []), r].filter(q => q >= l && q <= r).sort((q, k) => q - k);

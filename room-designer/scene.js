@@ -487,7 +487,8 @@ class View {
     const grp = new T3.Group(); grp.position.set(f.x + f.w / 2, f.y + f.h / 2, z + .8);
     for (const q of doorGeo(glass ? 'g' : slab ? 's' : 'm' + st, glass ? D[7] : slab ? D[1] : D[st], f.w, f.h, slab, glass ? 7 : st)) { const m = new T3.Mesh(q.g, q.k === 'glass' ? this.M.glass : mat); if (q.k === 'glass') m.userData.nocast = 1; m.userData.part = this.cur; grp.add(m); }
     g.add(grp); const sp = this.plan.spec, own = drawer && sp.pull >= 0 && sp.pull2 >= 0 ? sp.pull2 : sp.pull; let P = RB.PULLS[own]; if (P && drawer && P[2] > f.w - 3 && P[3]) { const k = P[2] - f.w + 3; P = [P[0], P[1], P[2] - k, Math.max(2, P[3] - k), P[4], P[5]]; }     // the same pull, shorter, on a narrow drawer
-    if (f.t === 'false' || f.noh || !P) return; if (P[1] === 'cup' && !drawer && f.t !== 'pull') P = RB.PULLS[6];   // cup pulls go on drawers, with a round knob on the doors
+    if (P && !drawer && P[3] && P[2] > f.h * .45 && f.t !== 'lift' && !(f.t === 'pull' && !f.up)) { const k = P[2] - f.h * .45; P = [P[0], P[1], P[2] - k, Math.max(2, P[3] - k), P[4], P[5]]; }     // and on a short door
+    if (f.t === 'false' || f.t === 'deco' || f.noh || !P) return; if (P[1] === 'cup' && !drawer && f.t !== 'pull') P = RB.PULLS[6];   // cup pulls go on drawers, with a round knob on the doors
     const L = P[2], zf = z + .8, put = (x, y, ax) => this.handle(g, x, y, zf, ax, P), e = Math.max(L / 2, .7), edge = P[1] === 'edge';
     if (drawer) { const y = edge ? f.y + f.h : f.y + f.h / 2; if (f.w > 33 && L < 9) { put(f.x + f.w * .25, y, 'x'); put(f.x + f.w * .75, y, 'x'); } else put(f.x + f.w / 2, y, 'x'); }
     else if (f.t === 'pull' && f.up) put(f.x + f.w / 2, f.y + 2 + e, 'y'); else if (f.t === 'pull') put(f.x + f.w / 2, f.y + f.h - (edge ? 0 : 1.6), 'x'); else if (f.t === 'lift') put(f.x + f.w / 2, f.y + (edge ? 0 : 1.6), 'x');
@@ -651,8 +652,9 @@ class View {
   }
   crown(g, items, name) {                                    // the chosen profile, mitered around each run of cabinets
     const K = this.plan.crown, P0 = RB.CROWNS[K.code][3], prof = [...P0, [-1.5, P0[P0.length - 1][1]]]; this.cur = 'crown'; this.follow(g, name, 'crown', prof, K.y); if (K.rise) this.follow(g, name, 'crown', [[0, 0], [0, K.rise]], K.base);
+    for (const q of K.more || []) { this.follow(g, name, 'crown', prof, q.y, q.base); if (q.rise) this.follow(g, name, 'crown', [[0, 0], [0, q.rise]], q.base, q.base); }      // over a cabinet that stands on a tall one
   }
-  follow(g, name, what, prof, y) { for (const P of RB.trim(this.plan, name, what)) for (let i = 0; i + 1 < P.length;) { const m = this.finOf(P[i][4]); let j = i + 1; while (j + 1 < P.length && this.finOf(P[j][4]) === m) j++; this.sweep(g, P.slice(i, j + 1), prof, y, m); i = j; } }
+  follow(g, name, what, prof, y, base) { for (const P of RB.trim(this.plan, name, what, base)) for (let i = 0; i + 1 < P.length;) { const m = this.finOf(P[i][4]); let j = i + 1; while (j + 1 < P.length && this.finOf(P[j][4]) === m) j++; this.sweep(g, P.slice(i, j + 1), prof, y, m); i = j; } }
   sweep(g, path, prof, y, m) {
     const V = [], N = [], U = []; let run = 0;
     for (let i = 0; i + 1 < path.length; i++) { const a = path[i], b = path[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / len, tz = (b[1] - a[1]) / len, ox = -tz, oz = tx; let pl = 0;
