@@ -44,11 +44,11 @@ const OWN = {
     { id: 'above', q: 'What goes above the desk?', o: [ANY, ['shelves', 'Shelves'], ['cabinets', 'Cabinets']] },
     { id: 'must', q: 'What must it have?', multi: 1, o: [['files', 'File drawers']] }],
   media: [
-    { id: 'layout', q: 'Which layout?', o: [ANY, ['towers', 'Tall cabinets each side'], ['fireplace', 'Fireplace under the TV'], ['floating', 'Floating console']] },
-    { id: 'surround', q: 'What should go around the fireplace and TV?', o: [ANY, ['stack', 'Stacked stone'], ['stone', 'Natural stone'], ['shiplap', 'Wood shiplap'], ['plaster', 'Plaster'], ['tile', 'Large tile']] },
-    { id: 'tv', q: 'How big is the TV?', o: [ANY, ...RB.TVS.map(n => [String(n), n + ' inch'])] },
+    { id: 'tv', q: 'How big is the TV?', o: [ANY, ['0', 'No TV'], ...RB.TVS.map(n => [String(n), n + ' inch'])] },
+    { id: 'layout', q: 'Which layout?', o: [ANY, ['towers', 'Tall cabinets each side'], ['fireplace', 'Fireplace in the middle'], ['floating', 'Floating console']] },
+    { id: 'surround', q: 'What should go on the wall in the middle?', o: [ANY, ['stack', 'Stacked stone'], ['stone', 'Natural stone'], ['shiplap', 'Wood shiplap'], ['plaster', 'Plaster'], ['tile', 'Large tile']] },
     { id: 'storage', q: 'How should storage look?', o: [ANY, ['shelves', 'Floating shelves'], ['open', 'Open bookcases'], ['mixed', 'Glass doors'], ['closed', 'Hide everything']] },
-    { id: 'must', q: 'What must it have?', multi: 1, o: [['bridge', 'Cabinets above the TV']] }]
+    { id: 'must', q: 'What must it have?', multi: 1, o: [['bridge', 'Upper cabinets in the middle']] }]
 };
 RB.questions = g => [...OWN[g], ...COMMON];
 
@@ -94,6 +94,7 @@ RB.quizDesigns = (g, a) => {
     if (g === 'media') { s.surround = { kind: s.surround }; if (one('surround') && !one('layout')) s.layout = 'fireplace'; if (s.bridge && !one('layout')) s.layout = 'towers'; s.splash = { kind: 'slab', color: tile }; }
     // beside a fireplace: hiding everything means low cabinets with doors and nothing open above them. It must not add cabinets (Chris, 2026-12-30)
     if (g === 'media' && s.layout === 'fireplace') s.storage = { shelves: 'shelves', open: 'tallopen', mixed: 'tallglass', closed: 'none' }[one('storage')] || (one('layout') || one('surround') ? ['shelves', 'tallglass', 'closed'][i] : 'shelves');
+    if (g === 'media' && one('tv') === '0' && s.layout === 'towers') s.shelfTop = true;
     if (g === 'media' && one('storage') === 'closed') { s.shelfTop = false; s.over = 'doors'; }
     if (g === 'pantry') { s.fridge = s.cold ? i === 2 ? 'bi36' : 'fd36' : 'none'; s.micro = s.microw ? 'drawer' : 'none'; delete s.cold; delete s.microw; s.shelfRows = 3; s.splash.kind = 'none'; s.accentOn = i === 2 ? 'lower' : 'none'; }
     if (g === 'bar') { const lights = Array.isArray(a.light) ? a.light : []; s.basin1 = s.kind === 'wet'; delete s.kind; s.bev = +s.bev; s.shelfRows = 2; s.lightUnder = lights.includes('lightUnder'); if (lights.includes('lit') || !lights.length && i) s.lightGlass = 'puck'; if (lights.includes('lit') && !one('uppers')) s.uppers = 'glass'; s.accentOn = i === 2 ? 'lower' : 'none'; }
@@ -177,8 +178,9 @@ RB.notes = plan => {
     if (plan.layout !== s.layout) n.push('This wall is too short for that layout, so a floating console is shown.');
     if (plan.layout === 'fireplace' && s.fire && plan.fire < s.fire) n.push(plan.fire ? `A ${s.fire} inch fireplace needs a wider buildout, so ${plan.fire} inches is shown.` : 'This buildout is too narrow for a fireplace.');
     if (plan.layout === 'fireplace' && s.build && Math.abs(plan.build - s.build) > 3) n.push(`The buildout is shown ${Math.round(plan.build)} inches wide so the sides still fit.`);
-    if (plan.layout === 'floating' && s.storage === 'shelves' && !plan.sideS) n.push('There is no room for shelves beside this TV. A smaller TV or a wider wall makes room.');
-    if (s.shelfTop && !(plan.walls.A || []).some(c => c.fam === 'FS' && !c.added && c.y > (((plan.walls.A || []).find(q => q.kind === 'tv') || {}).y || 0) + 24 && Math.abs(c.x + c.w / 2 - (((plan.walls.A || []).find(q => q.kind === 'tv') || {}).x || 0)) < 2)) n.push('There is no room for a shelf above the TV here.');
+    if (s.tv && plan.layout === 'floating' && s.storage === 'shelves' && !plan.sideS) n.push('There is no room for shelves beside this TV. A smaller TV or a wider wall makes room.');
+    if (!s.tv) { const n1 = RB.midShelves(plan); if (s.shelfTop && n1 < (s.shelves || 1)) n.push(n1 ? `There is room for ${n1} ${n1 > 1 ? 'shelves' : 'shelf'} in the middle.` : 'There is no room for a shelf above the TV here.'); }
+    else if (s.shelfTop && !(plan.walls.A || []).some(c => c.fam === 'FS' && !c.added && c.y > (((plan.walls.A || []).find(q => q.kind === 'tv') || {}).y || 0) + 24 && Math.abs(c.x + c.w / 2 - (((plan.walls.A || []).find(q => q.kind === 'tv') || {}).x || 0)) < 2)) n.push('There is no room for a shelf above the TV here.');
     if (plan.sides) ['sideL', 'sideR'].forEach((k, i) => { if (s[k] && Math.abs(plan.sides[i] - s[k]) > 3) n.push(`The ${i ? 'right' : 'left'} side is shown ${Math.round(plan.sides[i])} inches wide, because ${s[k]} does not fit this wall.`); });
     const tv = Object.values(plan.walls).flat().find(c => c.kind === 'tv'); if (tv && tv.size !== s.tv) n.push(`A ${s.tv} inch TV does not fit this wall, so a ${tv.size} inch TV is shown.`);
     if (s.bridge && plan.layout !== 'towers') n.push('Cabinets above the TV need tall cabinets each side, so they were left out.');
@@ -189,6 +191,6 @@ RB.notes = plan => {
   if (s.crownUp && plan.crown && !plan.crown.up) n.push('The crown does not reach the ceiling with these cabinet heights. See Crown moulding under Change this design.');
   if (s.upTop && s.uppers !== 'shelves' && plan.H && !plan.H.hi) n.push(`A ${s.upTop} inch second row of wall cabinets does not fit under this ceiling, so it was left out.`);
   if (plan.lost) n.push(`${plan.lost === 1 ? 'One cabinet change does' : plan.lost + ' cabinet changes do'} not fit this layout, so ${plan.lost === 1 ? 'it was' : 'they were'} left out.`);
-  return n;
+  return n.map(t => RB.tvWords(s, t));
 };
 }

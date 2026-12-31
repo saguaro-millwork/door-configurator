@@ -821,6 +821,14 @@ function sideShelves(out, S, room, bx, s, y) {
 function topShelf(out, room, x, most, z) {
   const t = out.find(c => c.kind === 'tv'), w = [72, 60, 48, 36, 24].find(q => q <= most), y = t.y + t.h + (z ? 5 : 9); if (w && y < room.ceiling - (z ? 9 : 13)) out.push({ ...shelf(w), x: x - w / 2, y, ...(z && { z }) });
 }
+/* No TV (Chris, 2026-12-31): spec.tv is 0. The middle keeps the width a 55" TV would take, and stays open for art, or holds floating shelves (shelfTop). lo and hi: the open height. */
+function midShelves(out, S, room, x, most, lo, hi, z) {
+  const w = [72, 60, 48, 36, 24].find(q => q <= most), a = lo + 13, b = Math.min(hi, room.ceiling) - 12, room4 = b < a ? 0 : Math.floor((b - a) / 9) + 1, n = Math.min(S.shelves || clamp(Math.floor((b - a) / 15) + 1, 1, 3), room4); if (!w || !n) return;
+  const gap = n > 1 ? Math.min(16, (b - a) / (n - 1)) : 0, y = (a + b - gap * (n - 1)) / 2; for (let q = 0; q < n; q++) out.push({ ...shelf(w), x: x - w / 2, y: y + q * gap, mid: 1, ...(z && { z }) });
+}
+RB.midShelves = p => (p.walls.A || []).filter(c => c.mid && c.fam === 'FS' && !c.added).length;
+/* The same words when there is no TV to be above, beside or behind. */
+RB.tvWords = (s, t) => !s || s.tv !== 0 || typeof t !== 'string' ? t : t.replace(/A shelf above the TV/g, 'Floating shelves in the middle').replace(/a shelf above the TV/g, 'floating shelves in the middle').replace(/Shelf above the TV/g, 'Floating shelves in the middle').replace(/each side of the TV/g, 'each side').replace(/beside (the|this) TV/g, 'at the sides').replace(/Beside the TV/g, 'At the sides').replace(/frame the TV/g, 'frame the middle').replace(/(above|behind|under) the TV/g, 'in the middle');
 RB.TVS = [55, 65, 75, 77, 83, 85, 98, 100, 115];           // screen sizes sold, corner to corner
 /* Fireplace widths, and heights from real linear models. 12": Dimplex IgniteXL shows 11 3/4" of glass, 50 to 100" wide, and Heat & Glo Mezzo 12 1/2", 36 to 72" wide.
    16": Dimplex Ignite Bold, 16 1/8", 50 to 100" wide. (Maker's pages, December 2026.) */
@@ -830,11 +838,12 @@ RB.FIRES = [36, 42, 50, 60, 72, 84, 100]; RB.FIREH = { 12: 'Slim, 12"', 16: 'Med
 RB.TALLBY = { tallopen: 'open', tallglass: 'mixed', tallclosed: 'closed' };
 function media(room, S, plan) {
   const L = room.A, H = heights(room.ceiling, S), out = plan.walls.A = [];
-  const less = q => RB.TVS.filter(t => t < q).pop() || 43; let tv = S.tv; while (tv > 43 && (tv * .872 + 10 > L || tv * .49 + 36 > room.ceiling)) tv = less(tv);
+  const less = q => RB.TVS.filter(t => t < q).pop() || 43; let tv = S.tv || 55; while (tv > 43 && (tv * .872 + 10 > L || tv * .49 + 36 > room.ceiling)) tv = less(tv);
   const tvw = tv * .872, tvh = tv * .49, fin = S.accentOn === 'tall' ? 'accent' : 'main', low = S.accentOn === 'lower' ? 'accent' : 'main';
   const seat = 18, kick = 4, sit = 12 + kick + 1.5;           // the low cabinets are 12" boxes on a 4" toe kick, like every cabinet that stands on the floor
   const T = ['shelves', 'none'].includes(S.storage) && S.shelfBase === 'bench' ? 0 : TEND, C = f3(L - 2 * T - 2 * WALL2);      // C: what the cabinets can take up from wall to wall
   const layout = S.layout === 'towers' && C < Math.ceil((tvw + 3) / 6) * 6 + 36 ? 'floating' : S.layout === 'fireplace' && L < 108 ? 'floating' : S.layout;
+  if (!S.tv && layout === 'floating' && S.storage === 'shelves') S = { ...S, storage: 'none', shelfTop: true };
   const by = RB.TALLBY[S.storage]; if (by && layout !== 'fireplace') S = { ...S, storage: by };
   if (layout === 'towers') {
     let side = clamp(f3((C - Math.max(Math.ceil((tvw + 5) / 6) * 6, 60)) / 2), 18, 66), sl = S.sideL || side, sr = S.sideR || side; const minC = Math.ceil((tvw + 3) / 6) * 6; if (C - sl - sr < minC) { sl = Math.min(sl, Math.max(18, f3(C - minC - Math.min(sr, side)))); sr = Math.min(sr, Math.max(18, f3(C - minC - sl))); }
@@ -852,7 +861,7 @@ function media(room, S, plan) {
     if (!bench) toWalls(out, L, lead, L - lead, shelfy ? 34.5 : H.top, seat, { fin: shelfy ? low : fin });
     const free = H.top - sit, bh = [24, 18, 15].find(q => free - q >= tvh + 14);
     if (S.bridge && bh) { let u = cx + T; for (const lw of mid) { const q = code2('WL', lw, bh, ''); const b = cab('WL', q.code, lw, bh, seat, { x: u, y: H.top - bh, mods: [...q.mods, 'MD'], fin }), t = { doors: 'WLD', glass: 'WLG', open: 'WLO' }[S.over]; out.push(t && swapIn(b, t, lw) || b); u += lw; } plan.tvTop = H.top - bh; }
-    const hi = plan.tvTop || Math.min(H.top, 78); out.push({ kind: 'tv', x: cx + c / 2, y: sit + Math.max(8, (hi - sit - tvh) / 2), w: tvw, h: tvh, size: tv }); if (S.shelfTop && !plan.tvTop) topShelf(out, room, cx + c / 2, cw - 4, 0);
+    const hi = plan.tvTop || Math.min(H.top, 78); if (!S.tv) { if (S.shelfTop) midShelves(out, S, room, cx + c / 2, cw - 4, sit, plan.tvTop || Math.min(H.top, 86), 0); } else out.push({ kind: 'tv', x: cx + c / 2, y: sit + Math.max(8, (hi - sit - tvh) / 2), w: tvw, h: tvh, size: tv }); if (S.tv && S.shelfTop && !plan.tvTop) topShelf(out, room, cx + c / 2, cw - 4, 0);
     if (!shelfy || plan.tvTop) crownFor(plan, H, room, S);
   } else if (layout === 'fireplace') {
     const fw = S.fire && S.fire + 12 > L - 39 ? [100, 84, 72, 60, 50, 42, 36].find(q => q + 12 <= L - 39) : S.fire, most = L - 39;
@@ -871,7 +880,7 @@ function media(room, S, plan) {
     const fh = S.fireH, my = fw ? Math.max(36, 20 + fh) : 36;
     if (fw) out.push({ kind: 'fire', x: m, w: Math.min(fw, c - 6), y: my - 12 - fh, h: fh, z: Z });
     const mw = Math.min(S.mantelW || c, c + 12, 2 * Math.min(m, L - m)); plan.mantelMost = Math.min(c + 12, Math.floor(2 * Math.min(m, L - m))); if (S.mantel) out.push({ ...cab('MAN', 'MAN', mw, S.mantelH, S.mantelD, { x: m - mw / 2, y: my, fin: 'accent' }), z: Z, ...(S.mantelFin && { own: S.mantelFin }) });
-    { const lo = Math.max(S.mantel ? my + 2 + S.mantelH : 0, fw ? my : 0), room4 = room.ceiling - lo - 3; while (tv > 43 && (tv * .872 > c - 6 || tv * .49 > room4)) tv = less(tv); } const tw = tv * .872; out.push({ kind: 'tv', x: m, y: Math.min(S.mantel ? my + 5 + S.mantelH : fw ? my + 4 : 40, room.ceiling - tw * .562 - 3), w: tw, h: tw * .562, z: Z, size: tv }); plan.fire = fw; if (S.shelfTop) topShelf(out, room, m, c - 6, Z);
+    { const lo = Math.max(S.mantel ? my + 2 + S.mantelH : 0, fw ? my : 0), room4 = room.ceiling - lo - 3; while (tv > 43 && (tv * .872 > c - 6 || tv * .49 > room4)) tv = less(tv); } const tw = tv * .872; if (S.tv) out.push({ kind: 'tv', x: m, y: Math.min(S.mantel ? my + 5 + S.mantelH : fw ? my + 4 : 40, room.ceiling - tw * .562 - 3), w: tw, h: tw * .562, z: Z, size: tv }); plan.fire = fw; if (S.shelfTop && !S.tv) midShelves(out, S, room, m, c - 6, S.mantel ? my + S.mantelH : fw ? my - 12 : 30, room.ceiling, Z); else if (S.shelfTop) topShelf(out, room, m, c - 6, Z);
   } else {
     const tallW = !['none', 'shelves'].includes(S.storage) && L >= tvw + 40 && fill(Math.min(f3(L - 30), 144), [30, 36], 36).reduce((a, b) => a + b, 0) >= tvw ? 24 : 0, T = tallW ? towers(24, H, { open: 'open', mixed: 'glass', closed: 'closed' }[S.storage] || 'open', S, 16)[0] : null;
     let run = L - tallW - 6, c = Math.min(f3(run), 144); const ws = fill(c, [30, 36], 36), s = ws.reduce((a, b) => a + b, 0);
@@ -881,8 +890,8 @@ function media(room, S, plan) {
     out.push({ ...cab('DTP', 'DTP', s, 1.5, 17, { x: cx, y: 24, fin: 'accent' }), top: 1 });
     const each = (s - tvw) / 2 - 5, one = s - tvw - 9, sideS = S.storage === 'shelves' ? each >= 24 ? 2 : one >= 24 ? 1 : 0 : 0; plan.sideS = sideS;
     if (sideS === 2) { sideShelves(out, S, room, cx, each, 25.5); sideShelves(out, S, room, cx + s - each, each, 25.5); } else if (sideS) sideShelves(out, S, room, S.flip ? cx : cx + s - one, one, 25.5);
-    const tx = sideS === 1 ? S.flip ? cx + s - tvw / 2 - 2 : cx + tvw / 2 + 2 : clamp(cx + Math.min(s / 2, s - tvw / 2 - 4), Math.min(L / 2, tvw / 2 + 1), Math.max(L / 2, L - tvw / 2 - 1)); out.push({ kind: 'tv', x: tx, y: 33, w: tvw, h: tvh, size: tv });
-    if (S.shelfTop) topShelf(out, room, tx, sideS ? tvw - 2 : s - 6, 0);
+    const tx = sideS === 1 ? S.flip ? cx + s - tvw / 2 - 2 : cx + tvw / 2 + 2 : clamp(cx + Math.min(s / 2, s - tvw / 2 - 4), Math.min(L / 2, tvw / 2 + 1), Math.max(L / 2, L - tvw / 2 - 1)); if (!S.tv) { if (S.shelfTop) midShelves(out, S, room, cx + s / 2, s - 6, 25.5, 84, 0); } else out.push({ kind: 'tv', x: tx, y: 33, w: tvw, h: tvh, size: tv });
+    if (S.shelfTop && S.tv) topShelf(out, room, tx, sideS ? tvw - 2 : s - 6, 0);
   }
   plan.H = H; plan.layout = layout;
 }
@@ -999,7 +1008,8 @@ RB.cleanSpec = (s, group) => {
   if (['office', 'media'].includes(group)) Object.assign(o, { upH: pick(+s.upH, [0, ...RB.WALLH], 0), upTop: pick(+s.upTop, [0, ...RB.TOPH], 0), upOne: b(s.upOne, false), upGlass: b(s.upGlass, true) });
   if (group === 'bath') Object.assign(o, { vanity: pick(s.vanity, ['standard', 'separate', 'floating', 'furniture'], 'standard'), sinks: pick(+s.sinks, [1, 2], 1), linen: b(s.linen, false), tower: b(s.tower, false), basin: pick(s.basin, ['oval', 'rect'], 'oval'), mirror: pick(s.mirror, ['rect', 'round'], s.vanity === 'floating' ? 'round' : 'rect') });
   if (group === 'office') Object.assign(o, { desk: pick(s.desk, ['single', 'double'], 'single'), storage: pick(s.storage, ['bookcases', 'closed', 'mixed', 'none'], 'bookcases'), above: pick(s.above, ['shelves', 'cabinets'], 'shelves'), files: ['all', 'mix'].includes(s.files) ? s.files : b(s.files, true), glass: b(s.glass, false) });
-  if (group === 'media') Object.assign(o, { layout: pick(s.layout, ['towers', 'floating', 'fireplace'], 'towers'), storage: pick(s.storage, ['open', 'mixed', 'closed', 'shelves', 'none', 'tallopen', 'tallglass', 'tallclosed'], 'open'), shelfBase: pick(s.shelfBase, ['counter', 'bench'], 'counter'), shelfTop: b(s.shelfTop, s.layout === 'floating'), tv: pick(+s.tv, RB.TVS, 65), bridge: b(s.bridge, false), over: pick(s.over, ['lift', 'doors', 'glass', 'open'], 'lift'), mantel: b(s.mantel, true), mantelW: +s.mantelW ? clamp(Math.round(+s.mantelW * 4) / 4 || 0, 24, 180) : 0, mantelH: clamp(Math.round((+s.mantelH || 6) * 4) / 4, 2, 14), mantelD: clamp(Math.round((+s.mantelD || 8) * 4) / 4, 4, 16), mantelFin: s.mantelFin ? RB.cleanFinish(s.mantelFin) : null, fire: s.fire === 0 ? 0 : pick(+s.fire, RB.FIRES, 60), fireH: pick(+s.fireH, Object.keys(RB.FIREH).map(Number), 20), build: s.build ? clamp(f3(+s.build) || 0, 48, 144) : 0, shelves: pick(+s.shelves, [1, 2, 3, 4, 5], 0), sideL: s.sideL ? clamp(f3(+s.sideL) || 0, 18, 72) : 0, sideR: s.sideR ? clamp(f3(+s.sideR) || 0, 18, 72) : 0 });
+  if (group === 'media') Object.assign(o, { layout: pick(s.layout, ['towers', 'floating', 'fireplace'], 'towers'), storage: pick(s.storage, ['open', 'mixed', 'closed', 'shelves', 'none', 'tallopen', 'tallglass', 'tallclosed'], 'open'), shelfBase: pick(s.shelfBase, ['counter', 'bench'], 'counter'), shelfTop: b(s.shelfTop, s.layout === 'floating'), tv: s.tv === 0 || s.tv === '0' ? 0 : pick(+s.tv, RB.TVS, 65), bridge: b(s.bridge, false), over: pick(s.over, ['lift', 'doors', 'glass', 'open'], 'lift'), mantel: b(s.mantel, true), mantelW: +s.mantelW ? clamp(Math.round(+s.mantelW * 4) / 4 || 0, 24, 180) : 0, mantelH: clamp(Math.round((+s.mantelH || 6) * 4) / 4, 2, 14), mantelD: clamp(Math.round((+s.mantelD || 8) * 4) / 4, 4, 16), mantelFin: s.mantelFin ? RB.cleanFinish(s.mantelFin) : null, fire: s.fire === 0 ? 0 : pick(+s.fire, RB.FIRES, 60), fireH: pick(+s.fireH, Object.keys(RB.FIREH).map(Number), 20), build: s.build ? clamp(f3(+s.build) || 0, 48, 144) : 0, shelves: pick(+s.shelves, [1, 2, 3, 4, 5], 0), sideL: s.sideL ? clamp(f3(+s.sideL) || 0, 18, 72) : 0, sideR: s.sideR ? clamp(f3(+s.sideR) || 0, 18, 72) : 0 });
+  if (group === 'media' && !o.tv && o.layout === 'floating' && o.storage === 'shelves') { o.storage = 'none'; o.shelfTop = true; }      // with no TV there is no beside: the shelves hang over the console
   if (group === 'media') { const k = s.surround && RB.SURROUND[s.surround.kind] ? s.surround.kind : o.layout === 'fireplace' ? 'plaster' : 'paint', c = RB.SURROUND[k][1]; o.surround = { kind: k, color: k === 'paint' ? '' : hex(s.surround && s.surround.color, c[0][1]) }; if (k === 'plaster') o.surround.style = RB.PLASTER[s.surround && s.surround.style] ? s.surround.style : 'marmorino'; if (k === 'shiplap') Object.assign(o.surround, { board: pick(+(s.surround && s.surround.board), RB.LAPS, 6), dir: pick(s.surround && s.surround.dir, ['h', 'v'], 'h') }); }
   return o;
 };

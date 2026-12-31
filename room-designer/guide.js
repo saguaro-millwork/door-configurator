@@ -163,8 +163,8 @@ const SAY = {
   storage: 'Do you want to show things off or hide them away?',
   above: 'Shelves keep things in view. Cabinets keep them out of sight.',
   layout: 'Pick a layout. You will see it change in the picture.',
-  surround: 'This goes behind the TV and around the fireplace, so it stands out the most.',
-  tv: 'Pick your TV size so the cabinets fit around it.',
+  surround: 'This goes on the wall in the middle, around the fireplace if you have one, so it stands out the most.',
+  tv: 'Pick your TV size so the cabinets fit around it. No TV? That works too.',
   color: 'What colors feel like home? Pick "No preference" to see a mix.',
   style: 'The door style sets the look of the whole room.',
   metal: 'Last touch: the handles. Which metal do you like?'
