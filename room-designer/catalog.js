@@ -57,6 +57,8 @@ RB.CODES[16] += ' ' + RB.NEW.join(' ');
 // single lift-up doors (page 18) also come 18" deep; the bi-fold ones do not
 RB.NEWL = [15, 18, 21, 24].flatMap(h => [24, 30, 36].map(w => 'WL' + w + h + '-18'));
 RB.CODES[18] += ' ' + RB.NEWL.join(' ');
+// 48" wide tall cabinets (Chris, 2026-12-31): two doors over two, and one pair of full-height doors
+RB.CODES[26] += ' T4884 T4890 T4896'; RB.CODES[29] += ' T4884FH T4890FH T4896FH';
 // page titles, and names for the pieces that are not cabinets
 /* Two drawers over one file drawer, for offices. Chris approved the cabinet on 2026-12-30; the code and widths are suggested, the same widths as DFD. */
 RB.CODES[39] += ' D2DF18 D2DF21 D2DF36';
