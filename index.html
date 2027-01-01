@@ -336,7 +336,10 @@ const dnum=i=>String(DPOS[i]+1).padStart(3,'0');// number the client sees
 // door levels, from the Saguaro Collection Catalog: each door's starting level (M Mesa, R Ridge, S Summit); MEL doors also come in melamine at Desert
 const LVN={M:'Mesa',R:'Ridge',S:'Summit'},LVS='MRMMMMRRRRRRRRRRRRRRMMMMMMMMMMMMMSSSSSSSMMMMMMMMMMMMMMMMMMMMMMMMMMSSMMMMMMMSRSMMMRRMRRSRRSRSSSMMMMMMMMMMRRMRMS',MEL=[0, 2],LORD=['Desert','Mesa','Ridge','Summit'];
 const lvOf=i=>LVN[LVS[i]]||'Mesa',lvMin=i=>MEL.includes(i)?'Desert':lvOf(i);
-const lvText=i=>COLL.includes(i)?`From ${lvOf(i)} level${MEL.includes(i)?', or Desert in melamine':''}`:`${lvOf(i)} level and up`;
+// the wood sets a level too, and the higher of the two counts (Chris, 2026-12-31): plain sawn white oak is at least Ridge, rift cut is Summit
+const WLV={Cherry:'Ridge',Hickory:'Ridge',Walnut:'Ridge',White_Oak_Plain_Sawn:'Ridge',White_Oak_Rift_Cut:'Summit'};
+const lvWood=i=>{const w=!panMode&&WLV[SPECIES[sp][0]];return w&&LORD.indexOf(w)>LORD.indexOf(lvOf(i))?w:'';};
+const lvText=i=>lvWood(i)?`${lvWood(i)} level and up in ${SPECIES[sp][1]}`:COLL.includes(i)?`From ${lvOf(i)} level${MEL.includes(i)?', or Desert in melamine':''}`:`${lvOf(i)} level and up`;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#cccccc';
 const id32=s=>/^[0-9a-f]{32}$/.test(s)?s:'';
