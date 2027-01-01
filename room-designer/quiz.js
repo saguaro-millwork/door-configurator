@@ -112,9 +112,9 @@ RB.quizDesigns = (g, a) => {
 const feet = w => `${Math.floor(w / 12)}' ${Math.round(w % 12)}"`;
 RB.noIsland = r => r.depth < 130 ? `An island needs a room at least ${feet(130)} deep, measured out from the main wall. This room is ${feet(r.depth)}, so no island is shown.` : `An island needs a main wall longer than ${feet(r.shape === 'one' ? 120 : r.shape === 'U' ? 168 : 138)}, so there is room to walk around it. This wall is ${feet(r.A)}, so no island is shown.`;
 RB.lengthNote = plan => {
-  const I = plan.island, W = plan.spec.islandW, r = plan.room; if (!I || !W || Math.abs(I.used - W) < .1) return '';
+  const I = plan.island, W = plan.spec.islandW, r = plan.room; if (!I || !W || Math.abs(I.len - W) < .1) return '';
   const keep = { one: `2' 6" to walk past each end`, U: `the side cabinets and 3' 6" to walk on each side` }[r.shape] || `the side cabinets, 3' 6" to walk beside them and 3' at the other end`;
-  return W > I.max ? `${feet(W)} is too long for this room. The main wall is ${feet(r.A)}, and it needs ${keep}. The longest island that fits is ${feet(I.max)}, so ${feet(I.used)} is shown.` : I.used < W ? `The cabinets picked for the island cannot stretch to ${feet(W)}, so ${feet(I.used)} is shown. Add a cabinet to make it longer.` : `The cabinets picked for the island need at least ${feet(I.used)}. Remove one to make it shorter.`;
+  return W > I.max ? `${feet(W)} is too long for this room. The main wall is ${feet(r.A)}, and it needs ${keep}. The longest island that fits is ${feet(I.max)}, so ${feet(I.used)} is shown.` : I.len < W ? `The cabinets picked for the island cannot stretch to ${feet(W)}, so ${feet(I.used)} is shown. Add a cabinet to make it longer.` : `The cabinets picked for the island need at least ${feet(I.used)}. Remove one to make it shorter.`;
 };
 RB.overNote = plan => { const I = plan.island, q = plan.spec.overhang; return I && I.overhang > 2 && I.overhang < q ? `${q} inches does not fit. The room is ${feet(plan.room.depth)} deep, and there must be room to walk behind the island. ${I.overhang} inches is the most that fits.` : ''; };
 RB.notes = plan => {

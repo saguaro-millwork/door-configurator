@@ -162,6 +162,8 @@ const scroll = () => { const behavior = matchMedia('(prefers-reduced-motion:redu
 // ---------- designs
 const roomNow = () => RB.cleanRoom({ ...st.room, group: st.group });
 const planOf = spec => RB.planRoom(roomNow(), spec);
+// a design from before the newest filler and panel rules was laid out again: from here on, work with the numbers of the new layout
+const adopt = () => { if (cur && cur.spec.wf === 2 && !isEx() && specNow() && specNow().wf !== 2) { const d = st.designs[st.sel]; cur.spec = { ...cur.spec }; d.spec = cur.spec; } };
 const isEx = () => !st.designs.length;
 // before there are designs, the picture follows the answers: it is the first of the three designs they lead to
 const hasAns = () => asking() && Object.values(st.quiz).some(v => v && v.length);
@@ -178,7 +180,7 @@ function answered() {
 const specNow = () => isEx() ? exSpec() : st.designs[st.sel].spec;
 let turn = 0;
 async function redraw(keep) {
-  const me = ++turn; cur = planOf(specNow()); markQuiz(); if (pickd && pickd.startsWith('cab:') && !RB.canDo(cur, pickd.slice(4))) { pickd = null; if (view) view.mark(null); } showEdit(); const ex = isEx(); if (keep) { showCards(); showDetail(ex ? null : cur); } if (!view) { showDetail(ex ? null : cur); return; }
+  const me = ++turn; cur = planOf(specNow()); adopt(); markQuiz(); if (pickd && pickd.startsWith('cab:') && !RB.canDo(cur, pickd.slice(4))) { pickd = null; if (view) view.mark(null); } showEdit(); const ex = isEx(); if (keep) { showCards(); showDetail(ex ? null : cur); } if (!view) { showDetail(ex ? null : cur); return; }
   $('tag').textContent = ex ? exName() : cur.spec.name;
   if (!ex) for (let i = 0; i < st.designs.length; i++) { const d = st.designs[i], k = JSON.stringify([roomNow(), d.spec]); if (d.pic && (keep || d.key === k) || keep && i === st.sel) continue; view.keep = !!keep; view.marked = null; await view.show(planOf(d.spec)); if (me !== turn) return; const pic = await view.picture(640, 400, true, 24, 2500); if (me !== turn) return; d.pic = pic; d.key = k; showCards(); }
   const plan = cur; for (const k of ['vIF', 'vIB']) $(k).hidden = !plan.island; view.keep = !!keep; view.marked = pickd; await view.show(plan); if (me !== turn) return;
@@ -205,7 +207,7 @@ addEventListener('scroll', past, { passive: true });
 // after a tap on the picture the page waits a moment before it scrolls, so a second tap lands on the same thing
 RB.afterTap = f => { const w = RB.tapAt ? RB.tapAt + 420 - performance.now() : 0; w > 0 ? setTimeout(f, w) : f(); };
 function setTab(k, part) { const was = tab; tab = k; if (was !== k) { showTab(); if (k !== 'edit' && pickd) { pickd = null; if (view) view.mark(null); } if (innerWidth > 860) RB.afterTap(() => scrollTo({ top: 0 })); } showEdit(part); past(); }
-function showEdit(part) { showDel(); if (!editing()) return; if (!cur) cur = planOf(specNow()); if (!ed) ed = RB.editor($('edit'), { plan: () => cur, group: () => st.group, make: spec => planOf(RB.cleanSpec(spec, st.group)), set: (q, say) => { why = say || ''; const id = pickd && pickd.startsWith('cab:') && pickd.slice(4), was = id && RB.canDo(cur, id); change(RB.cleanSpec({ ...cur.spec, ...q }, st.group), 1); if (why) tell('edit', why);
+function showEdit(part) { showDel(); if (!editing()) return; if (!cur) { cur = planOf(specNow()); adopt(); } if (!ed) ed = RB.editor($('edit'), { plan: () => cur, group: () => st.group, make: spec => planOf(RB.cleanSpec(spec, st.group)), set: (q, say) => { why = say || ''; const id = pickd && pickd.startsWith('cab:') && pickd.slice(4), was = id && RB.canDo(cur, id); change(RB.cleanSpec({ ...cur.spec, ...q }, st.group), 1); if (why) tell('edit', why);
   // the cabinets are numbered in order, so after a new layout the same number can be another cabinet: then nothing stays selected
   if (was) { const now = RB.canDo(planOf(specNow()), id); if (!now || now.c.fam !== was.c.fam || Math.abs(now.c.x - was.c.x) > 6 || Math.abs((now.c.y || 0) - (was.c.y || 0)) > 6) { pickd = null; if (view) view.mark(null); } } redraw(true); }, no: t => tell('edit', t), edit: changeCab, move: moved, off: takeOff, undo: () => step('hist', 'redo'), redo: () => step('redo', 'hist'), can: () => { const d = st.designs[st.sel]; return [!!(d && d.hist && d.hist.length), !!(d && d.redo && d.redo.length)]; }, sel: () => pickd, pick, msg: () => why }); ed.render(part); }
 // the first change to the example makes it the visitor's own design
