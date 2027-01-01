@@ -173,7 +173,7 @@ RB.stone = plan => {
       if (I.legs === 'none' && I.overhang > 12) { const n = W < 36 ? 1 : Math.max(2, Math.ceil((W - 12) / 24) + 1); plan.brackets = { n, over: I.overhang }; }
     }
     if (plan.pen && plan.pen.over > 12) { const w = R[plan.pen.wall]; plan.penBrackets = { n: Math.max(2, Math.ceil((w - 12) / 24) + 1), over: plan.pen.over }; }
-  } else if (plan.top) { const t = plan.top; runs.push({ id: 'A', wall: 'A', look: S.counter.look, s: t.x - .4, e: t.x + t.w + .4, d: 22, off: offs(plan.walls.A), its: plan.walls.A, name: 'vanity top', el: t.x > 1 || R.ang.includes('l'), er: t.x + t.w < R.A - 1 || R.ang.includes('r') }); }
+  } else if (plan.top) { const t = plan.top; runs.push({ id: 'A', wall: 'A', look: S.counter.look, s: t.x - .4, e: t.x + t.w + .4, d: t.d, off: offs(plan.walls.A), its: plan.walls.A, name: 'vanity top', el: t.x > 1 || R.ang.includes('l'), er: t.x + t.w < R.A - 1 || R.ang.includes('r') }); }
   for (const k of Object.keys(plan.walls)) for (const c of plan.walls[k].filter(c => c.fam === 'DTP' && c.top)) runs.push({ id: k, wall: k, look: S.counter.look, s: c.x, e: c.x + c.w, d: c.d, off: [], its: plan.walls[k], name: g === 'office' ? 'desk or counter top' : 'cabinet top', el: RB.deskOpen(plan, c, -1), er: RB.deskOpen(plan, c, 1), y: c.y + c.h });
   // wood tops come from the shop, not from a slab
   plan.woodTops = []; for (const r of [...runs]) { const f = r.id === 'I' ? iwood : wood; if (!f) continue; runs.splice(runs.indexOf(r), 1); if (r.y !== undefined) continue; plan.woodTops.push({ name: r.name.replace(/^\w/, q => q.toLowerCase()), w: r.e - r.s, d: r.d, fin: f }); if (r.wf) for (const k of ['left', 'right']) plan.woodTops.push({ name: `island waterfall, ${k} end`, w: 36, d: r.d, fin: f }); }

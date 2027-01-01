@@ -145,6 +145,7 @@ RB.notes = plan => {
       if (over.length) n.push(over.some(c => c.kind === 'fridge') ? `The refrigerator covers part of ${on}. Move the window or the refrigerator.` : `A cabinet covers part of ${on}. Move the window, or try another layout.`); else if (plan.spots.range && plan.spots.range.wall === k && Math.abs(plan.spots.range.x - w.center) < (plan.spots.range.w + w.w) / 2) n.push(`The range is in front of ${on}. Move the window or the range.`); }
     if (all.length && s.fridge !== 'none' && !all.some(c => c.kind === 'fridge')) n.push('The refrigerator does not fit on these walls. Try another layout.');
   }
+  if ((plan.noFill || []).length) { const w = [...new Set(plan.noFill.map(q => RB.WALLNAMES[q[0]]))]; n.push(`The ${w.join(' and the ')} ${w.length > 1 ? 'are' : 'is'} full from end to end, so there is no room for the filler that goes between a cabinet and the wall. Make one cabinet there 3 inches narrower.`); }
   if (r.penGone) n.push('Peninsulas are only offered in kitchens, so the one in this design was left out. For a second wall of cabinets, pick an L or U under Cabinet layout.');
   if (['pantry', 'laundry', 'bar'].includes(r.group)) {
     const all = Object.values(plan.walls).flat(), W = RB.WD[s.wd];
