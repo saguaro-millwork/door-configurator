@@ -120,6 +120,7 @@ RB.overNote = plan => { const I = plan.island, q = plan.spec.overhang; return I 
 RB.notes = plan => {
   const s = plan.spec, r = plan.room, n = [], cabs = Object.values(plan.walls).flat().filter(c => c.kind === 'cab'), has = f => cabs.some(c => f.includes(c.fam));
   for (const q of plan.unspot || []) n.push(RB.isAdded(q.key) ? 'A cabinet you added no longer fits, so it was left out. It comes back if there is room again.' : `The ${RB.MOVES[q.key]} went back to its usual place, because it no longer fits where you moved it.`);
+  for (const k in plan.noOver || {}) n.push('The cabinets above the window were left out. ' + plan.noOver[k]);
   if (r.group === 'kitchen') {
     if (s.island && !plan.island) n.push(RB.noIsland(r));
     if (plan.island) n.push(`This island needs about ${feet(66 + plan.island.d + plan.island.overhang + 36)} from the main wall, including a 3 ft walkway behind it. Please check your room depth.`);
