@@ -1459,7 +1459,7 @@ function angledEnds(plan) {
   }
 }
 function overFillers(plan) {
-  for (const [k, a] of Object.entries(plan.walls)) for (const c of a) { if (!c.filler) continue; if (c.w > 3.01 && /^F(3B|396|342|330)$/.test(c.code)) { c.code = 'F696'; c.full = c.mods.length ? [c.code, ...c.mods].join('-') : c.code; }
+  for (const [k, a] of Object.entries(plan.walls)) for (const c of a) { if (c.panel && c.x < -.05) { c.w += c.x; c.x = 0; } else if (c.panel && c.x + c.w > plan.room[k] + .05) c.w = plan.room[k] - c.x; if (!c.filler) continue; if (c.w > 3.01 && /^F(3B|396|342|330)$/.test(c.code)) { c.code = 'F696'; c.full = c.mods.length ? [c.code, ...c.mods].join('-') : c.code; }
     if (k !== 'A' || RB.kit(plan.room.group) || c.hi) continue; const y1 = (c.y || 0) + c.h, l = c.x < .1, L = plan.room.A; if (!l && c.x + c.w < L - .1) continue;
     for (const t of [...a.filter(t => t.fam === 'DTP' && Math.abs(t.y - y1) < .1), ...(plan.top && Math.abs(y1 - 34.5) < .1 ? [plan.top] : [])]) if (l && t.x > .1 && t.x < c.w + .1) { t.w += t.x; t.x = 0; } else if (!l && t.x + t.w < L - .1 && t.x + t.w > c.x - .1) t.w = L - t.x; }
 }
@@ -1484,13 +1484,13 @@ function evenFillers(plan) {
       const row = f.row, pre = all.filter(c => c !== f && !(c.filler && near(c) < .2) && !!c.row === !!row && (row || !c.hi)), lvl = { b: pre.filter(c => y0(c) < 30), u: pre.filter(c => tall(c) || c.kind === 'fridge' || y0(c) >= 46) };
       const chain = g => { const o = []; let e = f.w; for (const c of [...lvl[g]].sort((p, q) => near(p) - near(q))) { if (near(c) > e + 1.7) return { o, end: near(c) - e, e }; o.push(c); e = Math.max(e, far(c)); } return { o, end: L - e, e, last: 1 }; };
       const picked = c => c.id && E[c.id] && E[c.id].w, free = c => pre.every(q => q === c || c.fam === 'FS' && q.fam === 'FS' && Math.abs(c.x - q.x) + Math.abs(c.w - q.w) < .1 || Math.min(far(q), far(c)) - Math.max(near(q), near(c)) < .3 || (y0(q) < 30) !== (y0(c) < 30));
-      const winSink = plan.spec.spots && plan.spec.spots.sink && plan.spec.spots.sink.win, stuck = c => c.corner || c.fam === 'WF' || c.sinkCab && winSink;
+      const winSink = plan.spec.spots && plan.spec.spots.sink && plan.spec.spots.sink.win, stuck = c => c.corner || c.lf || c.fam === 'WF' || c.sinkCab && winSink;
       // how well a cabinet can give or take d: the lower the better; Infinity not at all. Fillers and shelves inside a run come first, sinks and pullouts last
       const cost = (c, i) => { const w = c.w + d; if (!free(c) || c.corner || c.panel || c.kind !== 'cab') return Infinity; if (c.filler) return !c.wedge && !c.lf && w > .7 && w < 6.01 ? i - 3 : Infinity; if (c.fam === 'FS') return w >= 12 && w <= 72 ? i - 2 : Infinity; if (c.hood || picked(c) || c.added) return Infinity; if (c.hi || c.row) return w >= 9 && w <= 48 ? i : Infinity;
         if (['VC', 'FSB', 'BSP', 'BTD', 'BUP', 'BKB', 'BWP', 'BWPD'].includes(c.fam)) return d > 0 && d < 3.1 || c.fam === 'VC' && d > -3.1 ? 30 + i : Infinity; const t = typeOf(c); if (!t || MADE.includes(t) || !TYPES[t]) return Infinity; const m = TYPES[t][2]; if (w < Math.min(m[0], Math.max(9, c.w - 1.6)) - .01 || w > m[1] + 1.01) return Infinity; return (c.mods.includes('MW') ? -5 : 0) + i + (c.sinkCab || c.basin ? 20 : 0) + (w > m[1] ? 10 : 0); };
       // the places where one height can take up the difference: { c, q cost, x how far the pieces before it reach }
       const places = g => { const ch = chain(g), o = []; for (let i = 0; i < ch.o.length && i < 14; i++) { const c = ch.o[i], q = cost(c, i); if (q < Infinity) o.push({ c, q, x: near(c), x1: far(c) }); if (stuck(c)) return o; }
-        const w = W[k], wn = w ? (l ? w.center : L - w.center) - w.w / 2 - (w.m || 0) : 1e3; if ((ch.last ? d > 0 || ch.end > -d + .4 : ch.end > 6) && ch.o.length < 15 && !(d < 0 && wn > ch.e - 1 && wn < ch.e - d)) o.push({ c: { open: 1, x: ch.e + .1 }, q: ch.o.length + 1, x: ch.e, x1: ch.e }); return o; };
+        const w = W[k], wn = w ? (l ? w.center : L - w.center) - w.w / 2 - (w.m || 0) : 1e3; if ((d > 0 || ch.end > -d + .4) && ch.o.length < 15 && !(d < 0 && wn > ch.e - 1 && wn < ch.e - d)) o.push({ c: { open: 1, x: ch.e + .1 }, q: ch.o.length + 1, x: ch.e, x1: ch.e }); return o; };
       // something tall, and a range with what is over it, moves at both heights or not at all
       const lock = pre.filter(c => tall(c) || c.kind === 'fridge' || c.kind === 'range' || ['CB', 'RTB'].includes(c.fam) || c.kind === 'otr' || c.fam === 'H' || c.hood), none = { c: null, q: 0, x: 0, x1: 0 }, lo = !tall(f) && f.y >= 30, other = a.some(c => c !== f && c.lf === s && !c.hi && !!c.row === !!row && (y0(c) < 30) === lo);
       const PB = row || lo && other ? [none] : [...places('b'), ...(tall(f) || !lo ? [] : [none])], PU = row ? places('u') : !tall(f) && !lo && other ? [none] : [...places('u'), ...(tall(f) || lo ? [] : [none])]; let cuts = null, bq = Infinity;
