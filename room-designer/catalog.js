@@ -191,7 +191,10 @@ RB.MELAMINE = [1, 3];
 RB.LEVEL_ORDER = ['Desert', 'Mesa', 'Ridge', 'Summit'];
 RB.levelOf = n => ({ M: 'Mesa', R: 'Ridge', S: 'Summit' })[RB.DOORLEVELS[n - 1]] || 'Mesa';
 RB.levelMin = n => RB.MELAMINE.includes(n) ? 'Desert' : RB.levelOf(n);
-RB.levelText = n => (RB.DOORS[n - 1] || [])[4] <= 8 ? `Saguaro Collection, from ${RB.levelOf(n)} level${RB.MELAMINE.includes(n) ? ', or Desert in melamine' : ''}` : `${RB.levelOf(n)} level and up`;
+// The wood sets a level too (Chris, 2026-12-31: "white oak ps to ridge and rift to summit. Knotty alder is Mesa"). The higher of the two counts.
+RB.WOODLEVEL = { Oak: 'Ridge', Cherry: 'Ridge', Hickory: 'Ridge', Walnut: 'Ridge', 'Rift Oak': 'Summit' };       // every other wood, and paint, can be Mesa
+RB.levelFor = (n, f) => { const w = f && ['natural', 'stain'].includes(f.kind) && RB.WOODLEVEL[f.wood] || 'Mesa', d = RB.levelOf(n); return RB.LEVEL_ORDER.indexOf(w) > RB.LEVEL_ORDER.indexOf(d) ? w : d; };
+RB.levelText = (n, f) => RB.levelFor(n, f) !== RB.levelOf(n) ? `${RB.levelFor(n, f)} level and up in ${RB.WOODNAME[f.wood] || f.wood}` : (RB.DOORS[n - 1] || [])[4] <= 8 ? `Saguaro Collection, from ${RB.levelOf(n)} level${RB.MELAMINE.includes(n) ? ', or Desert in melamine' : ''}` : `${RB.levelOf(n)} level and up`;
 // name, code, color on Alder, Maple, Oak
 RB.STAINS = [
   ["Ginger", "CB-1001", "#BC824B", "#C89C72", "#B98562", "#B86932"],
