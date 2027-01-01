@@ -95,7 +95,7 @@ RB.DOORS = [
   ["Fishhook Barrel", "Flat / beaded", "Mitered", 2.75, 21],
   ["Compass Barrel", "Raised panel", "Mitered", 2.5, 22],
   ["Golden Barrel", "Flat / beaded", "Mitered", 2.25, 23],
-  ["Hedgehog", "Flat / beaded", "Mitered", 2.25, 24],
+  ["Hedgehog", "Raised panel", "Mitered", 2.25, 24],
   ["Strawberry Hedgehog", "Raised panel", "Mitered", 2.25, 25],
   ["Claret Cup", "Raised panel", "Mitered", 2.25, 26],
   ["Organ Pipe", "Raised panel", "Mitered", 2.25, 27],
