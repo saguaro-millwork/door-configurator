@@ -37,7 +37,8 @@ function woodMat(f) {
 }
 // stretch a door to size while its frame keeps its real width; M is how much of each edge stays as it is
 const remap = (v, half, size, M) => { const a = Math.abs(v), s = Math.sign(v) || 1, nh = size / 2, b = Math.min(M, nh * .6); return a > half - M ? s * (nh - (half - a) * b / M) : v * (nh - b) / (half - M); };
-const group = n => (RB.DOORS[n - 1] || [])[1];
+// 107 and 108 (Ghost Flower, Firewheel) have corner pieces, so they are stretched and given plain drawers like the arched ones
+const group = n => n === 107 || n === 108 ? 'Arched' : (RB.DOORS[n - 1] || [])[1];
 // arched doors get a plain matching front on drawers and short doors, as a shop would build them
 const drawerDoor = n => n === 7 ? 3 : group(n) === 'Arched' ? n < 79 ? 77 : 95 : n;
 // vertical reeds keep their size, so this door is drawn to fit instead of stretched
