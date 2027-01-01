@@ -42,11 +42,14 @@ const group = n => n === 107 || n === 108 ? 'Arched' : (RB.DOORS[n - 1] || [])[1
 // arched doors get a plain matching front on drawers and short doors, as a shop would build them
 const drawerDoor = n => n === 7 ? 3 : group(n) === 'Arched' ? n < 79 ? 77 : 95 : n;
 // vertical reeds keep their size, so this door is drawn to fit instead of stretched
+// a reeded slab with the Ocotillo molding around it: 3/4" face, standing 1/4" above the slab
 function reeds(w, h) {
-  const P = [], N = [], U = [], F = 1, T = 1, q = (a, b, c, d, n) => { for (const v of [a, b, c, a, c, d]) { P.push(...v); N.push(...n); U.push((v[0] + 9) / 30, (v[1] + 15) / 30); } }, X = w / 2, Y = h / 2, z = T / 2 - .1, zb = z - .25, zz = -T / 2;
+  const P = [], N = [], U = [], F = .75, T = 1, q = (a, b, c, d, n) => { for (const v of [a, b, c, a, c, d]) { P.push(...v); N.push(...n); U.push((v[0] + 9) / 30, (v[1] + 15) / 30); } }, X = w / 2, Y = h / 2, z = .25, zz = z - T;
   q([-X, -Y, zz], [-X, -Y, z], [-X, Y, z], [-X, Y, zz], [-1, 0, 0]); q([X, -Y, z], [X, -Y, zz], [X, Y, zz], [X, Y, z], [1, 0, 0]); q([-X, Y, z], [X, Y, z], [X, Y, zz], [-X, Y, zz], [0, 1, 0]); q([-X, -Y, zz], [X, -Y, zz], [X, -Y, z], [-X, -Y, z], [0, -1, 0]);
   for (const [a, b, c, d] of [[-X, -Y, -X + F, Y], [X - F, -Y, X, Y], [-X + F, -Y, X - F, -Y + F], [-X + F, Y - F, X - F, Y]]) q([a, b, z], [c, b, z], [c, d, z], [a, d, z], [0, 0, 1]);
-  const W = w - 2 * F, n = Math.max(1, Math.round(W / .375)), t = W / n; for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const x0 = -X + F + i * t, a = PI0 * k / 4, b = PI0 * (k + 1) / 4, f = e => [x0 + t / 2 - Math.cos(e) * t / 2, zb + Math.sin(e) * t * .5], [ax, az] = f(a), [bx, bz] = f(b), m = (a + b) / 2; q([ax, -Y + F, az], [bx, -Y + F, bz], [bx, Y - F, bz], [ax, Y - F, az], [-Math.cos(m), 0, Math.sin(m)]); }
+  const W = w - 2 * F, n = Math.max(1, Math.round(W / .375)), t = W / n, zb = z - .25 - t / 2, x = X - F, y = Y - F;
+  q([-x, -y, z], [-x, -y, zb], [-x, y, zb], [-x, y, z], [1, 0, 0]); q([x, -y, zb], [x, -y, z], [x, y, z], [x, y, zb], [-1, 0, 0]); q([-x, y, zb], [x, y, zb], [x, y, z], [-x, y, z], [0, -1, 0]); q([-x, -y, z], [x, -y, z], [x, -y, zb], [-x, -y, zb], [0, 1, 0]);   // inner edge of the molding
+  for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const x0 = -X + F + i * t, a = PI0 * k / 4, b = PI0 * (k + 1) / 4, f = e => [x0 + t / 2 - Math.cos(e) * t / 2, zb + Math.sin(e) * t * .5], [ax, az] = f(a), [bx, bz] = f(b), m = (a + b) / 2; q([ax, -Y + F, az], [bx, -Y + F, bz], [bx, Y - F, bz], [ax, Y - F, az], [-Math.cos(m), 0, Math.sin(m)]); }
   return [{ k: 'wood', p: new Float32Array(P), n: new Float32Array(N), u: new Float32Array(U), made: 1 }];
 }
 const PI0 = Math.PI;
