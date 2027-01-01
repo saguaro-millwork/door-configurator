@@ -29,6 +29,7 @@ header img{width:52px;height:auto;display:block;flex:none}header p{color:var(--m
 #stage:has(~#cards[hidden]){height:clamp(300px,calc(100vh - 184px),820px)}
 @media(max-width:860px){body{--ph:max(260px,min(76vw,52vh))}body:has(#cards[hidden]):not(.editing){--ph:max(190px,min(60vw,34vh))}#stage,#stage:has(~#cards[hidden]){height:var(--ph);min-height:0}main{padding:10px 10px 40px;gap:14px}.box{padding:14px}}
 #mini{position:absolute;top:8px;right:8px;z-index:3;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:14px;font-weight:600;opacity:.94}.nopic #stage#stage#stage{height:48px!important;min-height:0!important;flex:none!important;background:var(--card)}.nopic #stage>:not(#mini,#totop){visibility:hidden}.nopic #mini{top:5px;left:8px;right:8px}.nopic #ctl{display:none}
+#del{position:absolute;top:8px;right:100px;z-index:4;min-height:40px;padding:0 14px;border:1px solid #8F2B1C;border-radius:8px;background:#A33524;color:#fff;font-size:15px;font-weight:600}#del[hidden]{display:none}.nopic #stage#stage #del{visibility:visible;top:3px;right:58px}.nopic:has(#del:not([hidden])) #mini#mini{left:8px;right:142px}.nopic:has(#del:not([hidden])) #totop#totop{display:none}
 #totop{display:none;position:absolute;top:8px;left:8px;z-index:3;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:14px;font-weight:600;opacity:.94}@media(max-width:860px){.down #totop{display:block}.nopic.down #totop{top:5px}.nopic.down #mini{left:88px}}
 #stage canvas{display:block;width:100%;height:100%;object-fit:cover}
 #stage canvas:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
@@ -115,7 +116,7 @@ a{color:var(--acc)}
 <main>
   <div id="work">
   <section id="left" aria-label="Your room">
-    <div id="stage"><button id="mini" type="button" aria-expanded="true" aria-label="Hide the room picture to see more options">▴ Hide</button><button id="totop" type="button" aria-label="Back to the top of the page">↑ Top</button><div id="tag">Loading the 3D view</div>
+    <div id="stage"><button id="mini" type="button" aria-expanded="true" aria-label="Hide the room picture to see more options">▴ Hide</button><button id="totop" type="button" aria-label="Back to the top of the page">↑ Top</button><button id="del" type="button" hidden>Delete</button><div id="tag">Loading the 3D view</div>
       <div id="what" hidden></div><div id="hint" role="status" hidden></div>
       <div id="busy" role="status" hidden><span id="busyText"></span><button id="stop">Stop</button></div></div>
     <div id="ctl"><div id="look"><button id="vIns" type="button">Walk inside</button><button id="vIF" type="button" hidden>View island (front)</button><button id="vIB" type="button" hidden>View island (back)</button></div><div id="pad" hidden><button id="wL" aria-label="Step left">←</button><button id="wF" aria-label="Walk forward">↑</button><button id="wB" aria-label="Walk back">↓</button><button id="wR" aria-label="Step right">→</button></div><div id="views"><button id="vIn" aria-label="Zoom in">+</button><button id="vOut" aria-label="Zoom out">−</button><button id="vL" aria-label="Turn left">‹</button><button id="vR" aria-label="Turn right">›</button></div></div>
@@ -155,6 +156,6 @@ a{color:var(--acc)}
   <section id="detail" aria-live="polite"></section>
 </main>
 <footer><span>Room pictures are drawn to scale from Saguaro cabinet sizes. Appliances, counters, tile, sinks and decor are shown for the look only. Not a quote.</span><span>480-851-6722 · info@saguaroz.com</span></footer>
-<script src="site.js?v=d4345d6c"></script><script src="three.min.js?v=ac4679b1"></script><script src="catalog.js?v=5576c8d4"></script><script src="engine.js?v=4e29e076"></script><script src="stone.js?v=6af7dabd"></script><script src="scene.js?v=1aca40c5"></script><script src="brain.js?v=94d465ed"></script><script src="quiz.js?v=419ff2f2"></script><script src="options.js?v=231b5ddf"></script><script src="check.js?v=136f0df9"></script><script src="dropdown.js?v=4d802768"></script><script src="lead.js?v=9f8b9412"></script><script src="app.js?v=42f6ebbb"></script><script src="guide.js?v=75ed811a"></script>
+<script src="site.js?v=d4345d6c"></script><script src="three.min.js?v=ac4679b1"></script><script src="catalog.js?v=5576c8d4"></script><script src="engine.js?v=4e29e076"></script><script src="stone.js?v=6af7dabd"></script><script src="scene.js?v=1aca40c5"></script><script src="brain.js?v=94d465ed"></script><script src="quiz.js?v=419ff2f2"></script><script src="options.js?v=faba5d39"></script><script src="check.js?v=136f0df9"></script><script src="dropdown.js?v=4d802768"></script><script src="lead.js?v=9f8b9412"></script><script src="app.js?v=e561a096"></script><script src="guide.js?v=75ed811a"></script>
 </body>
 </html>

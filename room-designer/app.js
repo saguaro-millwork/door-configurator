@@ -205,7 +205,7 @@ addEventListener('scroll', past, { passive: true });
 // after a tap on the picture the page waits a moment before it scrolls, so a second tap lands on the same thing
 RB.afterTap = f => { const w = RB.tapAt ? RB.tapAt + 420 - performance.now() : 0; w > 0 ? setTimeout(f, w) : f(); };
 function setTab(k, part) { const was = tab; tab = k; if (was !== k) { showTab(); if (k !== 'edit' && pickd) { pickd = null; if (view) view.mark(null); } if (innerWidth > 860) RB.afterTap(() => scrollTo({ top: 0 })); } showEdit(part); past(); }
-function showEdit(part) { if (!editing()) return; if (!cur) cur = planOf(specNow()); if (!ed) ed = RB.editor($('edit'), { plan: () => cur, group: () => st.group, make: spec => planOf(RB.cleanSpec(spec, st.group)), set: (q, say) => { why = say || ''; const id = pickd && pickd.startsWith('cab:') && pickd.slice(4), was = id && RB.canDo(cur, id); change(RB.cleanSpec({ ...cur.spec, ...q }, st.group), 1); if (why) tell('edit', why);
+function showEdit(part) { showDel(); if (!editing()) return; if (!cur) cur = planOf(specNow()); if (!ed) ed = RB.editor($('edit'), { plan: () => cur, group: () => st.group, make: spec => planOf(RB.cleanSpec(spec, st.group)), set: (q, say) => { why = say || ''; const id = pickd && pickd.startsWith('cab:') && pickd.slice(4), was = id && RB.canDo(cur, id); change(RB.cleanSpec({ ...cur.spec, ...q }, st.group), 1); if (why) tell('edit', why);
   // the cabinets are numbered in order, so after a new layout the same number can be another cabinet: then nothing stays selected
   if (was) { const now = RB.canDo(planOf(specNow()), id); if (!now || now.c.fam !== was.c.fam || Math.abs(now.c.x - was.c.x) > 6 || Math.abs((now.c.y || 0) - (was.c.y || 0)) > 6) { pickd = null; if (view) view.mark(null); } } redraw(true); }, no: t => tell('edit', t), edit: changeCab, move: moved, off: takeOff, undo: () => step('hist', 'redo'), redo: () => step('redo', 'hist'), can: () => { const d = st.designs[st.sel]; return [!!(d && d.hist && d.hist.length), !!(d && d.redo && d.redo.length)]; }, sel: () => pickd, pick, msg: () => why }); ed.render(part); }
 // the first change to the example makes it the visitor's own design
@@ -219,6 +219,9 @@ function changeCab(id, q) {
   const r = RB.editCab(cur, id, q, spec => planOf(RB.cleanSpec(spec, st.group))); why = r.why; if (!r.plan) { showEdit(); return; }
   const w = why; change(r.plan.spec, 1); if (r.id && pickd === 'cab:' + id) pickd = 'cab:' + r.id; why = w || why; redraw(true);
 }
+// a Delete button on the picture, which stays in view on a phone, whenever something that can go is picked (Chris, 2027-01-01)
+function showDel() { const o = pickd && cur && editing() && RB.offOf(cur, pickd), b = $('del'), on = !!o && (!o.why || /^(cab:|counter|surround|corner)/.test(pickd)); b.hidden = !on; if (on) b.setAttribute('aria-label', `Delete: ${RB.partName(cur, pickd) || 'the selected item'}`); }
+$('del').onclick = () => takeOff();
 // the Delete key, or a Remove button: take the selected thing out of the room. Undo brings it back
 function takeOff() {
   const o = pickd && cur && RB.offOf(cur, pickd); if (!o) return; if (o.why) { why = o.why; showEdit(); return; }
