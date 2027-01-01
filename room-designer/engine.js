@@ -1467,9 +1467,12 @@ function overFillers(plan) {
    finished legs." So every filler at a wall is 1-1/2" wide in the room. From the wall inward, the first cabinet that can be made to measure takes up the
    difference; what stands between moves along, at both heights where something tall moves. A width the visitor picked stays. */
 const WALLF = 1.5, MADE = ['OC', 'OC3D', 'DOC', 'DOC2', 'TM', 'TM3D', 'BM', 'BMD', 'WM', 'BEV', 'TBV', 'BSP', 'WSP', 'BTD', 'BUP', 'BKB', 'BWP', 'BWPD', 'VH', 'VHD', 'BSD', 'WF'];
+// the catalog lists some tall styles in few widths: for one made to measure, a plain tall cabinet closer to its size is the one to cut down
+const codeW = s => +(s.match(/^\D*(\d{2})\d{2}/) || s.match(/^\d?\D+(\d{1,2})/) || [])[1] || 0;
+const closest = (t, w, c) => { const q = TYPES[t][3](w, c); if (!q || !q.mods.includes('MW') || !['TFH', 'TO', 'TBL', 'TG'].includes(t)) return q; const H = (q.code.match(/^T\d{2}(\d{2})/) || [])[1], n = range(15, 48).find(n => n >= w - .01 && RB.PAGE['T' + n + H]); return n && n < codeW(q.code) ? { code: 'T' + n + H, mods: Math.abs(n - w) < .06 ? q.mods.filter(m => m !== 'MW') : q.mods } : q; };
 function remake(c, w) {                                  // the same cabinet made to another width, with everything else kept
   if (c.w0 === undefined) c.w0 = c.w;
-  const t = c.on || c.row || c.hi ? null : typeOf(c), q = t && swapIn(c, t, w), k = w / c.w; if (q && q.fronts.length === c.fronts.length) { c.code = q.code; c.mods = [...q.mods, ...c.mods.filter(m => !q.mods.includes(m) && m !== 'MW')]; }
+  const t = c.on || c.row || c.hi ? null : typeOf(c), q = t && swapIn(c, t, w), k = w / c.w; if (q && q.fronts.length === c.fronts.length) { c.code = closest(t, w, c).code; c.mods = [...q.mods, ...c.mods.filter(m => !q.mods.includes(m) && m !== 'MW')]; }
   else { const n = (c.code.match(/^\D+(\d{1,2})(?=\d{2}|$|\D)/) || [])[1]; if (!c.mods.includes('MW') && Math.abs(w - n) > .05) c.mods = [...c.mods, 'MW']; }
   c.fronts = c.fronts.map(f => ({ ...f, x: f.x * k, w: f.w * k })); c.w = w; c.full = c.mods.length ? [c.code, ...c.mods].join('-') : c.code;
 }
@@ -1487,7 +1490,7 @@ function evenFillers(plan) {
       const winSink = plan.spec.spots && plan.spec.spots.sink && plan.spec.spots.sink.win, stuck = c => c.corner || c.lf || c.fam === 'WF' || c.sinkCab && winSink;
       // how well a cabinet can give or take d: the lower the better; Infinity not at all. Fillers and shelves inside a run come first, sinks and pullouts last
       const cost = (c, i) => { const w = c.w + d; if (!free(c) || c.corner || c.panel || c.kind !== 'cab') return Infinity; if (c.filler) return !c.wedge && !c.lf && w > .7 && w < 6.01 ? i - 3 : Infinity; if (c.fam === 'FS') return w >= 12 && w <= 72 ? i - 2 : Infinity; if (c.hood || picked(c) || c.added) return Infinity; if (c.hi || c.row) return w >= 9 && w <= 48 ? i : Infinity;
-        if (['VC', 'FSB', 'BSP', 'BTD', 'BUP', 'BKB', 'BWP', 'BWPD'].includes(c.fam)) return d > 0 && d < 3.1 || c.fam === 'VC' && d > -3.1 ? 30 + i : Infinity; const t = typeOf(c); if (!t || MADE.includes(t) || !TYPES[t]) return Infinity; const m = TYPES[t][2]; if (w < Math.min(m[0], Math.max(9, c.w - 1.6)) - .01 || w > m[1] + 1.01) return Infinity; return (c.mods.includes('MW') ? -5 : 0) + i + (c.sinkCab || c.basin ? 20 : 0) + (w > m[1] ? 10 : 0); };
+        if (['VC', 'FSB', 'BSP', 'BTD', 'BUP', 'BKB', 'BWP', 'BWPD'].includes(c.fam)) return d > 0 && d < 3.1 || c.fam === 'VC' && d > -3.1 ? 30 + i : Infinity; const t = typeOf(c); if (!t || MADE.includes(t) || !TYPES[t]) return Infinity; const m = TYPES[t][2]; if (w < Math.min(m[0], Math.max(9, c.w - 1.6)) - .01 || w > m[1] + 1.01) return Infinity; return (c.mods.includes('MW') ? -5 : 0) + i + (c.sinkCab || c.basin ? 20 : 0) + (w > m[1] ? 10 : 0) + (codeW((closest(t, w, c) || { code: '' }).code) - w > 3.01 ? 8 : 0); };
       // the places where one height can take up the difference: { c, q cost, x how far the pieces before it reach }
       const places = g => { const ch = chain(g), o = []; for (let i = 0; i < ch.o.length && i < 14; i++) { const c = ch.o[i], q = cost(c, i); if (q < Infinity) o.push({ c, q, x: near(c), x1: far(c) }); if (stuck(c)) return o; }
         const w = W[k], wn = w ? (l ? w.center : L - w.center) - w.w / 2 - (w.m || 0) : 1e3; if ((d > 0 || ch.end > -d + .4) && ch.o.length < 15 && !(d < 0 && wn > ch.e - 1 && wn < ch.e - d)) o.push({ c: { open: 1, x: ch.e + .1 }, q: ch.o.length + 1, x: ch.e, x1: ch.e }); return o; };
@@ -1501,7 +1504,7 @@ function evenFillers(plan) {
       const fw = f.w, mk = c => c.open ? [c.x, c.x] : [near(c), far(c)], go = { b: cuts.b && mk(cuts.b), u: cuts.u && mk(cuts.u) }, g = (z, v) => v < fw - .05 || v < .05 && fw > .1 ? v : v <= z[0] + .05 ? v - d : v >= z[1] - .05 ? v : z[1] - (z[1] - v) * (z[1] - z[0] + d) / (z[1] - z[0]);
       const zoneOf = c => row ? c.row ? go.u : null : c.row ? null : y0(c) < 50 && !(c.h > 200) && go.b && (y0(c) < 46 || tall(c)) ? go.b : y0(c) >= 46 || tall(c) ? go.u : null, moved = new Set(), cut = new Set([cuts.b, cuts.u]);
       for (const c of [...a, ...(k === 'A' && plan.top && !a.includes(plan.top) ? [plan.top] : [])]) { if (c === f || c.w === undefined || c.filler && near(c) < .2 && !c.hi) continue; const z = zoneOf(c); if (!z) continue; const n0 = near(c), n1 = far(c), m0 = c.filler && c.hi && n0 < .2 ? n0 : g(z, n0), m1 = g(z, n1); if (Math.abs(m0 - n0) + Math.abs(m1 - n1) < .01) continue; const w = m1 - m0;
-        if (Math.abs(w - c.w) > .01) { if (isCab(c) && c.fam !== 'FS' && c.fronts) remake(c, w); else c.w = w; } c.x = l ? m0 : L - m1; moved.add(c); }
+        if (Math.abs(w - c.w) > .01) { if (isCab(c) && c.fam !== 'FS' && c.fronts) remake(c, w); else { if (c.fronts) c.fronts = c.fronts.map(q => ({ ...q, x: q.x * w / c.w, w: q.w * w / c.w })); c.w = w; }; } c.x = l ? m0 : L - m1; moved.add(c); }
       for (const q of Object.values(plan.spots || {})) if (q && q.wall === k) { const v = l ? q.x : L - q.x, z = go.b || go.u; if (v > fw && v < z[0]) q.x -= l ? d : -d; }
       f.w = WALLF; f.x = l ? 0 : L - WALLF; f.code = f.h > 60 ? 'F396' : f.y >= 36 ? f.h > 30 ? 'F342' : 'F330' : 'F3B'; f.full = f.mods && f.mods.length ? [f.code, ...f.mods].join('-') : f.code; if (zero) { a.push(f); plan.noFill.splice(plan.noFill.indexOf(zero), 1); }
     }
@@ -1544,7 +1547,7 @@ function padEnds(plan) {
 }
 function spacers(plan) {
   if (PAD) for (const a of Object.values(plan.walls)) for (const t of a.filter(c => c.panel && !c.pad && !c.hi && !(c.y > 1))) for (const s of [-1, 1]) {
-    const x = s < 0 ? t.x : t.x + t.w; for (const c of a.slice()) { if (c === t || t.h < 60 && t.h < c.h + 3 || (c.y || 0) > t.h - .5 || !(c.kind === 'cab' && (!c.panel || c.pad) && !['DTP', 'MAN', 'FS', 'WF', 'H', 'KD'].includes(c.fam))) continue; const g = s < 0 ? x - c.x - c.w : c.x - x; if (g < .3 || g > 1.1) continue; if (c.filler) { c.w += g; if (s > 0) c.x -= g; continue; }
+    const x = s < 0 ? t.x : t.x + t.w; for (const c of a.slice()) { if (c === t || t.h < 60 && t.h < c.h + 3 || (c.y || 0) > t.h - .5 || !(c.kind === 'cab' && (!c.panel || c.pad) && !['DTP', 'MAN', 'FS', 'WF', 'H', 'KD'].includes(c.fam))) continue; const g = s < 0 ? x - c.x - c.w : c.x - x; if (g < .3 || g > 1.1) continue; if (c.filler && c.w + g < 6.01) { c.w += g; if (s > 0) c.x -= g; continue; }
       if (a.some(q => q !== c && q.kind === 'cab' && q.fam !== 'DTP' && q.x < Math.max(x, x + s * g) - .1 && q.x + q.w > Math.min(x, x + s * g) + .1 && Math.min(q.y + q.h, c.y + c.h) - Math.max(q.y, c.y) > .1)) continue;
       const lv = c.h > 60 ? 'TEP96' : c.y > 40 ? 'WEP' : 'BEP'; a.push({ ...pad(lv, s < 0 ? x - g : x, g, c.y, c.h, c.pad ? c.d - FACE : c.d, c.fin || 'main', 'tall', s), ...(c.own && { own: c.own }), ...(c.hi && { hi: 1 }) });
       const e = s < 0 ? c.x + c.w : c.x; for (const q of [...a.filter(q => q.fam === 'DTP'), ...(plan.top && !c.y && a === plan.walls.A ? [plan.top] : [])]) if (Math.abs(q.y - c.y - c.h) < .1 && Math.abs((s < 0 ? q.x + q.w : q.x) - e) < .1) { q.w += g; if (s > 0) q.x -= g; } }
