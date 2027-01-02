@@ -47,8 +47,10 @@ function showWins(r) {
 }
 function winChanged(k, q, n) {
   const key = RB.WINKEYS[k], r = roomNow(), next = { ...r.wins[k], [q]: n, ...(q === 'from' && { mid: 0 }) }, [a, b] = RB.winLimits(r, k, next)[q], u = Math.min(b, Math.max(a, n)), t = v => q === 'from' ? feet(v) : `${Math.round(v)}"`, W = `the window on the ${RB.WALLNAMES[k]}`;
-  const why = Math.abs(u - n) < .5 ? '' : q === 'from' ? `The center of ${W} can be ${t(a)} to ${t(b)} from the corner at this width, so ${t(u)} is used.` : q === 'y' ? `The bottom of ${W} can be ${t(a)} to ${t(b)} above the floor at this height${a === 40 ? ', to stay above the counter' : ''}, so ${t(u)} is used.` : `${W[0].toUpperCase() + W.slice(1)} can be ${t(a)} to ${t(b)} ${q === 'w' ? 'wide' : 'tall'} here, so ${t(u)} is used.`;
-  sizeChanged(key, { ...next, [q]: u }, why);
+  const why = Math.abs(u - n) < .5 ? '' : q === 'from' ? `The center of ${W} can be ${t(a)} to ${t(b)} from the corner at this width, so ${t(u)} is used.` : q === 'y' ? `The bottom of ${W} can be ${t(a)} to ${t(b)} above the floor at this height, so ${t(u)} is used.` : `${W[0].toUpperCase() + W.slice(1)} can be ${t(a)} to ${t(b)} ${q === 'w' ? 'wide' : 'tall'} here, so ${t(u)} is used.`;
+  // a counter under the window in the design on screen keeps it up: say so beside the box
+  const P = ['y', 'h', 'w', 'from'].includes(q) && st.designs && st.designs[st.sel] ? RB.planRoom(RB.cleanRoom({ ...st.room, [key]: { ...next, [q]: u } }), st.designs[st.sel].spec) : null, L = P && (P.winLow || []).find(z => z[0] === k);
+  sizeChanged(key, { ...next, [q]: u }, [why, L && L[1]].filter(Boolean).join(' '));
 }
 function setGroup(g) { if (g === st.group) return; if (ctl) ctl.abort(); const c = st.room.ceiling, t = st.touched.ceiling; const { mode, quiz } = st; st = fresh(g); pickd = null; why = ''; cur = null; if (ed) ed.reset(); st.mode = mode; for (const q of ['color', 'style', 'metal']) if (quiz[q]) st.quiz[q] = quiz[q]; if (t) { st.room.ceiling = c; st.touched.ceiling = 1; } showAll(); redraw(); save(); }
 

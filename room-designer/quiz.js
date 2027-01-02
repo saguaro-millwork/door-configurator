@@ -147,6 +147,7 @@ RB.notes = plan => {
   }
   if ((plan.noFill || []).length) { const w = [...new Set(plan.noFill.map(q => RB.WALLNAMES[q[0]]))]; n.push(`The ${w.join(' and the ')} ${w.length > 1 ? 'are' : 'is'} full from end to end, so there is no room for the filler that goes between a cabinet and the wall. Make one cabinet there 3 inches narrower.`); }
   for (const [k, s, w] of (plan.oddFill || []).filter((q, i, a) => a.findIndex(z => z[0] === q[0] && z[1] === q[1]) === i)) { const e = Math.round(w * 8), t = [Math.floor(e / 8) || '', e % 8 ? ['', '1/8', '1/4', '3/8', '1/2', '5/8', '3/4', '7/8'][e % 8] : ''].filter(Boolean).join('-'); n.push(`The wall filler on the ${s === 'l' ? 'left' : 'right'} end of the ${RB.WALLNAMES[k]} is ${t}" wide here instead of 1-1/2", because no cabinet beside it can take up the difference. Another width for one of the cabinets there can fix it.`); }
+  for (const q of plan.winLow || []) n.push(q[1]);
   if (r.penGone) n.push('Peninsulas are only offered in kitchens, so the one in this design was left out. For a second wall of cabinets, pick an L or U under Cabinet layout.');
   if (['pantry', 'laundry', 'bar'].includes(r.group)) {
     const all = Object.values(plan.walls).flat(), W = RB.WD[s.wd];

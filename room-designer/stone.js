@@ -21,8 +21,13 @@ RB.CSINK = [20.9, 18, 15]; RB.sinkCorner = (plan, k) => (plan.walls.A || []).som
 RB.sinkHole = c => c.kind === 'basin' ? c.shape === 'rect' ? [c.x - 9, 5.4, 18, 12.2, 0] : [c.x - 8.2, 6, 16.4, 11.6, 1] : c.farm ? [c.x + 1.8, 5, c.w - 3.6, 23, 0] : [c.x + 2.8, 4.8, c.w - 5.6, 16.4, 0];
 // the stretches of base cabinets that carry one top, and the ones that join around a corner
 RB.topRuns = (plan, name) => {
-  const low = (plan.walls[name] || []).filter(c => (c.kind === 'cab' && !c.y && (c.h < 36 || c.odd) && c.fam !== 'RTB') || c.kind === 'dw').map(c => [c.x, c.x + c.w, c.odd ? 1 : 0]).sort((a, b) => a[0] - b[0]), runs = [];      // odd: a cabinet of its own height or depth, with a top of its own
+  // panels and fillers at the side of a bench are as low as the bench: no stone at counter height on them
+  const all = plan.walls[name] || [], flat = c => c.panel || c.filler, std = all.filter(c => c.kind === 'cab' && !c.y && !flat(c) && !c.odd && c.fam !== 'KD' && c.fam !== 'DTP' && c.h < 36), bh = std.length ? Math.max(...std.map(c => c.h)) : 34.5, items = all.filter(c => !(flat(c) && !c.y && c.h < bh - 1));
+  const low = items.filter(c => (c.kind === 'cab' && !c.y && (c.h < 36 || c.odd) && c.fam !== 'RTB') || c.kind === 'dw').map(c => [c.x, c.x + c.w, c.odd ? 1 : 0]).sort((a, b) => a[0] - b[0]), runs = [];      // odd: a cabinet of its own height or depth, with a top of its own
   for (const r of low) { if (r[2]) continue; const q = runs[runs.length - 1]; if (q && r[0] - q[1] < .3) q[1] = Math.max(q[1], r[1]); else runs.push([r[0], r[1]]); } const L = plan.room[name], z = (plan.walls[name] || []).filter(c => c.wedge && !c.y); for (const r of runs) for (const c of z) { if (c.wedge === 'l' && Math.abs(c.x - r[0]) < .3) r[0] = 0; if (c.wedge === 'r' && Math.abs(c.x + c.w - r[1]) < .3) r[1] = L; }     // around a bend the tops meet at the corner of the wall
+  // a panel or filler left standing alone, beside a bench or an open space, carries no stone: a top needs a cabinet or a dishwasher under it, or the corner it goes on from
+  const body = [...std, ...items.filter(c => c.kind === 'dw')], cor = name === 'A' ? [] : [36, L - 36], bare = ([a, b]) => !body.some(c => c.x < b - .3 && c.x + c.w > a + .3) && !cor.some(x => Math.abs(a - x) < .5 || Math.abs(b - x) < .5) && !z.some(c => c.x < b && c.x + c.w > a);
+  for (const r of runs.filter(bare)) { runs.splice(runs.indexOf(r), 1); for (let i = low.length - 1; i >= 0; i--) if (!low[i][2] && low[i][0] > r[0] - .1 && low[i][1] < r[1] + .1) low.splice(i, 1); }
   if (z.length && low.length && runs.length) { low[0][0] = Math.min(low[0][0], runs[0][0]); const m = low.reduce((p, q) => q[1] > p[1] ? q : p); m[1] = Math.max(m[1], runs[runs.length - 1][1]); }
   return { low, runs };
 };
@@ -59,6 +64,8 @@ RB.splashOn = (plan, name) => {
   // Chris: wherever there are floating shelves, the tile or slab behind them goes up to the ceiling
   if (!shelves) for (const [a, b] of RB.shelfSpans(items, L)) for (const [a0, b0] of spans) { const l = Math.max(a, a0), r = Math.min(b, b0), y = c => hd && c >= hd.x && c < hd.x + hd.w && hi < 66 ? 66 : hi; if (r - l < 1) continue; const cuts = [l, ...(hd ? [hd.x, hd.x + hd.w] : []), ...(win ? [win.center - win.w / 2 - win.m, win.center + win.w / 2 + win.m] : []), r].filter(q => q >= l && q <= r).sort((q, k) => q - k);
     for (let i = 0; i + 1 < cuts.length; i++) { const m = (cuts[i] + cuts[i + 1]) / 2, w = win && Math.abs(m - win.center) < win.w / 2 + win.m; if (!w) seg(cuts[i], cuts[i + 1], y(m), C); else { seg(cuts[i], cuts[i + 1], y(m), win.y - win.m); seg(cuts[i], cuts[i + 1], Math.max(y(m), win.y + win.h + win.mt), C); } } }
+  // a window lower than a counter: no tile across its glass
+  if (win && win.y < 39.9) { const x0 = win.center - win.w / 2 - win.m, x1 = win.center + win.w / 2 + win.m, y0 = win.y - win.mb, y1 = win.y + win.h + win.mt; for (const s of out.splice(0)) { const [a, b, c, d] = s; if (a > x1 - .1 || b < x0 + .1 || c > y1 - .1 || d < y0 + .1) { out.push(s); continue; } seg(a, Math.min(b, x0), c, d); seg(Math.max(a, x1), b, c, d); seg(Math.max(a, x0), Math.min(b, x1), c, Math.min(d, y0)); seg(Math.max(a, x0), Math.min(b, x1), Math.max(c, y1), d); } }
   return out;
 };
 /* Other stones by name, with the size a stone yard or the maker lists (December 2026), so a name a visitor types can fill in its size. */

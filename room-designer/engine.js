@@ -964,10 +964,15 @@ RB.sideMin = g => g === 'kitchen' ? 72 : 60;                                    
 RB.WINKEYS = { A: 'window', B: 'windowLeft', C: 'windowRight' };
 const winSpan = (o, k) => { const cabs = k === 'A' || RB.kit(o.group) && [k === 'B' ? 'L-left' : 'L-right', 'U'].includes(o.shape); return { cabs, len: k === 'A' ? o.A : cabs ? o[k] : clamp(o.depth, 168, 280) }; };
 RB.winLimits = (o, k, q = {}) => {
-  const e = o.casing === 'none' ? 2 : 5, { cabs, len } = winSpan(o, k), low = k === 'A' ? { office: 34, media: 20 }[o.group] || 40 : cabs ? 40 : 8, w = [18, Math.min(120, Math.floor(len - 14))], h = [12, Math.floor(o.ceiling - e - low)], hh = num(q.h, 38, ...h), ww = num(q.w, 42, ...w);
+  const e = o.casing === 'none' ? 2 : 5, { cabs, len } = winSpan(o, k), low = o.casing === 'none' ? 5 : 8, w = [18, Math.min(120, Math.floor(len - 14))], h = [12, Math.floor(o.ceiling - e - low)], hh = num(q.h, 38, ...h), ww = num(q.w, 42, ...w);
   return { w, h, y: [low, Math.floor(o.ceiling - e - hh)], from: [ww / 2 + e, len - ww / 2 - e], len, cabs };
 };
+/* Chris, 2027-01-02: "I also need a window to be able to adjust up and down from the floor ... it won't let the window go below 40" from the floor because of countertops but
+   that is only a kitchen condition." So the height is free down to the baseboard. A design with a counter under the window keeps the window above that counter (winOver). */
+const winRest = (o, k) => k === 'A' ? { office: 34, media: 20 }[o.group] || 40 : winSpan(o, k).cabs ? 40 : 8;      // where the layout can count on a window staying clear of what stands under it
+const winCap = (o, k) => Math.max(40, winRest(o, k));
 const cleanWin = (o, k, q) => {
+  if (q && q.ask) q = { ...q, y: q.ask[0], h: q.ask[1] };
   if (!q || !q.on || o.pen === k || k === 'B' && o.open.includes('l') || k === 'C' && o.open.includes('r')) return null;
   const l = RB.winLimits(o, k, q), w = num(q.w, 42, ...l.w), h = num(q.h, 38, ...l.h), from = q.mid ? l.len / 2 : num(q.from ?? q.center, k === 'A' && o.group === 'media' ? l.len - w / 2 - 8 : l.cabs && k !== 'A' ? Math.min(l.len * .62, l.len - 30) : l.len / 2, ...l.from);
   return { on: 1, mid: q.mid ? 1 : 0, wall: k, from, center: k === 'B' ? l.len - from : from, w, h, y: num(q.y, 44, ...l.y), ...(o.casing === 'none' ? { bare: 1, m: 0, mt: 0, mb: 0 } : { m: 3, mt: 3.2, mb: 4 }) };      // m, mt, mb: what the casing takes up beside, above and below the glass
@@ -1784,7 +1789,23 @@ function carry(room, spec) {
   for (const [id, e] of Object.entries(spec.edits)) { const o = P.get(id), q = N.get(id); if (!o) { E[id] = e; continue; } if (!q || o.was !== e.was && !e.up) return null; if (o.fam !== q.fam || n(P, id.slice(0, 2)) !== n(N, id.slice(0, 2)) || Math.abs(o.w - q.w) > 6.1) return null; E[id] = { ...e, was: q.was }; }
   const p = RB.planRoom(room, { ...S, edits: E }); return p.lost <= old.lost && p.unspot.length <= old.unspot.length && p.errors.length <= old.errors.length && p.gone.length === old.gone.length ? p : null;
 }
+const UNDER = (c, g) => c.fam === 'BNH' ? 'bench' : c.kind === 'wd' ? 'laundry machines' : c.h < 30 && !RB.kit(g) && g !== 'bath' || c.fam === 'DTP' && c.y < 33 ? g === 'office' ? 'desk' : 'low cabinets' : 'counter';
+// the height a window has to keep above what stands under it in this plan: [inches, what it is]
+function winOver(plan, k, w) {
+  let top = 0, what = ''; const a = w.center - w.w / 2 - w.m + 1, b = w.center + w.w / 2 + w.m - 1;
+  for (const c of plan.walls[k] || []) { if (!['cab', 'dw', 'wd', 'range', 'cooktop', 'rangetop'].includes(c.kind) || c.fam === 'MAN' || c.fam === 'FS' || c.fam === 'WF' || !c.w || c.x > b || c.x + c.w < a) continue; const t = (c.y || 0) + (c.h || 36) + (['DTP', 'KD'].includes(c.fam) || c.kind === 'wd' || c.kind === 'range' ? 0 : 1.5); if (t > 46 || (c.y || 0) > 34.6) continue; if (t > top + .6 || c.fam === 'DTP' && t > top - .1 && what !== 'bench') { top = Math.max(t, top); if (!c.panel && !c.filler || !what) what = UNDER(c, plan.room.group); } }
+  return [top ? Math.min(top + (w.m ? 4 : 1), winCap(plan.room, k)) : 0, what];
+}
 RB.planRoom = (room, spec) => {
+  const W = room.wins || {}, low = Object.keys(W).filter(k => W[k] && (W[k].ask ? W[k].ask[0] : W[k].y) < winCap(room, k) - .01); if (!low.length) return planFit(room, spec);
+  // laid out first with the windows clear of any counter, then each goes down as far as what is under it allows
+  const ask = k => W[k].ask || [W[k].y, W[k].h], at = ys => ({ ...room, wins: { ...W, ...Object.fromEntries(low.map(k => { const [y, h] = ask(k), v = Math.max(y, ys[k]), m = Math.floor(room.ceiling - (W[k].m ? 5 : 2) - v); return [k, { ...W[k], ask: [y, h], y: v, h: Math.max(12, Math.min(h, m)) }]; })) } });
+  const r0 = at(Object.fromEntries(low.map(k => [k, winRest(room, k)]))), p = planFit(r0, spec), need = q => Object.fromEntries(low.map(k => [k, winOver(q, k, r0.wins[k])[0]])), n = need(p), r1 = at(n);
+  const count = q => Object.values(q.walls).reduce((s, a) => s + a.filter(c => c.kind === 'cab' && !c.filler && !c.panel && c.fam !== 'FS' || c.kind === 'tv').length, 0); let q = planFit(r1, spec); const n1 = need(q); if (q.errors.length > p.errors.length || q.lost > p.lost || count(q) !== count(p) || low.some(k => Math.abs(n1[k] - n[k]) > .1)) { q = p; q.room = r1; }
+  q.winLow = low.filter(k => r1.wins[k].y > ask(k)[0] + .4 || r1.wins[k].h < ask(k)[1] - .4).map(k => { const w = r1.wins[k], u = winOver(q, k, w)[1] || 'counter', [y, h] = ask(k), i = v => `${Math.round(v * 10) / 10}"`, many = /s$/.test(u); return [k, `In this design the ${u} under the window on the ${RB.WALLNAMES[k]} ${many ? 'keep' : 'keeps'} its bottom ${i(w.y)} above the floor${w.h < h - .4 ? ` and its height at ${i(w.h)}` : ''}. Without the ${u}, the window goes down to the ${i(y)} you chose.`]; });
+  return q;
+};
+const planFit = (room, spec) => {
   RB.WALLNAMES.B = room.pen === 'B' ? 'peninsula' : 'left wall'; RB.WALLNAMES.C = room.pen === 'C' ? 'peninsula' : 'right wall'; { const two = (room.ang || '').length > 1; RB.WALLNAMES.D = two ? 'left angled wall' : 'angled wall'; RB.WALLNAMES.E = two ? 'right angled wall' : 'angled wall'; }
   if (spec.wf !== 2 && spec.wf !== undefined && !carrying && Object.keys(spec.edits || {}).length) { carrying = 1; try { const q = carry(room, spec); if (q) return q; } finally { carrying = 0; } }
   SINKBY = 0; const p = planOnce(room, spec), o = sinkOff(p); if (o === null || Math.abs(o) < .1) return p;
